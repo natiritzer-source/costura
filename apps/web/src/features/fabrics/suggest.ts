@@ -20,11 +20,18 @@ export function suggest({
   const main = [...composition].sort((a, b) => b.percent - a.percent)[0]
   const fiber = main ? findFiber(main.fiber) : undefined
 
+  const stretch = composition.some(
+    (c) => normalize(c.fiber) === 'elastano' && c.percent >= 3,
+  )
+  // Elastane does not take heat well, whatever the main fiber says.
+  const care =
+    fiber?.care && stretch
+      ? fiber.care.replace(/ · plancha [^·]*$/, '') +
+        ' · plancha baja y sin secadora (tiene elastano)'
+      : (fiber?.care ?? null)
+
   let ease: Suggestions['ease'] = null
   if (known) {
-    const stretch = composition.some(
-      (c) => normalize(c.fiber) === 'elastano' && c.percent >= 3,
-    )
     const level = Math.min(
       LEVELS.indexOf(known.ease) + (stretch ? 1 : 0),
       LEVELS.length - 1,
@@ -39,7 +46,7 @@ export function suggest({
 
   return {
     ease,
-    care: fiber?.care ?? null,
+    care,
     shrinkage: fiber?.shrinkage ?? null,
     ideas: known?.ideas ?? [],
   }

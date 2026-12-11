@@ -78,3 +78,15 @@ test('format helpers', () => {
   assert.equal(sizeText({ meters: 1, widthCm: null }), '1 m')
   assert.equal(sizeText({ meters: null, widthCm: null }), '')
 })
+
+test('with elastano, care avoids high heat', () => {
+  const s = suggest({
+    type: 'jersey',
+    composition: [
+      { fiber: 'algodón', percent: 95 },
+      { fiber: 'elastano', percent: 5 },
+    ],
+  })
+  assert.doesNotMatch(s.care ?? '', /plancha alta/)
+  assert.match(s.care ?? '', /elastano/)
+})

@@ -1,0 +1,75 @@
+import { useEffect, useRef } from 'react'
+import { buttonDanger, buttonSecondary } from './classes.ts'
+import { ErrorMessage } from './ui.tsx'
+
+type Props = {
+  open: boolean
+  title: string
+  message: string
+  confirmLabel: string
+  busy: boolean
+  error: string | null
+  onConfirm: () => void
+  onCancel: () => void
+}
+
+// Native <dialog>: focus trap, Escape to close and focus return come with it.
+export default function ConfirmDialog({
+  open,
+  title,
+  message,
+  confirmLabel,
+  busy,
+  error,
+  onConfirm,
+  onCancel,
+}: Props) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    if (open && !dialog.open) dialog.showModal()
+    if (!open && dialog.open) dialog.close()
+  }, [open])
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="confirm-title"
+      onCancel={(event) => {
+        event.preventDefault()
+        if (!busy) onCancel()
+      }}
+      className="m-auto w-full max-w-md rounded-lg p-6 backdrop:bg-black/40"
+    >
+      <h2 id="confirm-title" className="text-lg font-semibold">
+        {title}
+      </h2>
+      <p className="mt-2 text-stone-700">{message}</p>
+      {error && (
+        <div className="mt-4">
+          <ErrorMessage>{error}</ErrorMessage>
+        </div>
+      )}
+      <div className="mt-6 flex justify-end gap-3">
+        <button
+          type="button"
+          className={buttonSecondary}
+          onClick={onCancel}
+          disabled={busy}
+          autoFocus
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          className={buttonDanger}
+          onClick={onConfirm}
+          disabled={busy}
+        >
+          {busy ? 'Eliminando…' : confirmLabel}
+        </button>
+      </div>
+    </dialog>
+  )
+}
