@@ -1,0 +1,170 @@
+import { useEffect, useState } from 'react'
+import { Dices, Layers, Package, Plus } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { buttonPrimary, buttonSecondary, card } from '../components/classes.ts'
+import { ErrorMessage, Page } from '../components/ui.tsx'
+import { listFabrics } from '../features/fabrics/api.ts'
+import FabricCard from '../features/fabrics/FabricCard.tsx'
+import type { Fabric } from '../features/fabrics/types.ts'
+import { pick, recent, summary } from '../features/home/home.ts'
+import { listNotions } from '../features/notions/api.ts'
+import NotionCard from '../features/notions/NotionCard.tsx'
+import type { Notion } from '../features/notions/types.ts'
+
+type State =
+  | { kind: 'loading' }
+  | { kind: 'error'; message: string }
+  | { kind: 'ok'; fabrics: Fabric[]; notions: Notion[] }
+
+const num = (n: number) => n.toLocaleString('es', { maximumFractionDigits: 2 })
+
+function Stat({
+  to,
+  icon: Icon,
+  value,
+  label,
+}: {
+  to: string
+  icon: typeof Layers
+  value: string
+  label: string
+}) {
+  return (
+    <Link
+      to={to}
+      className={`${card} flex items-center gap-4 p-5 transition hover:border-brand`}
+    >
+      <span className="flex size-12 items-center justify-center rounded-full bg-brand-soft text-brand">
+        <Icon className="size-6" aria-hidden />
+      </span>
+      <span>
+        <span className="block text-2xl font-bold">{value}</span>
+        <span className="text-muted">{label}</span>
+      </span>
+    </Link>
+  )
+}
+
+export default function HomePage() {
+  const [state, setState] = useState<State>({ kind: 'loading' })
+  const [chosen, setChosen] = useState<Fabric | null>(null)
+
+  useEffect(() => {
+    let active = true
+    Promise.all([listFabrics(), listNotions()])
+      .then(
+        ([fabrics, notions]) =>
+          active && setState({ kind: 'ok', fabrics, notions }),
+      )
+      .catch(
+        (error: Error) =>
+          active && setState({ kind: 'error', message: error.message }),
+      )
+    return () => {
+      active = false
+    }
+  }, [])
+
+  if (state.kind !== 'ok') {
+    return (
+      <Page>
+        <h1 className="text-3xl font-bold tracking-tight">Inicio</h1>
+        {state.kind === 'loading' ? (
+          <p className="text-muted">Cargando…</p>
+        ) : (
+          <ErrorMessage>{state.message}</ErrorMessage>
+        )}
+      </Page>
+    )
+  }
+
+  const totals = summary(state.fabrics, state.notions)
+  const latest = recent(state.fabrics, state.notions, 4)
+  const canSpin = totals.fabrics > 0
+
+  return (
+    <Page>
+      <h1 className="text-3xl font-bold tracking-tight">Inicio</h1>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Stat
+          to="/telas"
+          icon={Layers}
+          value={String(totals.fabrics)}
+          label={`${totals.fabrics === 1 ? 'tela' : 'telas'}${totals.meters ? ` · ${num(totals.meters)} m en total` : ''}`}
+        />
+        <Stat
+          to="/merceria"
+          icon={Package}
+          value={String(totals.notions)}
+          label="en mercería"
+        />
+      </div>
+
+      <section className={`${card} space-y-4 p-5`} aria-labelledby="roulette">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="roulette" className="text-lg font-semibold">
+              Ruleta
+            </h2>
+            <p className="text-sm text-muted">
+              ¿No sabes con qué tela empezar? Deja que elija por ti.
+            </p>
+          </div>
+          <button
+            type="button"
+            className={buttonSecondary}
+            disabled={!canSpin}
+            onClick={() => setChosen(pick(state.fabrics))}
+          >
+            <Dices className="size-5" aria-hidden />
+            {chosen ? 'Elegir otra' : 'Elegir una tela'}
+          </button>
+        </div>
+        {!canSpin && (
+          <p className="text-sm text-muted">
+            Carga al menos una tela para usar la ruleta.
+          </p>
+        )}
+        {chosen && (
+          <div className="flex max-w-md" aria-live="polite">
+            <FabricCard fabric={chosen} view="list" />
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-3" aria-labelledby="latest">
+        <h2 id="latest" className="text-lg font-semibold">
+          Lo último que cargaste
+        </h2>
+        {latest.length === 0 ? (
+          <div className={`${card} space-y-3 p-8 text-center`}>
+            <p>Todavía no cargaste nada. Empieza por lo que tienes en casa.</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Link to="/telas/nueva" className={buttonPrimary}>
+                <Plus className="size-5" aria-hidden />
+                Agregar tela
+              </Link>
+              <Link to="/merceria/nueva" className={buttonSecondary}>
+                <Plus className="size-5" aria-hidden />
+                Agregar mercería
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <ul className="grid gap-3 md:grid-cols-2">
+            {latest.map((r) => (
+              <li key={`${r.kind}-${r.item.id}`} className="flex">
+                {r.kind === 'fabric' ? (
+                  <FabricCard fabric={r.item} view="list" />
+                ) : (
+                  <NotionCard notion={r.item} view="list" />
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </Page>
+  )
+}

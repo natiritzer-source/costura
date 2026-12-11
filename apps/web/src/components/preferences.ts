@@ -1,5 +1,5 @@
 // Preferences kept in this browser (theme, list or grid, sort order).
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 
@@ -21,15 +21,34 @@ const read = <T>(key: string, initial: T): T => {
   }
 }
 
+const CHANGED = 'costura:preference'
+
+// A preference kept in this browser. Every part of the screen using the same
+// key sees a change at once (the theme in Ajustes and in the menu, say).
 export function usePreference<T>(key: string, initial: T) {
-  const [value, setValue] = useState<T>(() => read(key, initial))
+  const [value, setLocal] = useState<T>(() => read(key, initial))
   useEffect(() => {
-    try {
-      localStorage.setItem(key, JSON.stringify(value))
-    } catch {
-      // Private mode or full storage: the preference just lasts this visit.
+    const sync = (e: Event) => {
+      const detail = (e as CustomEvent<{ key: string; value: T }>).detail
+      if (detail.key === key) setLocal(detail.value)
     }
-  }, [key, value])
+    window.addEventListener(CHANGED, sync)
+    return () => window.removeEventListener(CHANGED, sync)
+  }, [key])
+  const setValue = useCallback(
+    (next: T) => {
+      setLocal(next)
+      try {
+        localStorage.setItem(key, JSON.stringify(next))
+      } catch {
+        // Private mode or full storage: the preference just lasts this visit.
+      }
+      window.dispatchEvent(
+        new CustomEvent(CHANGED, { detail: { key, value: next } }),
+      )
+    },
+    [key],
+  )
   return [value, setValue] as const
 }
 

@@ -1,6 +1,8 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import Layout from '../components/Layout.tsx'
 import { SECTIONS } from '../components/sections.ts'
+import HomePage from '../pages/HomePage.tsx'
+import SettingsPage from '../pages/SettingsPage.tsx'
 import ComingSoonPage from '../pages/ComingSoonPage.tsx'
 import FabricDetailPage from '../pages/FabricDetailPage.tsx'
 import FabricEditPage from '../pages/FabricEditPage.tsx'
@@ -16,7 +18,10 @@ export const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
-      { path: '/', element: <Navigate to="/telas" replace /> },
+      { path: '/', element: <HomePage /> },
+      { path: '/ajustes', element: <SettingsPage /> },
+      // «Compras» became «Tareas y compras».
+      { path: '/compras', element: <Navigate to="/tareas" replace /> },
       { path: '/telas', element: <FabricsListPage /> },
       { path: '/telas/nueva', element: <FabricNewPage /> },
       { path: '/telas/:id', element: <FabricDetailPage /> },
