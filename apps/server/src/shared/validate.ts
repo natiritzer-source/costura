@@ -1,0 +1,124 @@
+// Checks shared by every collection. Errors are messages the web app shows as is.
+import type { Common, Photo } from './model.ts'
+
+export class Invalid extends Error {}
+export const fail = (message: string): never => {
+  throw new Invalid(message)
+}
+
+export const FILE_ID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/
+
+export function text(
+  value: unknown,
+  field: string,
+  max: number,
+  required = false,
+): string {
+  if (value === undefined || value === null) value = ''
+  if (typeof value !== 'string') return fail(`${field}: tiene que ser texto.`)
+  const trimmed = value.trim()
+  if (required && !trimmed) return fail(`${field}: es obligatorio.`)
+  if (trimmed.length > max) return fail(`${field}: máximo ${max} caracteres.`)
+  return trimmed
+}
+
+export function number(
+  value: unknown,
+  field: string,
+  min: number,
+  max: number,
+  minExclusive: boolean,
+) {
+  if (value === undefined || value === null || value === '') return null
+  if (typeof value !== 'number' || !Number.isFinite(value))
+    return fail(`${field}: tiene que ser un número.`)
+  if (value > max || value < min || (minExclusive && value === min)) {
+    return fail(`${field}: tiene que estar entre ${min} y ${max}.`)
+  }
+  return value
+}
+
+export function oneOf<T extends string>(
+  value: unknown,
+  options: readonly T[],
+  field: string,
+): T | null {
+  if (value === undefined || value === null || value === '') return null
+  return options.includes(value as T)
+    ? (value as T)
+    : fail(`${field}: valor inválido.`)
+}
+
+function photos(value: unknown): Photo[] {
+  if (value === undefined || value === null) return []
+  if (!Array.isArray(value)) return fail('Fotos: formato inválido.')
+  if (value.length > 8) return fail('Fotos: máximo 8.')
+  return value.map((p) => {
+    const { full, thumb } = (p ?? {}) as Record<string, unknown>
+    if (
+      typeof full !== 'string' ||
+      typeof thumb !== 'string' ||
+      !FILE_ID.test(full) ||
+      !FILE_ID.test(thumb)
+    ) {
+      return fail('Fotos: archivo inválido.')
+    }
+    return { full, thumb }
+  })
+}
+
+function tags(value: unknown): string[] {
+  if (value === undefined || value === null) return []
+  if (!Array.isArray(value)) return fail('Etiquetas: formato inválido.')
+  const clean = [
+    ...new Set(value.map((t) => text(t, 'Etiqueta', 30)).filter(Boolean)),
+  ]
+  return clean.length > 20 ? fail('Etiquetas: máximo 20.') : clean
+}
+
+export function common(b: Record<string, unknown>): Common {
+  const storeUrl = text(b.storeUrl, 'Link de la tienda', 500)
+  if (storeUrl && !/^https?:\/\/\S+$/i.test(storeUrl))
+    fail('Link de la tienda: tiene que empezar con http:// o https://.')
+  const purchasedAt = text(b.purchasedAt, 'Fecha de compra', 10)
+  if (purchasedAt && !/^\d{4}-\d{2}-\d{2}$/.test(purchasedAt))
+    fail('Fecha de compra: formato inválido.')
+  return {
+    name: text(b.name, 'Nombre', 80),
+    color: text(b.color, 'Color', 60),
+    store: text(b.store, 'Tienda', 120),
+    storeUrl,
+    notes: text(b.notes, 'Notas', 2000),
+    photos: photos(b.photos),
+    archived:
+      b.archived === undefined
+        ? false
+        : typeof b.archived === 'boolean'
+          ? b.archived
+          : fail('Archivada: valor inválido.'),
+    price: number(b.price, 'Precio', 0, 1_000_000, false),
+    purchasedAt,
+    location: text(b.location, 'Dónde lo guardas', 60),
+    tags: tags(b.tags),
+  }
+}
+
+// Turns a validator that throws Invalid into one that returns a result.
+export function validator<T>(
+  check: (b: Record<string, unknown>) => T,
+  what: string,
+) {
+  return (
+    body: unknown,
+  ): { ok: true; value: T } | { ok: false; error: string } => {
+    try {
+      if (!body || typeof body !== 'object' || Array.isArray(body))
+        fail(`Los datos de ${what} no son válidos.`)
+      return { ok: true, value: check(body as Record<string, unknown>) }
+    } catch (error) {
+      if (error instanceof Invalid) return { ok: false, error: error.message }
+      throw error
+    }
+  }
+}

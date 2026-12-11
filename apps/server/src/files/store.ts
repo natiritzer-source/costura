@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { statSync } from 'node:fs'
 import path from 'node:path'
-import { FILE_ID } from '../fabrics/validate.ts'
+import { FILE_ID } from '../shared/validate.ts'
 
 export const FILE_TYPES: Record<string, string> = {
   'image/jpeg': 'jpg',

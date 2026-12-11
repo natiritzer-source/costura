@@ -2,7 +2,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createReadStream, readFileSync } from 'node:fs'
 import { FILE_TYPES, typeOf, type FileStore } from './files/store.ts'
-import type { Fabric } from './fabrics/model.ts'
+import type { Photo } from './shared/model.ts'
+import type { NotionStore } from './notions/store.ts'
+import { validateNotionInput } from './notions/validate.ts'
 import type { FabricStore } from './fabrics/store.ts'
 import { validateFabricInput } from './fabrics/validate.ts'
 
@@ -30,6 +32,7 @@ type Handler = (
   req: IncomingMessage,
   params: Record<string, string>,
 ) => Promise<Reply> | Reply
+type Route = { pattern: string; methods: Partial<Record<string, Handler>> }
 
 export function sendJson(res: ServerResponse, status: number, body?: unknown) {
   res.writeHead(status, {
@@ -63,29 +66,39 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   }
 }
 
-async function validBody(req: IncomingMessage) {
-  const result = validateFabricInput(await readJson(req))
+type Result<T> = { ok: true; value: T } | { ok: false; error: string }
+
+async function validBody<T>(
+  req: IncomingMessage,
+  validate: (body: unknown) => Result<T>,
+) {
+  const result = validate(await readJson(req))
   if (!result.ok) throw new HttpError(400, result.error)
   return result.value
 }
 
-const notFound = (): Reply => ({
-  status: 404,
-  body: { error: 'Esta tela no existe.' },
-})
-
-const fileIds = (f: Fabric) => f.photos.flatMap((p) => [p.full, p.thumb])
+type Item = { photos: Photo[]; location: string; tags: string[] }
+const fileIds = (item: Item) => item.photos.flatMap((p) => [p.full, p.thumb])
+const sorted = (values: string[]) =>
+  [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'))
 
 export function createApi({
   fabrics,
+  notions,
   files,
 }: {
   fabrics: FabricStore
+  notions: NotionStore
   files: FileStore
 }) {
-  // Deletes the files of `before` that no fabric uses any more.
-  async function cleanUp(before: Fabric) {
-    const used = new Set((await fabrics.list()).flatMap(fileIds))
+  const everything = async (): Promise<Item[]> => [
+    ...(await fabrics.list()),
+    ...(await notions.list()),
+  ]
+
+  // Deletes the files of `before` that nothing uses any more.
+  async function cleanUp(before: Item) {
+    const used = new Set((await everything()).flatMap(fileIds))
     await Promise.all(
       fileIds(before)
         .filter((id) => !used.has(id))
@@ -93,10 +106,58 @@ export function createApi({
     )
   }
 
-  const routes: {
-    pattern: string
-    methods: Partial<Record<string, Handler>>
-  }[] = [
+  // GET/POST on the list, GET/PUT/DELETE on one item. Changes clean up photos.
+  function collection<T extends Item & { id: string }, I>(
+    base: string,
+    store: {
+      list(): Promise<T[]>
+      get(id: string): Promise<T | undefined>
+      create(input: I): Promise<T>
+      update(id: string, input: I): Promise<T | undefined>
+      remove(id: string): Promise<boolean>
+    },
+    validate: (body: unknown) => Result<I>,
+    missing: string,
+  ): Route[] {
+    const notFound = (): Reply => ({ status: 404, body: { error: missing } })
+    return [
+      {
+        pattern: base,
+        methods: {
+          GET: async () => ({ status: 200, body: await store.list() }),
+          POST: async (req) => ({
+            status: 201,
+            body: await store.create(await validBody(req, validate)),
+          }),
+        },
+      },
+      {
+        pattern: `${base}/:id`,
+        methods: {
+          GET: async (_req, { id }) => {
+            const item = await store.get(id)
+            return item ? { status: 200, body: item } : notFound()
+          },
+          PUT: async (req, { id }) => {
+            const input = await validBody(req, validate)
+            const before = await store.get(id)
+            const item = await store.update(id, input)
+            if (!item || !before) return notFound()
+            await cleanUp(before)
+            return { status: 200, body: item }
+          },
+          DELETE: async (_req, { id }) => {
+            const before = await store.get(id)
+            if (!before || !(await store.remove(id))) return notFound()
+            await cleanUp(before)
+            return { status: 204 }
+          },
+        },
+      },
+    ]
+  }
+
+  const routes: Route[] = [
     {
       pattern: '/api/health',
       methods: {
@@ -106,36 +167,30 @@ export function createApi({
         }),
       },
     },
+    ...collection(
+      '/api/fabrics',
+      fabrics,
+      validateFabricInput,
+      'Esta tela no existe.',
+    ),
+    ...collection(
+      '/api/notions',
+      notions,
+      validateNotionInput,
+      'Esta mercería no existe.',
+    ),
     {
-      pattern: '/api/fabrics',
+      pattern: '/api/meta',
       methods: {
-        GET: async () => ({ status: 200, body: await fabrics.list() }),
-        POST: async (req) => ({
-          status: 201,
-          body: await fabrics.create(await validBody(req)),
-        }),
-      },
-    },
-    {
-      pattern: '/api/fabrics/:id',
-      methods: {
-        GET: async (_req, { id }) => {
-          const fabric = await fabrics.get(id)
-          return fabric ? { status: 200, body: fabric } : notFound()
-        },
-        PUT: async (req, { id }) => {
-          const input = await validBody(req)
-          const before = await fabrics.get(id)
-          const fabric = await fabrics.update(id, input)
-          if (!fabric || !before) return notFound()
-          await cleanUp(before)
-          return { status: 200, body: fabric }
-        },
-        DELETE: async (_req, { id }) => {
-          const before = await fabrics.get(id)
-          if (!before || !(await fabrics.remove(id))) return notFound()
-          await cleanUp(before)
-          return { status: 204 }
+        GET: async () => {
+          const items = await everything()
+          return {
+            status: 200,
+            body: {
+              locations: sorted(items.map((i) => i.location)),
+              tags: sorted(items.flatMap((i) => i.tags)),
+            },
+          }
         },
       },
     },

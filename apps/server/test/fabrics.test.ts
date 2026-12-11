@@ -26,6 +26,10 @@ const input = (over: Partial<FabricInput> = {}): FabricInput => ({
   weight: null,
   gsm: null,
   archived: false,
+  price: null,
+  purchasedAt: '',
+  location: '',
+  tags: [],
   ...over,
 })
 
@@ -175,7 +179,18 @@ test('old records get defaults', async () => {
     createdAt: '2026-12-11T00:00:00.000Z',
     updatedAt: '2026-12-11T00:00:00.000Z',
   } as Record<string, unknown>
-  for (const k of ['name', 'photos', 'weight', 'gsm', 'archived']) delete old[k]
+  for (const k of [
+    'name',
+    'photos',
+    'weight',
+    'gsm',
+    'archived',
+    'price',
+    'purchasedAt',
+    'location',
+    'tags',
+  ])
+    delete old[k]
   writeFileSync(
     path.join(dir, 'telas.json'),
     JSON.stringify({ version: 1, fabrics: [old] }),
@@ -186,6 +201,10 @@ test('old records get defaults', async () => {
   assert.equal(f.weight, null)
   assert.equal(f.gsm, null)
   assert.equal(f.archived, false)
+  assert.equal(f.price, null)
+  assert.equal(f.purchasedAt, '')
+  assert.equal(f.location, '')
+  assert.deepEqual(f.tags, [])
 })
 
 test('validates new fields', async () => {
@@ -215,5 +234,31 @@ test('validates new fields', async () => {
       400,
       JSON.stringify(bad).slice(0, 80),
     )
+  }
+})
+
+test('fabrics keep price, date, location and tags', async () => {
+  const res = await send(
+    base,
+    'POST',
+    input({
+      price: 12500,
+      purchasedAt: '2026-11-30',
+      location: 'Caja azul',
+      tags: [' verano ', 'verano', 'camisa'],
+    }),
+  )
+  assert.equal(res.status, 201)
+  const f = (await res.json()) as FabricInput
+  assert.equal(f.price, 12500)
+  assert.equal(f.purchasedAt, '2026-11-30')
+  assert.equal(f.location, 'Caja azul')
+  assert.deepEqual(f.tags, ['verano', 'camisa'])
+  for (const bad of [
+    input({ price: -1 }),
+    input({ purchasedAt: '30/11/2026' }),
+    input({ tags: ['x'.repeat(31)] }),
+  ]) {
+    assert.equal((await send(base, 'POST', bad)).status, 400)
   }
 })

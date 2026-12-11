@@ -7,6 +7,7 @@ import path from 'node:path'
 import { createApi } from './api.ts'
 import { createFabricStore } from './fabrics/store.ts'
 import { createFileStore } from './files/store.ts'
+import { createNotionStore } from './notions/store.ts'
 
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -39,6 +40,7 @@ export function createServer({
   const root = path.resolve(webDir)
   const handleApi = createApi({
     fabrics: createFabricStore(path.resolve(dataDir)),
+    notions: createNotionStore(path.resolve(dataDir)),
     files: createFileStore(path.join(path.resolve(dataDir), 'files')),
   })
 
