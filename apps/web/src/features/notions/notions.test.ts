@@ -101,6 +101,9 @@ test('title and amount', () => {
 })
 
 test('step changes the main amount and never goes below zero or empty', () => {
+  const unknownSpool = notion({ category: 'thread', format: 'one', fullness: null })
+  assert.equal(step(unknownSpool, 1)?.fullness, 'full')
+  assert.equal(step(unknownSpool, -1), null)
   assert.equal(step(notion({ quantity: 6 }), 1)?.quantity, 7)
   assert.equal(step(notion({ quantity: 0 }), -1), null)
   assert.equal(step(notion({ quantity: null }), 1)?.quantity, 1)

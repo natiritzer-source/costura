@@ -57,11 +57,9 @@ export function step(n: Notion, dir: 1 | -1): NotionInput | null {
   const main = fieldsFor(n.category, n.format).measures[0].key
   if (main === 'fullness') {
     // FULLNESS goes from full to empty: «more» is one place to the left.
-    const at = n.fullness
-      ? FULLNESS.indexOf(n.fullness)
-      : dir > 0
-        ? FULLNESS.length
-        : -1
+    // Unknown: «+» means just bought (full); «−» cannot go anywhere.
+    if (!n.fullness) return dir > 0 ? { ...input, fullness: 'full' } : null
+    const at = FULLNESS.indexOf(n.fullness)
     const next = at - dir
     if (next < 0 || next >= FULLNESS.length) return null
     return { ...input, fullness: FULLNESS[next] }
