@@ -45,3 +45,5 @@ export const updateFabric = (id: string, input: FabricInput) =>
   request<Fabric>(`/api/fabrics/${encodeURIComponent(id)}`, json('PUT', input))
 export const deleteFabric = (id: string) =>
   request<void>(`/api/fabrics/${encodeURIComponent(id)}`, { method: 'DELETE' })
+
+export const fileUrl = (id: string) => `/api/files/${encodeURIComponent(id)}`

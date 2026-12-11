@@ -1,0 +1,66 @@
+// Search, filters and sort order for the fabric list. Pure functions, tested.
+import { normalize } from './catalog.ts'
+import { compositionText, fabricTitle, typeLabel } from './format.ts'
+import type { Ease, Fabric } from './types.ts'
+
+export type Filters = {
+  query: string
+  type: string
+  fiber: string
+  ease: Ease | ''
+  archived: boolean
+}
+export type SortOrder = 'recent' | 'name' | 'meters'
+
+export const NO_FILTERS: Filters = {
+  query: '',
+  type: '',
+  fiber: '',
+  ease: '',
+  archived: false,
+}
+
+export function mainFiber(f: Pick<Fabric, 'composition'>): string | null {
+  const [main] = [...f.composition].sort((a, b) => b.percent - a.percent)
+  return main ? main.fiber : null
+}
+
+const haystack = (f: Fabric) =>
+  normalize(
+    [
+      f.name,
+      typeLabel(f.type),
+      f.type,
+      f.color,
+      compositionText(f.composition),
+      f.store,
+      f.notes,
+    ].join(' '),
+  )
+
+export function filterFabrics(fabrics: Fabric[], filters: Filters): Fabric[] {
+  const words = normalize(filters.query).split(/\s+/).filter(Boolean)
+  return fabrics.filter(
+    (f) =>
+      f.archived === filters.archived &&
+      (!filters.type || normalize(f.type) === normalize(filters.type)) &&
+      (!filters.fiber ||
+        normalize(mainFiber(f) ?? '') === normalize(filters.fiber)) &&
+      (!filters.ease || f.ease?.value === filters.ease) &&
+      words.every((w) => haystack(f).includes(w)),
+  )
+}
+
+export function sortFabrics(fabrics: Fabric[], order: SortOrder): Fabric[] {
+  const list = [...fabrics]
+  if (order === 'name')
+    return list.sort((a, b) =>
+      fabricTitle(a).localeCompare(fabricTitle(b), 'es'),
+    )
+  if (order === 'meters')
+    return list.sort((a, b) => (b.meters ?? -1) - (a.meters ?? -1))
+  return list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+}
+
+export const isFiltered = (f: Filters) =>
+  Boolean(f.query || f.type || f.fiber || f.ease)

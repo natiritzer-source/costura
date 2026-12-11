@@ -10,7 +10,11 @@ export function typeLabel(type: string): string {
   return label.charAt(0).toUpperCase() + label.slice(1)
 }
 
-export function fabricTitle(f: Pick<Fabric, 'type' | 'color'>): string {
+// The fabric's own name, or «Tipo · color» when it has none.
+export function fabricTitle(
+  f: Pick<Fabric, 'type' | 'color'> & { name?: string },
+): string {
+  if (f.name?.trim()) return f.name.trim()
   return [typeLabel(f.type), f.color.trim()].filter(Boolean).join(' · ')
 }
 

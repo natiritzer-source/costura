@@ -1,38 +1,50 @@
 import { useEffect, useState } from 'react'
+import { LayoutGrid, List, Plus, Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { buttonPrimary, buttonSecondary, input } from '../components/classes.ts'
+import {
+  buttonPrimary,
+  buttonSecondary,
+  card,
+  input,
+} from '../components/classes.ts'
+import { usePreference } from '../components/preferences.ts'
 import { ErrorMessage, Page } from '../components/ui.tsx'
 import { listFabrics } from '../features/fabrics/api.ts'
-import { normalize } from '../features/fabrics/catalog.ts'
+import { FABRIC_TYPES, FIBERS } from '../features/fabrics/catalog.ts'
+import FabricCard from '../features/fabrics/FabricCard.tsx'
 import {
-  compositionText,
-  fabricTitle,
-  sizeText,
-  typeLabel,
-} from '../features/fabrics/format.ts'
-import type { Fabric } from '../features/fabrics/types.ts'
+  filterFabrics,
+  isFiltered,
+  NO_FILTERS,
+  sortFabrics,
+  type Filters,
+  type SortOrder,
+} from '../features/fabrics/filter.ts'
+import { EASE_LABELS } from '../features/fabrics/suggest.ts'
+import type { Ease, Fabric } from '../features/fabrics/types.ts'
 
 type State =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
   | { kind: 'ok'; fabrics: Fabric[] }
 
-const haystack = (f: Fabric) =>
-  normalize(
-    [
-      typeLabel(f.type),
-      f.type,
-      f.color,
-      compositionText(f.composition),
-      f.store,
-      f.notes,
-    ].join(' '),
-  )
+const select =
+  'rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink'
 
 export default function FabricsListPage() {
   const [state, setState] = useState<State>({ kind: 'loading' })
-  const [query, setQuery] = useState('')
   const [attempt, setAttempt] = useState(0)
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
+  const [order, setOrder] = usePreference<SortOrder>(
+    'costura.fabrics.order',
+    'recent',
+  )
+  const [view, setView] = usePreference<'list' | 'grid'>(
+    'costura.fabrics.view',
+    'list',
+  )
+  const set = (change: Partial<Filters>) =>
+    setFilters((f) => ({ ...f, ...change }))
 
   useEffect(() => {
     let active = true
@@ -47,23 +59,24 @@ export default function FabricsListPage() {
     }
   }, [attempt])
 
-  const words = normalize(query).split(/\s+/).filter(Boolean)
   const fabrics = state.kind === 'ok' ? state.fabrics : []
-  const shown = fabrics.filter((f) =>
-    words.every((w) => haystack(f).includes(w)),
-  )
+  const active = fabrics.filter((f) => !f.archived)
+  const archivedCount = fabrics.length - active.length
+  const shown = sortFabrics(filterFabrics(fabrics, filters), order)
+  const pool = filters.archived ? fabrics.length - active.length : active.length
 
   return (
     <Page>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold">Mis telas</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Telas</h1>
         <Link to="/telas/nueva" className={buttonPrimary}>
+          <Plus className="size-5" aria-hidden />
           Agregar tela
         </Link>
       </div>
 
       {state.kind === 'loading' && (
-        <p className="text-stone-600">Cargando tus telas…</p>
+        <p className="text-muted">Cargando tus telas…</p>
       )}
       {state.kind === 'error' && (
         <div className="space-y-3">
@@ -79,9 +92,9 @@ export default function FabricsListPage() {
       )}
 
       {state.kind === 'ok' && fabrics.length === 0 && (
-        <div className="space-y-3 rounded-lg border border-dashed border-stone-300 bg-white p-8 text-center">
-          <p className="text-lg">Todavía no has cargado telas.</p>
-          <p className="text-stone-600">
+        <div className={`${card} space-y-3 p-10 text-center`}>
+          <p className="text-lg font-medium">Todavía no has cargado telas.</p>
+          <p className="text-muted">
             Cárgalas para saber qué tienes antes de comprar más.
           </p>
           <Link to="/telas/nueva" className={buttonPrimary}>
@@ -92,60 +105,169 @@ export default function FabricsListPage() {
 
       {state.kind === 'ok' && fabrics.length > 0 && (
         <>
-          <div className="space-y-1">
-            <label htmlFor="search" className="font-medium text-stone-800">
-              Buscar
-            </label>
-            <input
-              id="search"
-              type="search"
-              className={input}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="lino azul, algodón, nombre de la tienda…"
-            />
-            <p className="text-sm text-stone-500" aria-live="polite">
-              {shown.length === fabrics.length
-                ? `${fabrics.length} telas`
-                : `${shown.length} de ${fabrics.length} telas`}
+          <div className="space-y-3">
+            <div className="relative">
+              <label htmlFor="search" className="sr-only">
+                Buscar en telas
+              </label>
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted"
+                aria-hidden
+              />
+              <input
+                id="search"
+                type="search"
+                className={`${input} pl-10`}
+                value={filters.query}
+                onChange={(e) => set({ query: e.target.value })}
+                placeholder="Buscar en telas"
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="sr-only" htmlFor="filter-type">
+                Tipo
+              </label>
+              <select
+                id="filter-type"
+                className={select}
+                value={filters.type}
+                onChange={(e) => set({ type: e.target.value })}
+              >
+                <option value="">Todos los tipos</option>
+                {FABRIC_TYPES.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+              <label className="sr-only" htmlFor="filter-fiber">
+                Fibra principal
+              </label>
+              <select
+                id="filter-fiber"
+                className={select}
+                value={filters.fiber}
+                onChange={(e) => set({ fiber: e.target.value })}
+              >
+                <option value="">Todas las fibras</option>
+                {FIBERS.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label}
+                  </option>
+                ))}
+              </select>
+              <label className="sr-only" htmlFor="filter-ease">
+                Facilidad
+              </label>
+              <select
+                id="filter-ease"
+                className={select}
+                value={filters.ease}
+                onChange={(e) => set({ ease: e.target.value as Ease | '' })}
+              >
+                <option value="">Cualquier facilidad</option>
+                {(Object.keys(EASE_LABELS) as Ease[]).map((k) => (
+                  <option key={k} value={k}>
+                    {EASE_LABELS[k]}
+                  </option>
+                ))}
+              </select>
+              {archivedCount > 0 && (
+                <label className="flex items-center gap-2 px-1 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={filters.archived}
+                    onChange={(e) => set({ archived: e.target.checked })}
+                    className="size-4 accent-brand"
+                  />
+                  Archivadas ({archivedCount})
+                </label>
+              )}
+              <div className="ml-auto flex items-center gap-2">
+                <label className="sr-only" htmlFor="sort">
+                  Ordenar
+                </label>
+                <select
+                  id="sort"
+                  className={select}
+                  value={order}
+                  onChange={(e) => setOrder(e.target.value as SortOrder)}
+                >
+                  <option value="recent">Recientes</option>
+                  <option value="name">Nombre</option>
+                  <option value="meters">Más metros</option>
+                </select>
+                <div
+                  className="flex rounded-lg border border-line bg-card p-0.5"
+                  role="group"
+                  aria-label="Vista"
+                >
+                  {(
+                    [
+                      ['list', List, 'Ver en lista'],
+                      ['grid', LayoutGrid, 'Ver en cuadrícula'],
+                    ] as const
+                  ).map(([value, Icon, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={view === value}
+                      aria-label={label}
+                      title={label}
+                      onClick={() => setView(value)}
+                      className={`rounded-md p-1.5 ${view === value ? 'bg-brand-soft text-brand' : 'text-muted hover:text-ink'}`}
+                    >
+                      <Icon className="size-5" aria-hidden />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <p className="text-sm text-muted" aria-live="polite">
+              {shown.length === pool
+                ? `${pool} ${filters.archived ? 'archivadas' : 'telas'}`
+                : `${shown.length} de ${pool} ${filters.archived ? 'archivadas' : 'telas'}`}
             </p>
           </div>
 
           {shown.length === 0 ? (
-            <div className="space-y-3 rounded-lg border border-dashed border-stone-300 bg-white p-8 text-center">
-              <p>Ninguna tela coincide con «{query}».</p>
+            <div className={`${card} space-y-3 p-10 text-center`}>
+              <p>Ninguna tela coincide con tu búsqueda.</p>
               <button
                 type="button"
                 className={buttonSecondary}
-                onClick={() => setQuery('')}
+                onClick={() =>
+                  setFilters({ ...NO_FILTERS, archived: filters.archived })
+                }
               >
-                Limpiar búsqueda
+                Limpiar filtros
               </button>
             </div>
           ) : (
-            <ul className="divide-y divide-stone-200 overflow-hidden rounded-lg border border-stone-200 bg-white">
+            <ul
+              className={
+                view === 'grid'
+                  ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'
+                  : 'grid gap-3 md:grid-cols-2'
+              }
+            >
               {shown.map((f) => (
-                <li key={f.id}>
-                  <Link
-                    to={`/telas/${f.id}`}
-                    className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3 hover:bg-stone-50"
-                  >
-                    <span>
-                      <span className="font-medium">{fabricTitle(f)}</span>
-                      {f.composition.length > 0 && (
-                        <span className="text-stone-600">
-                          {' '}
-                          · {compositionText(f.composition)}
-                        </span>
-                      )}
-                    </span>
-                    <span className="text-sm text-stone-600">
-                      {[sizeText(f), f.store].filter(Boolean).join(' · ')}
-                    </span>
-                  </Link>
+                <li key={f.id} className="flex">
+                  <FabricCard fabric={f} view={view} />
                 </li>
               ))}
             </ul>
+          )}
+          {isFiltered(filters) && shown.length > 0 && (
+            <button
+              type="button"
+              className="text-sm text-brand underline"
+              onClick={() =>
+                setFilters({ ...NO_FILTERS, archived: filters.archived })
+              }
+            >
+              Limpiar filtros
+            </button>
           )}
         </>
       )}

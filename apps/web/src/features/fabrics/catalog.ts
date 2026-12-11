@@ -1,6 +1,6 @@
 // What the app knows about common fabric types (the weave) and fibers. The
 // suggestions are general rules of thumb for beginners, always shown as suggestions.
-import type { Ease } from './types.ts'
+import type { Ease, Weight } from './types.ts'
 
 export type FabricType = {
   id: string
@@ -178,3 +178,9 @@ export const findType = (type: string) =>
   FABRIC_TYPES.find((t) => normalize(t.id) === normalize(type))
 export const findFiber = (fiber: string) =>
   FIBERS.find((f) => normalize(f.id) === normalize(fiber))
+
+export const WEIGHT_LABELS: Record<Weight, string> = {
+  light: 'Liviana',
+  medium: 'Media',
+  heavy: 'Pesada',
+}
