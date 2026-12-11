@@ -8,7 +8,12 @@ const workspaceRoot = path.resolve(
   '../../..',
 )
 
-export type Config = { host: string; port: number; webDir: string }
+export type Config = {
+  host: string
+  port: number
+  webDir: string
+  dataDir: string
+}
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const port = Number(env.PORT ?? 4300)
@@ -24,5 +29,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     webDir: path.resolve(
       env.WEB_DIR ?? path.join(workspaceRoot, 'dist/apps/web'),
     ),
+    // Your fabrics and other data. Outside git: the repository is public.
+    dataDir: path.resolve(env.DATA_DIR ?? path.join(workspaceRoot, 'data')),
   }
 }

@@ -1,6 +1,8 @@
 node_modules/
 .npm-cache/
 dist/
+# Your data (fabrics, etc.). Never in git: the repository is public.
+data/
 .DS_Store
 .vs/
 .env

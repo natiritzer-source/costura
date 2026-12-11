@@ -1,0 +1,163 @@
+import { test, before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import type { AddressInfo } from 'node:net'
+import { createFabricStore } from '../src/fabrics/store.ts'
+import type { FabricInput } from '../src/fabrics/model.ts'
+import { createServer } from '../src/server.ts'
+
+const input = (over: Partial<FabricInput> = {}): FabricInput => ({
+  type: 'lino',
+  composition: [{ fiber: 'lino', percent: 100 }],
+  color: 'azul marino',
+  store: 'Telas Pepe',
+  storeUrl: 'https://example.com/lino',
+  meters: 2.5,
+  widthCm: 140,
+  notes: '',
+  ease: { value: 'medium', source: 'suggested' },
+  care: { value: 'Lavarropas a 30 °C', source: 'suggested' },
+  shrinkage: { value: '4–8%', source: 'mine' },
+  measuredShrinkage: null,
+  ...over,
+})
+
+const tempDir = () => mkdtempSync(path.join(tmpdir(), 'costura-data-'))
+
+test('list() on a missing file returns []', async () => {
+  assert.deepEqual(await createFabricStore(tempDir()).list(), [])
+})
+
+test('create, get, update and remove a fabric', async () => {
+  const dir = tempDir()
+  const store = createFabricStore(dir)
+  const created = await store.create(input())
+  assert.match(created.id, /^[0-9a-f-]{36}$/)
+  assert.equal(created.type, 'lino')
+  assert.deepEqual(await store.get(created.id), created)
+  // Persisted to disk as JSON.
+  const onDisk = JSON.parse(readFileSync(path.join(dir, 'telas.json'), 'utf8'))
+  assert.equal(onDisk.fabrics.length, 1)
+
+  await new Promise((r) => setTimeout(r, 5))
+  const updated = await store.update(created.id, input({ color: 'verde' }))
+  assert.equal(updated?.color, 'verde')
+  assert.equal(updated?.createdAt, created.createdAt)
+  assert.notEqual(updated?.updatedAt, created.updatedAt)
+  assert.equal(await store.update('nope', input()), undefined)
+
+  assert.equal(await store.remove(created.id), true)
+  assert.equal(await store.get(created.id), undefined)
+  assert.equal(await store.remove(created.id), false)
+})
+
+test('concurrent creates keep both', async () => {
+  const store = createFabricStore(tempDir())
+  await Promise.all([
+    store.create(input()),
+    store.create(input({ type: 'popelina' })),
+  ])
+  assert.equal((await createFabricStore(store.dir).list()).length, 2)
+})
+
+// ---------- HTTP API ----------
+const webDir = mkdtempSync(path.join(tmpdir(), 'costura-web-'))
+const server = createServer({ webDir, dataDir: tempDir() })
+let base = ''
+before(async () => {
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/fabrics`
+})
+after(() => server.close())
+
+const send = (
+  url: string,
+  method: string,
+  body: unknown,
+  headers = { 'Content-Type': 'application/json' },
+) =>
+  fetch(url, {
+    method,
+    headers,
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  })
+
+test('POST then GET /api/fabrics/:id, and the list', async () => {
+  const res = await send(base, 'POST', input())
+  assert.equal(res.status, 201)
+  const created = (await res.json()) as { id: string; color: string }
+  const one = await fetch(`${base}/${created.id}`)
+  assert.equal(one.status, 200)
+  assert.equal(((await one.json()) as { color: string }).color, 'azul marino')
+  const list = (await (await fetch(base)).json()) as { id: string }[]
+  assert.ok(list.some((f) => f.id === created.id))
+})
+
+test('PUT updates, unknown id is 404', async () => {
+  const created = (await (await send(base, 'POST', input())).json()) as {
+    id: string
+  }
+  const res = await send(
+    `${base}/${created.id}`,
+    'PUT',
+    input({ color: 'rojo' }),
+  )
+  assert.equal(res.status, 200)
+  assert.equal(((await res.json()) as { color: string }).color, 'rojo')
+  assert.equal((await send(`${base}/nope`, 'PUT', input())).status, 404)
+  assert.equal((await fetch(`${base}/nope`)).status, 404)
+})
+
+test('DELETE returns 204, then 404', async () => {
+  const created = (await (await send(base, 'POST', input())).json()) as {
+    id: string
+  }
+  assert.equal(
+    (await fetch(`${base}/${created.id}`, { method: 'DELETE' })).status,
+    204,
+  )
+  assert.equal(
+    (await fetch(`${base}/${created.id}`, { method: 'DELETE' })).status,
+    404,
+  )
+})
+
+test('rejects invalid bodies', async () => {
+  const bad = async (body: unknown, status = 400) => {
+    const res = await send(base, 'POST', body)
+    assert.equal(res.status, status, JSON.stringify(body))
+    assert.equal(
+      typeof ((await res.json()) as { error: string }).error,
+      'string',
+    )
+  }
+  await bad('{not json')
+  await bad(input({ type: '' }))
+  await bad(input({ meters: -1 }))
+  await bad(input({ storeUrl: 'javascript:alert(1)' }))
+  await bad(input({ composition: [{ fiber: 'lino', percent: 150 }] }))
+  await bad({ ...input(), ease: { value: 'super', source: 'mine' } })
+  await bad(input({ notes: 'x'.repeat(2001) }))
+  const noType = await send(base, 'POST', input(), {
+    'Content-Type': 'text/plain',
+  })
+  assert.equal(noType.status, 415)
+  const big = await send(
+    base,
+    'POST',
+    JSON.stringify({ ...input(), notes: 'x'.repeat(70_000) }),
+  )
+  assert.equal(big.status, 413)
+})
+
+test('optional fields can be left out', async () => {
+  const res = await send(base, 'POST', { type: 'Toalla de playa' })
+  assert.equal(res.status, 201)
+  const f = (await res.json()) as Record<string, unknown>
+  assert.equal(f.color, '')
+  assert.equal(f.meters, null)
+  assert.deepEqual(f.composition, [])
+  assert.equal(f.ease, null)
+})

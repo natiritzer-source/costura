@@ -3,7 +3,7 @@ import { loadConfig } from './config.ts'
 import { createServer } from './server.ts'
 
 const config = loadConfig()
-const server = createServer({ webDir: config.webDir })
+const server = createServer({ webDir: config.webDir, dataDir: config.dataDir })
 
 server.listen(config.port, config.host, () => {
   console.log(`Costura server on http://${config.host}:${config.port}`)

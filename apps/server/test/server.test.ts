@@ -16,7 +16,10 @@ mkdirSync(path.join(webDir, 'assets'))
 writeFileSync(path.join(webDir, 'assets', 'app-123.js'), 'console.log(1)')
 writeFileSync(path.join(webDir, '.secret'), 'no')
 
-const server = createServer({ webDir })
+const server = createServer({
+  webDir,
+  dataDir: mkdtempSync(path.join(tmpdir(), 'costura-data-')),
+})
 let base = ''
 before(async () => {
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))

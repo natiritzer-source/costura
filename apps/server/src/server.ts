@@ -4,7 +4,8 @@ import http from 'node:http'
 import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import path from 'node:path'
-import { handleApi } from './api.ts'
+import { createApi } from './api.ts'
+import { createFabricStore } from './fabrics/store.ts'
 
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -27,8 +28,17 @@ const securityHeaders = {
   'X-Frame-Options': 'DENY',
 }
 
-export function createServer({ webDir }: { webDir: string }) {
+export function createServer({
+  webDir,
+  dataDir,
+}: {
+  webDir: string
+  dataDir: string
+}) {
   const root = path.resolve(webDir)
+  const handleApi = createApi({
+    fabrics: createFabricStore(path.resolve(dataDir)),
+  })
 
   async function sendFile(
     res: http.ServerResponse,
