@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
 
 const serverPort = process.env.PORT ?? '4300'
@@ -7,7 +8,7 @@ const serverPort = process.env.PORT ?? '4300'
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
   cacheDir: '../../node_modules/.vite/web',
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   build: { outDir: '../../dist/apps/web', emptyOutDir: true },
   server: {
     port: 4210,

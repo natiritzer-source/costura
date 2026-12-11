@@ -2,7 +2,7 @@
 
 ## Piezas
 
-- **web** (`apps/web`): SPA en React 19, TypeScript estricto, Vite y Material UI. Habla con el server solo por `/api`, siempre del mismo origen.
+- **web** (`apps/web`): SPA en React 19, TypeScript estricto, Vite y Tailwind CSS v4 (plugin de Vite, sin paso de build aparte). Diseño mínimo por ahora. Habla con el server solo por `/api`, siempre del mismo origen.
 - **server** (`apps/server`): un proceso Node 24 con `node:http`, sin framework ni dependencias de runtime. Sirve:
   - `/api/*`: la API JSON (`src/api.ts`).
   - `/healthz`: chequeo de vida para launchd, Docker o un balanceador.

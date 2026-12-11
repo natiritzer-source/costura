@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+
+/* Design tokens. Minimal on purpose: the design comes later. */
+@theme {
+  --color-brand: #3d3a5c;
+  --color-surface: #f7f4ee;
+}
+
+@layer base {
+  body {
+    @apply bg-surface text-stone-900 antialiased;
+  }
+}

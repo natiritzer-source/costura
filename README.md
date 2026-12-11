@@ -33,13 +33,13 @@ Instalar Chromium una vez con `npx playwright install chromium`.
 
 ```text
 apps/
-├── web/                      # React 19 + TS + Vite + Material UI
+├── web/                      # React 19 + TS + Vite + Tailwind v4
 │   ├── project.json          # Targets: dev, build, typecheck, lint
 │   ├── vite.config.ts        # Puerto 4210, proxy /api → server
 │   └── src/
 │       ├── main.tsx
-│       ├── App.tsx           # ThemeProvider + Router
-│       ├── theme.ts
+│       ├── App.tsx           # Router
+│       ├── index.css         # Tailwind y tokens (@theme)
 │       ├── routes/router.tsx
 │       ├── pages/
 │       └── api/              # Cliente del server
