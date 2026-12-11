@@ -27,6 +27,8 @@ type Reply = {
   status: number
   body?: unknown
   file?: { path: string; type: string }
+  // Asks the browser to save the JSON body as a file with this name.
+  download?: string
 }
 type Handler = (
   req: IncomingMessage,
@@ -34,8 +36,16 @@ type Handler = (
 ) => Promise<Reply> | Reply
 type Route = { pattern: string; methods: Partial<Record<string, Handler>> }
 
-export function sendJson(res: ServerResponse, status: number, body?: unknown) {
+export function sendJson(
+  res: ServerResponse,
+  status: number,
+  body?: unknown,
+  download?: string,
+) {
   res.writeHead(status, {
+    ...(download
+      ? { 'Content-Disposition': `attachment; filename="${download}"` }
+      : {}),
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
@@ -180,6 +190,26 @@ export function createApi({
       'Esta mercería no existe.',
     ),
     {
+      // Everything except photos, as one file: a backup the user keeps.
+      pattern: '/api/export',
+      methods: {
+        GET: async () => {
+          const exportedAt = new Date()
+          return {
+            status: 200,
+            download: `costura-${exportedAt.toISOString().slice(0, 10)}.json`,
+            body: {
+              app: 'costura',
+              version: 1,
+              exportedAt: exportedAt.toISOString(),
+              fabrics: await fabrics.list(),
+              notions: await notions.list(),
+            },
+          }
+        },
+      },
+    },
+    {
       pattern: '/api/meta',
       methods: {
         GET: async () => {
@@ -273,7 +303,7 @@ export function createApi({
           })
           return
         }
-        return sendJson(res, reply.status, reply.body)
+        return sendJson(res, reply.status, reply.body, reply.download)
       } catch (error) {
         if (error instanceof HttpError)
           return sendJson(res, error.status, { error: error.message })
