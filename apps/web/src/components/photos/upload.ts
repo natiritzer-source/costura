@@ -1,6 +1,6 @@
 // Photos are made smaller in the browser before they are uploaded, so a phone
 // photo never slows the list down: 1600 px for the photo, 400 px for lists.
-import type { Photo } from './types.ts'
+import type { Photo } from '../common.ts'
 
 export const MAX_PHOTOS = 8
 

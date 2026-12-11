@@ -1,0 +1,28 @@
+// Fields every stash item has (fabrics, notions). Copy of apps/server/src/shared/model.ts: change both together.
+
+// Ids of two files in DATA_DIR/files: the photo and its small version for lists.
+export type Photo = { full: string; thumb: string }
+
+export type Common = {
+  name: string
+  color: string
+  store: string
+  storeUrl: string
+  notes: string
+  photos: Photo[]
+  archived: boolean
+  price: number | null
+  purchasedAt: string // AAAA-MM-DD or ''
+  location: string // where it is kept, e.g. «Caja azul»
+  tags: string[]
+}
+
+export const COMMON_DEFAULTS = {
+  name: '',
+  photos: [],
+  archived: false,
+  price: null,
+  purchasedAt: '',
+  location: '',
+  tags: [],
+} satisfies Partial<Common>

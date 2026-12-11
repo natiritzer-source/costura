@@ -18,6 +18,7 @@ export type Section = {
 // The app's sections, in menu order. `soon` describes a section not built yet.
 export const SECTIONS: Section[] = [
   { path: '/telas', label: 'Telas', icon: Layers },
+  { path: '/merceria', label: 'Mercería', icon: Package },
   {
     path: '/proyectos',
     label: 'Proyectos',
@@ -29,12 +30,6 @@ export const SECTIONS: Section[] = [
     label: 'Patrones',
     icon: Scroll,
     soon: 'Tu biblioteca de patrones: talles, cuánta tela piden y qué tela tuya sirve para cada uno.',
-  },
-  {
-    path: '/merceria',
-    label: 'Mercería',
-    icon: Package,
-    soon: 'Cierres, botones, hilos, entretelas y elásticos, para no comprar repetido.',
   },
   {
     path: '/medidas',

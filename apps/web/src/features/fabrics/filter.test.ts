@@ -37,6 +37,8 @@ const viscosa = fabric({
   composition: [{ fiber: 'viscosa', percent: 100 }],
   meters: 4,
   store: 'Tienda Ñandú',
+  location: 'Caja azul',
+  tags: ['verano'],
 })
 const popelina = fabric({ type: 'popelina', color: 'blanca' })
 const archived = fabric({ type: 'lino', name: 'Vieja', archived: true })
@@ -104,4 +106,18 @@ test('main fiber is the one with the highest percentage', () => {
     'algodón',
   )
   assert.equal(mainFiber(fabric({ composition: [] })), null)
+})
+
+test('location and tag filters, and tags are searchable', () => {
+  assert.deepEqual(
+    ids(filterFabrics(all, { ...NO_FILTERS, location: 'Caja azul' })),
+    [viscosa.id],
+  )
+  assert.deepEqual(ids(filterFabrics(all, { ...NO_FILTERS, tag: 'verano' })), [
+    viscosa.id,
+  ])
+  assert.deepEqual(
+    ids(filterFabrics(all, { ...NO_FILTERS, query: 'verano' })),
+    [viscosa.id],
+  )
 })

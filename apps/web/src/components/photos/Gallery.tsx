@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Layers } from 'lucide-react'
-import { fileUrl } from './api.ts'
-import type { Photo } from './types.ts'
+import { fileUrl } from '../../lib/api.ts'
+import type { Photo } from '../common.ts'
 
 export default function Gallery({
   photos,

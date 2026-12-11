@@ -18,15 +18,15 @@ export default function FabricEditPage() {
       {state.kind === 'ok' && (
         <>
           <h1 className="text-3xl font-semibold">
-            Editar {fabricTitle(state.fabric)}
+            Editar {fabricTitle(state.item)}
           </h1>
           <FabricForm
-            initial={state.fabric}
+            initial={state.item}
             submitLabel="Guardar cambios"
-            cancelTo={`/telas/${state.fabric.id}`}
+            cancelTo={`/telas/${state.item.id}`}
             onSubmit={async (input) => {
-              await updateFabric(state.fabric.id, input)
-              navigate(`/telas/${state.fabric.id}`)
+              await updateFabric(state.item.id, input)
+              navigate(`/telas/${state.item.id}`)
             }}
           />
         </>

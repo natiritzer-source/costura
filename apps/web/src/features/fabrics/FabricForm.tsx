@@ -8,6 +8,8 @@ import {
   card,
   input,
 } from '../../components/classes.ts'
+import CommonFields from '../../components/CommonFields.tsx'
+import { fromDraft, toDraft } from '../../components/commonDraft.ts'
 import { ErrorMessage, SourceTag } from '../../components/ui.tsx'
 import {
   FABRIC_TYPES,
@@ -17,7 +19,7 @@ import {
   findFiber,
   findType,
 } from './catalog.ts'
-import PhotoPicker from './PhotoPicker.tsx'
+import PhotoPicker from '../../components/photos/PhotoPicker.tsx'
 import { EASE_LABELS, suggest } from './suggest.ts'
 import type {
   Ease,
@@ -135,6 +137,7 @@ export default function FabricForm({
   const [weight, setWeight] = useState<Weight | ''>(initial?.weight ?? '')
   const [gsm, setGsm] = useState(numberText(initial?.gsm ?? null))
   const [notes, setNotes] = useState(initial?.notes ?? '')
+  const [commonDraft, setCommonDraft] = useState(() => toDraft(initial))
   const [measured, setMeasured] = useState(
     numberText(initial?.measuredShrinkage ?? null),
   )
@@ -192,9 +195,13 @@ export default function FabricForm({
         'Metros, ancho, gramos y encogimiento medido tienen que ser números (por ejemplo 2,5).',
       )
     }
+    const shared = fromDraft(commonDraft)
+    if (!shared)
+      return setError('El precio tiene que ser un número (por ejemplo 12.500).')
     setSaving(true)
     try {
       await onSubmit({
+        ...shared,
         name,
         photos,
         type,
@@ -458,6 +465,7 @@ export default function FabricForm({
             onChange={(e) => setNotes(e.target.value)}
           />
         </Field>
+        <CommonFields value={commonDraft} onChange={setCommonDraft} />
       </section>
 
       <section

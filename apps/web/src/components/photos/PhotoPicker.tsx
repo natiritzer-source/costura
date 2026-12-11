@@ -1,9 +1,9 @@
 import { useId, useState } from 'react'
 import { ImagePlus, Star, X } from 'lucide-react'
-import { ErrorMessage } from '../../components/ui.tsx'
-import { fileUrl } from './api.ts'
-import { MAX_PHOTOS, uploadPhoto } from './photos.ts'
-import type { Photo } from './types.ts'
+import { ErrorMessage } from '../ui.tsx'
+import { fileUrl } from '../../lib/api.ts'
+import { MAX_PHOTOS, uploadPhoto } from './upload.ts'
+import type { Photo } from '../common.ts'
 
 type Props = {
   photos: Photo[]
@@ -22,8 +22,7 @@ export default function PhotoPicker({ photos, onChange, onBusy }: Props) {
     setError(null)
     const room = MAX_PHOTOS - photos.length
     const chosen = Array.from(files).slice(0, room)
-    if (files.length > room)
-      setError(`Puedes tener hasta ${MAX_PHOTOS} fotos por tela.`)
+    if (files.length > room) setError(`Puedes tener hasta ${MAX_PHOTOS} fotos.`)
     setUploading(chosen.length)
     onBusy(true)
     const added: Photo[] = []

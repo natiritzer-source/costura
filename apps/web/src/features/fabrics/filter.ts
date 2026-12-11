@@ -8,6 +8,8 @@ export type Filters = {
   type: string
   fiber: string
   ease: Ease | ''
+  location: string
+  tag: string
   archived: boolean
 }
 export type SortOrder = 'recent' | 'name' | 'meters'
@@ -17,6 +19,8 @@ export const NO_FILTERS: Filters = {
   type: '',
   fiber: '',
   ease: '',
+  location: '',
+  tag: '',
   archived: false,
 }
 
@@ -35,6 +39,8 @@ const haystack = (f: Fabric) =>
       compositionText(f.composition),
       f.store,
       f.notes,
+      f.location,
+      ...f.tags,
     ].join(' '),
   )
 
@@ -47,6 +53,8 @@ export function filterFabrics(fabrics: Fabric[], filters: Filters): Fabric[] {
       (!filters.fiber ||
         normalize(mainFiber(f) ?? '') === normalize(filters.fiber)) &&
       (!filters.ease || f.ease?.value === filters.ease) &&
+      (!filters.location || f.location === filters.location) &&
+      (!filters.tag || f.tags.includes(filters.tag)) &&
       words.every((w) => haystack(f).includes(w)),
   )
 }
@@ -63,4 +71,4 @@ export function sortFabrics(fabrics: Fabric[], order: SortOrder): Fabric[] {
 }
 
 export const isFiltered = (f: Filters) =>
-  Boolean(f.query || f.type || f.fiber || f.ease)
+  Boolean(f.query || f.type || f.fiber || f.ease || f.location || f.tag)

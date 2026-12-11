@@ -8,6 +8,7 @@ import {
   input,
 } from '../components/classes.ts'
 import { usePreference } from '../components/preferences.ts'
+import LocationTagFilters from '../components/LocationTagFilters.tsx'
 import { ErrorMessage, Page } from '../components/ui.tsx'
 import { listFabrics } from '../features/fabrics/api.ts'
 import { FABRIC_TYPES, FIBERS } from '../features/fabrics/catalog.ts'
@@ -172,6 +173,12 @@ export default function FabricsListPage() {
                   </option>
                 ))}
               </select>
+              <LocationTagFilters
+                items={fabrics}
+                location={filters.location}
+                tag={filters.tag}
+                onChange={set}
+              />
               {archivedCount > 0 && (
                 <label className="flex items-center gap-2 px-1 text-sm">
                   <input

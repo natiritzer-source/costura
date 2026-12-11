@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { buttonDanger, buttonSecondary, card } from '../components/classes.ts'
+import { commonFacts } from '../components/commonDraft.ts'
 import ConfirmDialog from '../components/ConfirmDialog.tsx'
 import {
   ErrorMessage,
@@ -29,7 +30,7 @@ import {
   sizeText,
   typeLabel,
 } from '../features/fabrics/format.ts'
-import Gallery from '../features/fabrics/Gallery.tsx'
+import Gallery from '../components/photos/Gallery.tsx'
 import { EASE_LABELS, suggest } from '../features/fabrics/suggest.ts'
 import type { Fabric } from '../features/fabrics/types.ts'
 import { useFabric } from '../features/fabrics/useFabric.ts'
@@ -196,6 +197,11 @@ function Details({ initial }: { initial: Fabric }) {
                 </>
               )}
             </Row>
+            {commonFacts(fabric).map(([label, value]) => (
+              <Row key={label} label={label}>
+                {value}
+              </Row>
+            ))}
             {fabric.notes && (
               <Row label="Notas">
                 <span className="whitespace-pre-line">{fabric.notes}</span>
@@ -316,7 +322,7 @@ export default function FabricDetailPage() {
       {state.kind === 'loading' && <p className="text-muted">Cargando…</p>}
       {state.kind === 'error' && <ErrorMessage>{state.message}</ErrorMessage>}
       {state.kind === 'ok' && (
-        <Details key={state.fabric.id} initial={state.fabric} />
+        <Details key={state.item.id} initial={state.item} />
       )}
     </Page>
   )
