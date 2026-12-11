@@ -40,12 +40,12 @@ export default function ConfirmDialog({
         event.preventDefault()
         if (!busy) onCancel()
       }}
-      className="m-auto w-full max-w-md rounded-lg p-6 backdrop:bg-black/40"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl bg-card p-6 text-ink backdrop:bg-black/50"
     >
       <h2 id="confirm-title" className="text-lg font-semibold">
         {title}
       </h2>
-      <p className="mt-2 text-stone-700">{message}</p>
+      <p className="mt-2 text-muted">{message}</p>
       {error && (
         <div className="mt-4">
           <ErrorMessage>{error}</ErrorMessage>

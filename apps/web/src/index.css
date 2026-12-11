@@ -1,13 +1,58 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/figtree';
 
-/* Design tokens. Minimal on purpose: the design comes later. */
-@theme {
-  --color-brand: #3d3a5c;
-  --color-surface: #f7f4ee;
+/* Dark mode follows the `dark` class on <html> (see components/preferences.ts). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Costura's own palette: deep teal accent on warm neutrals. Semantic names,
+   so components never need dark: variants for the basics. */
+:root {
+  --bg: #f6f3ee;
+  --card: #ffffff;
+  --ink: #1f1c19;
+  --muted: #6b645c;
+  --line: #e4ded5;
+  --brand: #1f5f5b;
+  --brand-ink: #ffffff;
+  --brand-soft: #e3efed;
+  --hint: #fbf6ea;
+  --hint-line: #eadfc4;
+}
+.dark {
+  --bg: #161412;
+  --card: #201d1a;
+  --ink: #f2eee8;
+  --muted: #a69d92;
+  --line: #36312c;
+  --brand: #5fb3aa;
+  --brand-ink: #0f1f1d;
+  --brand-soft: #1d3331;
+  --hint: #262118;
+  --hint-line: #4a3f28;
+}
+
+@theme inline {
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-hint: var(--hint);
+  --color-hint-line: var(--hint-line);
 }
 
 @layer base {
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
   body {
-    @apply bg-surface text-stone-900 antialiased;
+    @apply bg-bg font-sans text-ink antialiased;
   }
 }

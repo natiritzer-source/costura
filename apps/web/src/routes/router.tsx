@@ -1,5 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import Layout from '../components/Layout.tsx'
+import { SECTIONS } from '../components/sections.ts'
+import ComingSoonPage from '../pages/ComingSoonPage.tsx'
 import FabricDetailPage from '../pages/FabricDetailPage.tsx'
 import FabricEditPage from '../pages/FabricEditPage.tsx'
 import FabricNewPage from '../pages/FabricNewPage.tsx'
@@ -15,6 +17,10 @@ export const router = createBrowserRouter([
       { path: '/telas/nueva', element: <FabricNewPage /> },
       { path: '/telas/:id', element: <FabricDetailPage /> },
       { path: '/telas/:id/editar', element: <FabricEditPage /> },
+      ...SECTIONS.filter((s) => s.soon).map((s) => ({
+        path: s.path,
+        element: <ComingSoonPage section={s} />,
+      })),
       { path: '*', element: <NotFoundPage /> },
     ],
   },
