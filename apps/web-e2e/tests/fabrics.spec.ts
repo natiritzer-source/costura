@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test'
 
+// A tiny real PNG (2×2, teal), so the browser can read and resize it.
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGOQj48GIgYIBQAW2gNlHAKqUwAAAABJRU5ErkJggg==',
+  'base64',
+)
+
 test('add, edit and delete a fabric', async ({ page }) => {
   await page.goto('/')
   await expect(page).toHaveURL(/\/telas$/)
@@ -14,9 +20,7 @@ test('add, edit and delete a fabric', async ({ page }) => {
   await page.getByLabel('Metros (largo)').fill('2,5')
   await page.getByLabel('Ancho (cm)').fill('140')
   // Suggestions follow the type and composition.
-  await expect(page.getByLabel(/^Facilidad/)).toHaveValue(
-    'medium',
-  )
+  await expect(page.getByLabel(/^Facilidad/)).toHaveValue('medium')
   await expect(page.getByLabel('Lavado y cuidado')).toHaveValue(/30 °C/)
   await expect(page.getByText('Camisa · Pantalón ancho')).toBeVisible()
   await page.getByRole('button', { name: 'Guardar tela' }).click()
@@ -27,16 +31,19 @@ test('add, edit and delete a fabric', async ({ page }) => {
   await expect(page.getByText('2,5 m × 140 cm')).toBeVisible()
   await expect(page.getByText('sugerido').first()).toBeVisible()
 
-  await page.getByRole('link', { name: 'Mis telas' }).first().click()
-  await page.getByLabel('Buscar').fill('azul')
+  await page
+    .getByRole('navigation', { name: 'Secciones' })
+    .getByRole('link', { name: 'Telas' })
+    .click()
+  await page.getByLabel('Buscar en telas').fill('azul')
   await expect(
     page.getByRole('link', { name: /Lino · azul marino/ }),
   ).toBeVisible()
-  await page.getByLabel('Buscar').fill('rojo')
+  await page.getByLabel('Buscar en telas').fill('rojo')
   await expect(
-    page.getByText('Ninguna tela coincide con «rojo».'),
+    page.getByText('Ninguna tela coincide con tu búsqueda.'),
   ).toBeVisible()
-  await page.getByRole('button', { name: 'Limpiar búsqueda' }).click()
+  await page.getByRole('button', { name: 'Limpiar filtros' }).click()
   await page.getByRole('link', { name: /Lino · azul marino/ }).click()
 
   await page.getByRole('link', { name: 'Editar' }).click()
@@ -56,12 +63,86 @@ test('add, edit and delete a fabric', async ({ page }) => {
   await expect(page.getByText('Todavía no has cargado telas.')).toBeVisible()
 })
 
+test('photo, grid, filters, duplicate and archive', async ({ page }) => {
+  await page.goto('/telas/nueva')
+  await page.getByLabel('Nombre').fill('Lunares')
+  await page.getByLabel('Tipo de tela').selectOption('viscosa')
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'tela.png', mimeType: 'image/png', buffer: PNG })
+  await expect(page.getByRole('img', { name: 'Foto de portada' })).toBeVisible()
+  await page.getByRole('button', { name: 'Guardar tela' }).click()
+  await expect(page.getByRole('heading', { name: 'Lunares' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Lunares' })).toBeVisible()
+
+  // A second fabric, to see the filters narrow the list.
+  await page.goto('/telas/nueva')
+  await page.getByLabel('Tipo de tela').selectOption('denim')
+  await page.getByRole('button', { name: 'Guardar tela' }).click()
+  await expect(page.getByRole('heading', { name: 'Denim' })).toBeVisible()
+
+  await page.goto('/telas')
+  const card = page.getByRole('link', { name: /Lunares/ })
+  await expect(card.locator('img')).toHaveAttribute(
+    'src',
+    /\/api\/files\/.+\.(webp|jpg)$/,
+  )
+  await page.getByRole('button', { name: 'Ver en cuadrícula' }).click()
+  await expect(
+    page.getByRole('button', { name: 'Ver en cuadrícula' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await page.getByLabel('Tipo', { exact: true }).selectOption('denim')
+  await expect(page.getByText('1 de 2 telas')).toBeVisible()
+  await expect(card).toBeHidden()
+  await page.getByLabel('Tipo', { exact: true }).selectOption('')
+
+  await card.click()
+  await page.getByRole('button', { name: 'Duplicar' }).click()
+  await expect(page).toHaveURL(/\/editar$/)
+  await expect(page.getByLabel('Nombre')).toHaveValue('Lunares (copia)')
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Lunares (copia)' }),
+  ).toBeVisible()
+
+  await page.getByRole('button', { name: 'Archivar' }).click()
+  await expect(page.getByText('Archivada', { exact: true })).toBeVisible()
+  await page.goto('/telas')
+  await expect(page.getByText('2 telas')).toBeVisible()
+  await page.getByLabel('Archivadas (1)').check()
+  await expect(
+    page.getByRole('link', { name: /Lunares \(copia\)/ }),
+  ).toBeVisible()
+  await expect(page.getByRole('link', { name: /Denim/ })).toBeHidden()
+})
+
+test('dark mode and coming-soon sections', async ({ page }) => {
+  await page.goto('/telas')
+  const html = page.locator('html')
+  // Light → dark: the button cycles system → light → dark.
+  const theme = page.getByRole('button', { name: /^Modo/ })
+  while (!(await html.getAttribute('class'))?.includes('dark'))
+    await theme.click()
+  await expect(html).toHaveClass(/dark/)
+  await page.reload()
+  await expect(html).toHaveClass(/dark/)
+
+  await page
+    .getByRole('navigation', { name: 'Secciones' })
+    .getByRole('link', { name: /Proyectos/ })
+    .click()
+  await expect(page.getByRole('heading', { name: 'Proyectos' })).toBeVisible()
+  await expect(page.getByText('Próximamente')).toBeVisible()
+  await page.getByRole('link', { name: 'Ir a Telas' }).click()
+  await expect(page).toHaveURL(/\/telas$/)
+})
+
 test('a fabric that does not exist shows a way back', async ({ page }) => {
   await page.goto('/telas/no-existe')
   await expect(
     page.getByRole('heading', { name: 'Esta tela no existe' }),
   ).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Ir a Mis telas' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Ir a Telas' })).toBeVisible()
 })
 
 test('unknown routes show the not found page', async ({ page }) => {

@@ -40,7 +40,7 @@ export function MissingFabric() {
       <h1 className="text-2xl font-semibold">Esta tela no existe</h1>
       <p className="text-muted">Puede que la hayas eliminado.</p>
       <Link to="/telas" className={buttonSecondary}>
-        Ir a Mis telas
+        Ir a Telas
       </Link>
     </Page>
   )
