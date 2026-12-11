@@ -1,0 +1,55 @@
+{
+  "name": "costura",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Costura: plataforma web que corre en un server propio",
+  "scripts": {
+    "dev": "nx dev web",
+    "build": "nx run-many -t build",
+    "start": "node apps/server/src/main.ts",
+    "serve": "nx serve server",
+    "typecheck": "nx run-many -t typecheck",
+    "lint": "nx run-many -t lint",
+    "test": "nx run-many -t test",
+    "test:e2e": "nx e2e web-e2e",
+    "check": "nx run-many -t lint typecheck build test",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,css,json,html}\" \"*.{json,js}\"",
+    "format:check": "prettier --check \"apps/**/*.{ts,tsx,css,json,html}\" \"*.{json,js}\""
+  },
+  "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/material": "^7.3.1",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "react-router-dom": "^7.17.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.58.2",
+    "@types/node": "^24.12.3",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.1",
+    "eslint": "^10.3.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.2",
+    "globals": "^17.6.0",
+    "nx": "23.1.1",
+    "prettier": "^3.9.8",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.59.2",
+    "vite": "^8.0.12"
+  },
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "overrides": {
+    "nx": {
+      "axios": "1.20.0",
+      "brace-expansion": "5.0.12",
+      "smol-toml": "1.9.0"
+    }
+  }
+}

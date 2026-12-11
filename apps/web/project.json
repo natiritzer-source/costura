@@ -1,0 +1,24 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "web",
+  "sourceRoot": "apps/web/src",
+  "projectType": "application",
+  "targets": {
+    "dev": {
+      "command": "vite --config apps/web/vite.config.ts",
+      "dependsOn": [{ "projects": ["server"], "target": "dev" }],
+      "continuous": true
+    },
+    "build": {
+      "command": "vite build --config apps/web/vite.config.ts",
+      "outputs": ["{workspaceRoot}/dist/apps/web"]
+    },
+    "typecheck": {
+      "command": "tsc -b apps/web/tsconfig.json",
+      "outputs": ["{workspaceRoot}/node_modules/.tmp/web"]
+    },
+    "lint": {
+      "command": "eslint apps/web"
+    }
+  }
+}

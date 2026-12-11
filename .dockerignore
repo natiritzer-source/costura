@@ -1,0 +1,14 @@
+.git
+.github
+node_modules
+dist
+.vs
+**/.DS_Store
+.env*
+playwright-report
+test-results
+
+# Nx local cache and workspace metadata
+.nx/
+tickets
+docs

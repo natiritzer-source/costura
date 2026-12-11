@@ -1,0 +1,24 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "web-e2e",
+  "sourceRoot": "apps/web-e2e/tests",
+  "projectType": "application",
+  "implicitDependencies": ["web", "server"],
+  "targets": {
+    "e2e": {
+      "command": "playwright test --config apps/web-e2e/playwright.config.ts",
+      "dependsOn": ["^build"],
+      "cache": false,
+      "outputs": [
+        "{workspaceRoot}/test-results",
+        "{workspaceRoot}/playwright-report"
+      ]
+    },
+    "lint": {
+      "command": "eslint apps/web-e2e"
+    },
+    "typecheck": {
+      "command": "tsc -p apps/web-e2e/tsconfig.json --noEmit"
+    }
+  }
+}

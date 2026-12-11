@@ -1,0 +1,22 @@
+node_modules/
+.npm-cache/
+dist/
+.DS_Store
+.vs/
+.env
+.env.*
+!.env.example
+playwright-report/
+test-results/
+*.local
+*.log
+
+# Nx local cache and workspace metadata
+.nx/
+
+# Local tooling (same as job-search-engine)
+.superpowers/
+.claude/launch.json
+tickets/board.html
+tickets/board.js
+tickets/tickets.js

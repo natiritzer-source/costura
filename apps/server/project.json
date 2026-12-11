@@ -1,0 +1,27 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "server",
+  "sourceRoot": "apps/server/src",
+  "projectType": "application",
+  "targets": {
+    "dev": {
+      "command": "node --watch-path=apps/server/src apps/server/src/main.ts",
+      "continuous": true
+    },
+    "serve": {
+      "command": "node apps/server/src/main.ts",
+      "dependsOn": [{ "projects": ["web"], "target": "build" }],
+      "continuous": true
+    },
+    "typecheck": {
+      "command": "tsc -p apps/server/tsconfig.json"
+    },
+    "lint": {
+      "command": "eslint apps/server"
+    },
+    "test": {
+      "command": "node --test \"apps/server/test/*.test.ts\" \"tools/*.test.mjs\"",
+      "cache": false
+    }
+  }
+}
