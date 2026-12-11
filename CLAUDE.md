@@ -33,3 +33,6 @@
 - La configuración del server sale solo de variables de entorno (`HOST`, `PORT`, `WEB_DIR`; ver `.env.example`). Nada de rutas ni hosts fijos en el código: así el mismo código corre acá y en un server aparte (ver `docs/deployment.md`).
 - Por defecto el server escucha solo en `127.0.0.1`. No cambiarlo a `0.0.0.0` en esta máquina sin preguntar.
 - Secretos en `.env.local` (fuera de git), nunca en el código ni en el navegador.
+- Los datos de la usuaria (`data/`, o `DATA_DIR`) **no van a git**: el repo es público. Los tests usan siempre una carpeta temporal, nunca `data/`.
+- Inventario de telas: tipos y fibras en `apps/web/src/features/fabrics/catalog.ts`, reglas en `suggest.ts`. El modelo existe dos veces (`apps/server/src/fabrics/model.ts` y `apps/web/src/features/fabrics/types.ts`): cambiar los dos juntos.
+- E2E sin Chromium instalado: `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm run test:e2e`.
