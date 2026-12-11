@@ -6,7 +6,12 @@
   "targets": {
     "dev": {
       "command": "vite --config apps/web/vite.config.ts",
-      "dependsOn": [{ "projects": ["server"], "target": "dev" }],
+      "dependsOn": [
+        {
+          "projects": ["server"],
+          "target": "dev"
+        }
+      ],
       "continuous": true
     },
     "build": {
@@ -19,6 +24,9 @@
     },
     "lint": {
       "command": "eslint apps/web"
+    },
+    "test": {
+      "command": "node --test \"apps/web/src/**/*.test.ts\""
     }
   }
 }
