@@ -1,15 +1,5 @@
 import { expect, test } from '@playwright/test'
 
-test('the menu puts Mercería right under Telas', async ({ page }) => {
-  await page.goto('/telas')
-  const links = page
-    .getByRole('navigation', { name: 'Secciones' })
-    .getByRole('link')
-  await expect(links.nth(0)).toHaveText(/Telas/)
-  await expect(links.nth(1)).toHaveText(/Mercería/)
-  await expect(links.nth(1)).not.toHaveText(/pronto/)
-})
-
 test('notions: add by category, −/+, filter, duplicate, archive and delete', async ({
   page,
 }) => {
@@ -104,4 +94,22 @@ test('fabrics keep where they are stored and tags, and filter by them', async ({
   await page.getByLabel('Etiqueta').selectOption('verano')
   await expect(page.getByRole('link', { name: /Lino/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /Denim/ })).toBeHidden()
+})
+
+test('home: totals, latest and the roulette', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible()
+  // No fabric in these tests has meters, so the total line is just the count.
+  await expect(page.getByRole('link', { name: /^\d+\s*telas?$/ })).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: /^\d+\s*en mercería$/ }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Lo último que cargaste' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Elegir una tela' }).click()
+  await expect(
+    page.getByRole('region', { name: 'Ruleta' }).getByRole('link'),
+  ).toHaveAttribute('href', /^\/telas\//)
+  await expect(page.getByRole('button', { name: 'Elegir otra' })).toBeVisible()
 })

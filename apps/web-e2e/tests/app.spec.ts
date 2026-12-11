@@ -1,0 +1,70 @@
+// Runs first (files run in name order) and creates no data: the fabrics tests
+// start from an empty stash.
+import { expect, test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+
+test('the menu is grouped like Threadloop, Mercería right under Telas', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const nav = page.getByRole('navigation', { name: 'Secciones' })
+  await expect(nav.getByRole('link')).toHaveText([
+    'Inicio',
+    'Telas',
+    'Mercería',
+    /Proyectos/,
+    /Patrones/,
+    /Tareas y compras/,
+    /Medidas/,
+    /Estadísticas/,
+  ])
+  for (const group of ['Inventario', 'Costura', 'Tú'])
+    await expect(nav.getByText(group, { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Ajustes' })).toBeVisible()
+})
+
+test('empty home invites to add and the roulette waits', async ({ page }) => {
+  await page.goto('/')
+  await expect(
+    page.getByText('Todavía no cargaste nada.', { exact: false }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Elegir una tela' }),
+  ).toBeDisabled()
+  await expect(
+    page.getByRole('link', { name: 'Agregar mercería' }),
+  ).toBeVisible()
+})
+
+test('old /compras goes to Tareas y compras, which is coming soon', async ({
+  page,
+}) => {
+  await page.goto('/compras')
+  await expect(page).toHaveURL(/\/tareas$/)
+  await expect(
+    page.getByRole('heading', { name: 'Tareas y compras' }),
+  ).toBeVisible()
+  await expect(page.getByText('Próximamente')).toBeVisible()
+})
+
+test('settings: the theme changes everywhere at once, and export downloads a file', async ({
+  page,
+}) => {
+  await page.goto('/ajustes')
+  await page.getByText('Oscuro', { exact: true }).click()
+  await expect(page.locator('html')).toHaveClass(/dark/)
+  await expect(page.getByRole('button', { name: /^Modo oscuro/ })).toBeVisible()
+  await page.getByText('Claro', { exact: true }).click()
+  await expect(page.locator('html')).not.toHaveClass(/dark/)
+
+  const download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Exportar tus datos' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toMatch(/^costura-\d{4}-\d{2}-\d{2}\.json$/)
+  const body = JSON.parse(readFileSync(await file.path(), 'utf8')) as {
+    app: string
+    fabrics: unknown[]
+  }
+  expect(body.app).toBe('costura')
+  expect(body.fabrics).toEqual([])
+})

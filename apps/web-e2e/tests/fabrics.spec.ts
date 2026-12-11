@@ -7,8 +7,7 @@ const PNG = Buffer.from(
 )
 
 test('add, edit and delete a fabric', async ({ page }) => {
-  await page.goto('/')
-  await expect(page).toHaveURL(/\/telas$/)
+  await page.goto('/telas')
   await expect(page.getByText('Todavía no has cargado telas.')).toBeVisible()
 
   await page.getByRole('link', { name: 'Agregar tela', exact: true }).click()
