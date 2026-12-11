@@ -1,6 +1,13 @@
 // Checks a fabric sent by the browser. Returns a clean FabricInput or a message
 // the web app can show as is (Spanish, like the interface).
-import type { Ease, FabricInput, Source, Suggestable } from './model.ts'
+import type {
+  Ease,
+  FabricInput,
+  Photo,
+  Source,
+  Suggestable,
+  Weight,
+} from './model.ts'
 
 type Result = { ok: true; value: FabricInput } | { ok: false; error: string }
 
@@ -11,6 +18,27 @@ const fail = (message: string): never => {
 
 const EASES: Ease[] = ['easy', 'medium', 'hard']
 const SOURCES: Source[] = ['suggested', 'mine']
+const WEIGHTS: Weight[] = ['light', 'medium', 'heavy']
+export const FILE_ID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/
+
+function photos(value: unknown): Photo[] {
+  if (value === undefined || value === null) return []
+  if (!Array.isArray(value)) return fail('Fotos: formato inválido.')
+  if (value.length > 8) return fail('Fotos: máximo 8 por tela.')
+  return value.map((p) => {
+    const { full, thumb } = (p ?? {}) as Record<string, unknown>
+    if (
+      typeof full !== 'string' ||
+      typeof thumb !== 'string' ||
+      !FILE_ID.test(full) ||
+      !FILE_ID.test(thumb)
+    ) {
+      return fail('Fotos: archivo inválido.')
+    }
+    return { full, thumb }
+  })
+}
 
 function text(
   value: unknown,
@@ -106,6 +134,21 @@ export function validateFabricInput(body: unknown): Result {
           50,
           false,
         ),
+        name: text(b.name, 'Nombre', 80),
+        photos: photos(b.photos),
+        weight:
+          b.weight === undefined || b.weight === null || b.weight === ''
+            ? null
+            : WEIGHTS.includes(b.weight as Weight)
+              ? (b.weight as Weight)
+              : fail('Peso: valor inválido.'),
+        gsm: number(b.gsm, 'Gramos por m²', 0, 1000, true),
+        archived:
+          b.archived === undefined
+            ? false
+            : typeof b.archived === 'boolean'
+              ? b.archived
+              : fail('Archivada: valor inválido.'),
       },
     }
   } catch (error) {

@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import type { Fabric, FabricInput } from './model.ts'
+import { FABRIC_DEFAULTS, type Fabric, type FabricInput } from './model.ts'
 
 type FileShape = { version: 1; fabrics: Fabric[] }
 
@@ -20,7 +20,10 @@ export function createFabricStore(dir: string) {
       throw error
     }
     if (!raw.trim()) return []
-    return (JSON.parse(raw) as FileShape).fabrics
+    return (JSON.parse(raw) as FileShape).fabrics.map((f) => ({
+      ...FABRIC_DEFAULTS,
+      ...f,
+    }))
   }
 
   async function write(fabrics: Fabric[]) {

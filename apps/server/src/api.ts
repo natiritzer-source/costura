@@ -1,6 +1,8 @@
 // JSON API. Routes are matched by method and path pattern; add new endpoints to `routes`.
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { readFileSync } from 'node:fs'
+import { createReadStream, readFileSync } from 'node:fs'
+import { FILE_TYPES, typeOf, type FileStore } from './files/store.ts'
+import type { Fabric } from './fabrics/model.ts'
 import type { FabricStore } from './fabrics/store.ts'
 import { validateFabricInput } from './fabrics/validate.ts'
 
@@ -8,7 +10,8 @@ const { version } = JSON.parse(
   readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'),
 ) as { version: string }
 
-const MAX_BODY = 64 * 1024
+const MAX_JSON = 64 * 1024
+const MAX_FILE = 5 * 1024 * 1024
 
 class HttpError extends Error {
   status: number
@@ -18,7 +21,11 @@ class HttpError extends Error {
   }
 }
 
-type Reply = { status: number; body?: unknown }
+type Reply = {
+  status: number
+  body?: unknown
+  file?: { path: string; type: string }
+}
 type Handler = (
   req: IncomingMessage,
   params: Record<string, string>,
@@ -33,20 +40,24 @@ export function sendJson(res: ServerResponse, status: number, body?: unknown) {
   res.end(body === undefined ? undefined : JSON.stringify(body))
 }
 
-async function readJson(req: IncomingMessage): Promise<unknown> {
-  if (!/^application\/json\b/i.test(req.headers['content-type'] ?? '')) {
-    throw new HttpError(415, 'Se esperaba JSON.')
-  }
+async function readBody(req: IncomingMessage, max: number): Promise<Buffer> {
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of req as AsyncIterable<Buffer>) {
     size += chunk.length
-    if (size > MAX_BODY)
-      throw new HttpError(413, 'Los datos son demasiado grandes.')
+    if (size > max) throw new HttpError(413, 'Los datos son demasiado grandes.')
     chunks.push(chunk)
   }
+  return Buffer.concat(chunks)
+}
+
+async function readJson(req: IncomingMessage): Promise<unknown> {
+  if (!/^application\/json\b/i.test(req.headers['content-type'] ?? '')) {
+    throw new HttpError(415, 'Se esperaba JSON.')
+  }
+  const body = await readBody(req, MAX_JSON)
   try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    return JSON.parse(body.toString('utf8'))
   } catch {
     throw new HttpError(400, 'Los datos no son JSON válido.')
   }
@@ -63,7 +74,25 @@ const notFound = (): Reply => ({
   body: { error: 'Esta tela no existe.' },
 })
 
-export function createApi({ fabrics }: { fabrics: FabricStore }) {
+const fileIds = (f: Fabric) => f.photos.flatMap((p) => [p.full, p.thumb])
+
+export function createApi({
+  fabrics,
+  files,
+}: {
+  fabrics: FabricStore
+  files: FileStore
+}) {
+  // Deletes the files of `before` that no fabric uses any more.
+  async function cleanUp(before: Fabric) {
+    const used = new Set((await fabrics.list()).flatMap(fileIds))
+    await Promise.all(
+      fileIds(before)
+        .filter((id) => !used.has(id))
+        .map((id) => files.remove(id)),
+    )
+  }
+
   const routes: {
     pattern: string
     methods: Partial<Record<string, Handler>>
@@ -95,11 +124,46 @@ export function createApi({ fabrics }: { fabrics: FabricStore }) {
           return fabric ? { status: 200, body: fabric } : notFound()
         },
         PUT: async (req, { id }) => {
-          const fabric = await fabrics.update(id, await validBody(req))
-          return fabric ? { status: 200, body: fabric } : notFound()
+          const input = await validBody(req)
+          const before = await fabrics.get(id)
+          const fabric = await fabrics.update(id, input)
+          if (!fabric || !before) return notFound()
+          await cleanUp(before)
+          return { status: 200, body: fabric }
         },
-        DELETE: async (_req, { id }) =>
-          (await fabrics.remove(id)) ? { status: 204 } : notFound(),
+        DELETE: async (_req, { id }) => {
+          const before = await fabrics.get(id)
+          if (!before || !(await fabrics.remove(id))) return notFound()
+          await cleanUp(before)
+          return { status: 204 }
+        },
+      },
+    },
+    {
+      pattern: '/api/files',
+      methods: {
+        POST: async (req) => {
+          const type = (req.headers['content-type'] ?? '')
+            .split(';')[0]
+            .trim()
+            .toLowerCase()
+          if (!FILE_TYPES[type])
+            throw new HttpError(415, 'Solo fotos JPG, PNG o WebP.')
+          const data = await readBody(req, MAX_FILE)
+          if (!data.length) throw new HttpError(400, 'El archivo está vacío.')
+          return { status: 201, body: { id: await files.save(data, type) } }
+        },
+      },
+    },
+    {
+      pattern: '/api/files/:id',
+      methods: {
+        GET: (_req, { id }) => {
+          const file = files.open(id)
+          return file
+            ? { status: 200, file: { path: file, type: typeOf(id) } }
+            : { status: 404, body: { error: 'No encontrado.' } }
+        },
       },
     },
   ]
@@ -136,6 +200,14 @@ export function createApi({ fabrics }: { fabrics: FabricStore }) {
       }
       try {
         const reply = await handler(req, params)
+        if (reply.file) {
+          res.writeHead(200, {
+            'Content-Type': reply.file.type,
+            'Cache-Control': 'public, max-age=31536000, immutable',
+            'X-Content-Type-Options': 'nosniff',
+          })
+          return createReadStream(reply.file.path).pipe(res)
+        }
         return sendJson(res, reply.status, reply.body)
       } catch (error) {
         if (error instanceof HttpError)

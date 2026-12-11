@@ -1,6 +1,6 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { AddressInfo } from 'node:net'
@@ -21,6 +21,11 @@ const input = (over: Partial<FabricInput> = {}): FabricInput => ({
   care: { value: 'Lavarropas a 30 °C', source: 'suggested' },
   shrinkage: { value: '4–8%', source: 'mine' },
   measuredShrinkage: null,
+  name: '',
+  photos: [],
+  weight: null,
+  gsm: null,
+  archived: false,
   ...over,
 })
 
@@ -160,4 +165,55 @@ test('optional fields can be left out', async () => {
   assert.equal(f.meters, null)
   assert.deepEqual(f.composition, [])
   assert.equal(f.ease, null)
+})
+
+test('old records get defaults', async () => {
+  const dir = tempDir()
+  const old = {
+    ...input(),
+    id: 'a',
+    createdAt: '2026-12-11T00:00:00.000Z',
+    updatedAt: '2026-12-11T00:00:00.000Z',
+  } as Record<string, unknown>
+  for (const k of ['name', 'photos', 'weight', 'gsm', 'archived']) delete old[k]
+  writeFileSync(
+    path.join(dir, 'telas.json'),
+    JSON.stringify({ version: 1, fabrics: [old] }),
+  )
+  const [f] = await createFabricStore(dir).list()
+  assert.equal(f.name, '')
+  assert.deepEqual(f.photos, [])
+  assert.equal(f.weight, null)
+  assert.equal(f.gsm, null)
+  assert.equal(f.archived, false)
+})
+
+test('validates new fields', async () => {
+  const ok = await send(
+    base,
+    'POST',
+    input({ name: 'Lunares', weight: 'light', gsm: 120, archived: true }),
+  )
+  assert.equal(ok.status, 201)
+  const f = (await ok.json()) as { name: string; archived: boolean }
+  assert.equal(f.name, 'Lunares')
+  assert.equal(f.archived, true)
+  for (const bad of [
+    input({ name: 'x'.repeat(81) }),
+    { ...input(), weight: 'pesadísima' },
+    input({ gsm: 0 }),
+    input({ photos: [{ full: '../telas.json', thumb: 'x' }] }),
+    input({
+      photos: Array.from({ length: 9 }, () => ({
+        full: `${'a'.repeat(8)}-aaaa-aaaa-aaaa-${'a'.repeat(12)}.jpg`,
+        thumb: `${'a'.repeat(8)}-aaaa-aaaa-aaaa-${'a'.repeat(12)}.jpg`,
+      })),
+    }),
+  ]) {
+    assert.equal(
+      (await send(base, 'POST', bad)).status,
+      400,
+      JSON.stringify(bad).slice(0, 80),
+    )
+  }
 })
