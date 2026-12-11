@@ -47,3 +47,12 @@ export const deleteFabric = (id: string) =>
   request<void>(`/api/fabrics/${encodeURIComponent(id)}`, { method: 'DELETE' })
 
 export const fileUrl = (id: string) => `/api/files/${encodeURIComponent(id)}`
+
+// The editable part of a fabric, to save it again with a change.
+export function toInput(fabric: Fabric): FabricInput {
+  const input: Partial<Fabric> = { ...fabric }
+  delete input.id
+  delete input.createdAt
+  delete input.updatedAt
+  return input as FabricInput
+}

@@ -1,6 +1,14 @@
 import { useState, type ReactNode } from 'react'
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowLeft,
+  Copy,
+  Pencil,
+  Trash2,
+} from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { buttonDanger, buttonSecondary } from '../components/classes.ts'
+import { buttonDanger, buttonSecondary, card } from '../components/classes.ts'
 import ConfirmDialog from '../components/ConfirmDialog.tsx'
 import {
   ErrorMessage,
@@ -8,21 +16,28 @@ import {
   Page,
   SourceTag,
 } from '../components/ui.tsx'
-import { deleteFabric } from '../features/fabrics/api.ts'
+import {
+  createFabric,
+  deleteFabric,
+  toInput,
+  updateFabric,
+} from '../features/fabrics/api.ts'
+import { WEIGHT_LABELS } from '../features/fabrics/catalog.ts'
 import {
   compositionText,
   fabricTitle,
   sizeText,
   typeLabel,
 } from '../features/fabrics/format.ts'
+import Gallery from '../features/fabrics/Gallery.tsx'
 import { EASE_LABELS, suggest } from '../features/fabrics/suggest.ts'
 import type { Fabric } from '../features/fabrics/types.ts'
 import { useFabric } from '../features/fabrics/useFabric.ts'
 
 function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid gap-1 py-2 sm:grid-cols-3">
-      <dt className="flex items-center gap-2 font-medium text-stone-700">
+    <div className="grid gap-1 py-2.5 sm:grid-cols-3">
+      <dt className="flex items-center gap-2 font-medium text-muted">
         {label}
       </dt>
       <dd className="sm:col-span-2">{children}</dd>
@@ -30,90 +45,169 @@ function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   )
 }
 
-function Details({ fabric }: { fabric: Fabric }) {
+function Details({ initial }: { initial: Fabric }) {
   const navigate = useNavigate()
+  const [fabric, setFabric] = useState(initial)
   const [confirming, setConfirming] = useState(false)
-  const [deleting, setDeleting] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [dialogError, setDialogError] = useState<string | null>(null)
   const title = fabricTitle(fabric)
+  const suggestion = suggest(fabric)
   const reason =
-    fabric.ease?.source === 'suggested'
-      ? suggest(fabric).ease?.reason
-      : undefined
-  const ideas = suggest(fabric).ideas
-  const empty = <span className="text-stone-400">—</span>
+    fabric.ease?.source === 'suggested' ? suggestion.ease?.reason : undefined
+  const empty = <span className="text-muted">—</span>
+  const weight = [
+    fabric.weight ? WEIGHT_LABELS[fabric.weight] : '',
+    fabric.gsm !== null ? `${fabric.gsm} g/m²` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true)
+    setError(null)
+    try {
+      await action()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const toggleArchived = () =>
+    run(async () =>
+      setFabric(
+        await updateFabric(fabric.id, {
+          ...toInput(fabric),
+          archived: !fabric.archived,
+        }),
+      ),
+    )
+
+  const duplicate = () =>
+    run(async () => {
+      // Photos are not shared between fabrics: the copy starts without them.
+      const copy = await createFabric({
+        ...toInput(fabric),
+        name: `${title} (copia)`,
+        photos: [],
+        archived: false,
+      })
+      navigate(`/telas/${copy.id}/editar`)
+    })
 
   async function remove() {
-    setDeleting(true)
-    setError(null)
+    setBusy(true)
+    setDialogError(null)
     try {
       await deleteFabric(fabric.id)
       navigate('/telas')
     } catch (e) {
-      setError((e as Error).message)
-      setDeleting(false)
+      setDialogError((e as Error).message)
+      setBusy(false)
     }
   }
 
   return (
     <>
-      <Link to="/telas" className="text-sm text-stone-600 hover:text-brand">
-        ← Mis telas
+      <Link
+        to="/telas"
+        className="inline-flex items-center gap-1 text-sm text-muted hover:text-brand"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        Telas
       </Link>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold">{title}</h1>
-        <div className="flex gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+          {fabric.archived && (
+            <p className="mt-1 text-sm font-medium text-muted">Archivada</p>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
           <Link to={`/telas/${fabric.id}/editar`} className={buttonSecondary}>
+            <Pencil className="size-4" aria-hidden />
             Editar
           </Link>
           <button
             type="button"
+            className={buttonSecondary}
+            onClick={duplicate}
+            disabled={busy}
+          >
+            <Copy className="size-4" aria-hidden />
+            Duplicar
+          </button>
+          <button
+            type="button"
+            className={buttonSecondary}
+            onClick={toggleArchived}
+            disabled={busy}
+          >
+            {fabric.archived ? (
+              <ArchiveRestore className="size-4" aria-hidden />
+            ) : (
+              <Archive className="size-4" aria-hidden />
+            )}
+            {fabric.archived ? 'Desarchivar' : 'Archivar'}
+          </button>
+          <button
+            type="button"
             className={buttonDanger}
             onClick={() => setConfirming(true)}
+            disabled={busy}
           >
+            <Trash2 className="size-4" aria-hidden />
             Eliminar
           </button>
         </div>
       </div>
+      {error && <ErrorMessage>{error}</ErrorMessage>}
 
-      <section className="rounded-lg border border-stone-200 bg-white px-5 py-3">
-        <h2 className="sr-only">Tus datos</h2>
-        <dl className="divide-y divide-stone-100">
-          <Row label="Tipo">{typeLabel(fabric.type)}</Row>
-          <Row label="Composición">
-            {fabric.composition.length
-              ? compositionText(fabric.composition)
-              : empty}
-          </Row>
-          <Row label="Color">{fabric.color || empty}</Row>
-          <Row label="Cantidad">{sizeText(fabric) || empty}</Row>
-          <Row label="Dónde la compraste">
-            {fabric.store || (!fabric.storeUrl && empty)}
-            {fabric.storeUrl && (
-              <>
-                {fabric.store && ' · '}
-                <a
-                  href={fabric.storeUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-brand underline"
-                >
-                  Ver en la tienda
-                </a>
-              </>
-            )}
-          </Row>
-          {fabric.notes && (
-            <Row label="Notas">
-              <span className="whitespace-pre-line">{fabric.notes}</span>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Gallery photos={fabric.photos} title={title} />
+        <section className={`${card} px-5 py-2`}>
+          <h2 className="sr-only">Tus datos</h2>
+          <dl className="divide-y divide-line">
+            <Row label="Tipo">{typeLabel(fabric.type)}</Row>
+            <Row label="Composición">
+              {fabric.composition.length
+                ? compositionText(fabric.composition)
+                : empty}
             </Row>
-          )}
-        </dl>
-      </section>
+            <Row label="Color">{fabric.color || empty}</Row>
+            <Row label="Cantidad">{sizeText(fabric) || empty}</Row>
+            <Row label="Peso">{weight || empty}</Row>
+            <Row label="Dónde la compraste">
+              {fabric.store || (!fabric.storeUrl && empty)}
+              {fabric.storeUrl && (
+                <>
+                  {fabric.store && ' · '}
+                  <a
+                    href={fabric.storeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-brand underline"
+                  >
+                    Ver en la tienda
+                  </a>
+                </>
+              )}
+            </Row>
+            {fabric.notes && (
+              <Row label="Notas">
+                <span className="whitespace-pre-line">{fabric.notes}</span>
+              </Row>
+            )}
+          </dl>
+        </section>
+      </div>
 
-      <section className="rounded-lg border border-amber-200 bg-amber-50/40 px-5 py-3">
+      <section className="rounded-xl border border-hint-line bg-hint px-5 py-3">
         <h2 className="pt-2 text-lg font-semibold">Para trabajarla</h2>
-        <dl className="divide-y divide-amber-100">
+        <dl className="divide-y divide-hint-line">
           <Row
             label={
               <>
@@ -126,7 +220,7 @@ function Details({ fabric }: { fabric: Fabric }) {
               <>
                 {EASE_LABELS[fabric.ease.value]}
                 {reason && (
-                  <span className="block text-sm text-stone-600">{reason}</span>
+                  <span className="block text-sm text-muted">{reason}</span>
                 )}
               </>
             ) : (
@@ -161,7 +255,7 @@ function Details({ fabric }: { fabric: Fabric }) {
               <>
                 {fabric.measuredShrinkage}% medido
                 {fabric.shrinkage && (
-                  <span className="text-stone-600">
+                  <span className="text-muted">
                     {' '}
                     (estimado {fabric.shrinkage.value})
                   </span>
@@ -170,7 +264,7 @@ function Details({ fabric }: { fabric: Fabric }) {
             ) : fabric.shrinkage ? (
               <>
                 {fabric.shrinkage.value}
-                <span className="block text-sm text-stone-600">
+                <span className="block text-sm text-muted">
                   Prelávala antes de cortar y anota cuánto se achicó.
                 </span>
               </>
@@ -178,7 +272,7 @@ function Details({ fabric }: { fabric: Fabric }) {
               empty
             )}
           </Row>
-          {ideas.length > 0 && (
+          {suggestion.ideas.length > 0 && (
             <Row
               label={
                 <>
@@ -187,7 +281,7 @@ function Details({ fabric }: { fabric: Fabric }) {
               }
             >
               <ul className="list-disc pl-5">
-                {ideas.map((idea) => (
+                {suggestion.ideas.map((idea) => (
                   <li key={idea}>{idea}</li>
                 ))}
               </ul>
@@ -199,14 +293,14 @@ function Details({ fabric }: { fabric: Fabric }) {
       <ConfirmDialog
         open={confirming}
         title={`¿Eliminar ${title}?`}
-        message="Se borra del inventario y no se puede deshacer."
+        message="Se borra del inventario junto con sus fotos y no se puede deshacer. Si solo ya no la usas, puedes archivarla."
         confirmLabel="Eliminar tela"
-        busy={deleting}
-        error={error}
+        busy={busy}
+        error={dialogError}
         onConfirm={remove}
         onCancel={() => {
           setConfirming(false)
-          setError(null)
+          setDialogError(null)
         }}
       />
     </>
@@ -219,9 +313,11 @@ export default function FabricDetailPage() {
   if (state.kind === 'missing') return <MissingFabric />
   return (
     <Page>
-      {state.kind === 'loading' && <p className="text-stone-600">Cargando…</p>}
+      {state.kind === 'loading' && <p className="text-muted">Cargando…</p>}
       {state.kind === 'error' && <ErrorMessage>{state.message}</ErrorMessage>}
-      {state.kind === 'ok' && <Details fabric={state.fabric} />}
+      {state.kind === 'ok' && (
+        <Details key={state.fabric.id} initial={state.fabric} />
+      )}
     </Page>
   )
 }

@@ -13,7 +13,7 @@ export default function FabricEditPage() {
   if (state.kind === 'missing') return <MissingFabric />
   return (
     <Page>
-      {state.kind === 'loading' && <p className="text-stone-600">Cargando…</p>}
+      {state.kind === 'loading' && <p className="text-muted">Cargando…</p>}
       {state.kind === 'error' && <ErrorMessage>{state.message}</ErrorMessage>}
       {state.kind === 'ok' && (
         <>

@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import {
   buttonPrimary,
   buttonSecondary,
+  card,
   input,
 } from '../../components/classes.ts'
 import { ErrorMessage, SourceTag } from '../../components/ui.tsx'
@@ -12,11 +13,20 @@ import {
   FABRIC_TYPES,
   FIBERS,
   OTHER_TYPE,
+  WEIGHT_LABELS,
   findFiber,
   findType,
 } from './catalog.ts'
+import PhotoPicker from './PhotoPicker.tsx'
 import { EASE_LABELS, suggest } from './suggest.ts'
-import type { Ease, Fabric, FabricInput } from './types.ts'
+import type {
+  Ease,
+  Fabric,
+  FabricInput,
+  Photo,
+  Suggestable,
+  Weight,
+} from './types.ts'
 
 type Row = { key: number; fiber: string; other: string; percent: string }
 
@@ -44,6 +54,18 @@ const numberText = (n: number | null) =>
 // Accepts "2,5" and "2.5". Empty is null; anything else that is not a number is NaN.
 const parseNumber = (s: string) =>
   s.trim() === '' ? null : Number(s.trim().replace(',', '.'))
+// A value means the user chose it ("tuyo"); null follows the suggestion.
+const mine = <T,>(s: Suggestable<T> | null | undefined): T | null =>
+  s?.source === 'mine' ? s.value : null
+const pick = <T,>(
+  chosen: T | null,
+  suggested: T | null | undefined,
+): Suggestable<T> | null =>
+  chosen !== null
+    ? { value: chosen, source: 'mine' }
+    : suggested
+      ? { value: suggested, source: 'suggested' }
+      : null
 
 function Field({
   label,
@@ -58,16 +80,31 @@ function Field({
 }) {
   return (
     <div className="space-y-1">
-      <label
-        htmlFor={htmlFor}
-        className="flex items-center gap-2 font-medium text-stone-800"
-      >
+      <label htmlFor={htmlFor} className="flex items-center gap-2 font-medium">
         {label}
       </label>
       {children}
-      {hint && <p className="text-sm text-stone-500">{hint}</p>}
+      {hint && <p className="text-sm text-muted">{hint}</p>}
     </div>
   )
+}
+
+function UseSuggestion({
+  show,
+  onClick,
+}: {
+  show: boolean
+  onClick: () => void
+}) {
+  return show ? (
+    <button
+      type="button"
+      className={`${buttonSecondary} shrink-0`}
+      onClick={onClick}
+    >
+      Usar sugerencia
+    </button>
+  ) : null
 }
 
 export default function FabricForm({
@@ -78,6 +115,9 @@ export default function FabricForm({
 }: Props) {
   const id = useId()
   const initialKnown = initial ? findType(initial.type) : undefined
+  const [name, setName] = useState(initial?.name ?? '')
+  const [photos, setPhotos] = useState<Photo[]>(initial?.photos ?? [])
+  const [uploading, setUploading] = useState(false)
   const [typeChoice, setTypeChoice] = useState(
     initial ? (initialKnown ? initialKnown.id : OTHER_TYPE) : '',
   )
@@ -92,13 +132,12 @@ export default function FabricForm({
   const [storeUrl, setStoreUrl] = useState(initial?.storeUrl ?? '')
   const [meters, setMeters] = useState(numberText(initial?.meters ?? null))
   const [widthCm, setWidthCm] = useState(numberText(initial?.widthCm ?? null))
+  const [weight, setWeight] = useState<Weight | ''>(initial?.weight ?? '')
+  const [gsm, setGsm] = useState(numberText(initial?.gsm ?? null))
   const [notes, setNotes] = useState(initial?.notes ?? '')
   const [measured, setMeasured] = useState(
     numberText(initial?.measuredShrinkage ?? null),
   )
-  // A value here means the user chose it ("tuyo"); null follows the suggestion.
-  const mine = <T,>(s: { value: T; source: string } | null | undefined) =>
-    s?.source === 'mine' ? s.value : null
   const [easeMine, setEaseMine] = useState<Ease | null>(mine(initial?.ease))
   const [careMine, setCareMine] = useState<string | null>(mine(initial?.care))
   const [shrinkMine, setShrinkMine] = useState<string | null>(
@@ -119,7 +158,6 @@ export default function FabricForm({
     )
   const suggestion = suggest({ type, composition })
   const total = composition.reduce((sum, c) => sum + c.percent, 0)
-
   const ease = easeMine ?? suggestion.ease?.value ?? null
   const care = careMine ?? suggestion.care ?? ''
   const shrinkage = shrinkMine ?? suggestion.shrinkage ?? ''
@@ -133,6 +171,7 @@ export default function FabricForm({
     event.preventDefault()
     setError(null)
     if (!type) return setError('Elige el tipo de tela.')
+    if (uploading) return setError('Espera a que terminen de subir las fotos.')
     if (
       rows.some(
         (r) =>
@@ -145,34 +184,28 @@ export default function FabricForm({
     const numbers = {
       meters: parseNumber(meters),
       widthCm: parseNumber(widthCm),
+      gsm: parseNumber(gsm),
       measuredShrinkage: parseNumber(measured),
     }
     if (Object.values(numbers).some((n) => n !== null && Number.isNaN(n))) {
       return setError(
-        'Metros, ancho y encogimiento medido tienen que ser números (por ejemplo 2,5).',
+        'Metros, ancho, gramos y encogimiento medido tienen que ser números (por ejemplo 2,5).',
       )
     }
-    const pick = <T,>(chosen: T | null, suggested: T | null | undefined) =>
-      chosen !== null
-        ? { value: chosen, source: 'mine' as const }
-        : suggested
-          ? { value: suggested, source: 'suggested' as const }
-          : null
     setSaving(true)
     try {
       await onSubmit({
+        name,
+        photos,
         type,
         composition,
         color,
         store,
         storeUrl,
         notes,
-        ...numbers,
-        name: initial?.name ?? '',
-        photos: initial?.photos ?? [],
-        weight: initial?.weight ?? null,
-        gsm: initial?.gsm ?? null,
+        weight: weight || null,
         archived: initial?.archived ?? false,
+        ...numbers,
         ease: pick(easeMine, suggestion.ease?.value),
         care: pick(careMine, suggestion.care),
         shrinkage: pick(shrinkMine, suggestion.shrinkage),
@@ -184,41 +217,70 @@ export default function FabricForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8" noValidate>
-      <section className="space-y-4 rounded-lg border border-stone-200 bg-white p-5">
+    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+      <section className={`${card} space-y-5 p-5`}>
         <h2 className="text-lg font-semibold">Lo que sabes de la tela</h2>
-        <Field label="Tipo de tela" htmlFor={`${id}-type`}>
-          <select
-            id={`${id}-type`}
+        <Field
+          label="Nombre"
+          htmlFor={`${id}-name`}
+          hint="Opcional. Por ejemplo «Viscosa de lunares». Si lo dejas vacío se muestra tipo y color."
+        >
+          <input
+            id={`${id}-name`}
             className={input}
-            value={typeChoice}
-            onChange={(e) => setTypeChoice(e.target.value)}
-          >
-            <option value="">Elige un tipo…</option>
-            {FABRIC_TYPES.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
-              </option>
-            ))}
-            <option value={OTHER_TYPE}>Otro…</option>
-          </select>
+            value={name}
+            maxLength={80}
+            onChange={(e) => setName(e.target.value)}
+          />
         </Field>
-        {typeChoice === OTHER_TYPE && (
-          <Field label="¿Qué tela es?" htmlFor={`${id}-other-type`}>
-            <input
-              id={`${id}-other-type`}
+        <PhotoPicker
+          photos={photos}
+          onChange={setPhotos}
+          onBusy={setUploading}
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Tipo de tela" htmlFor={`${id}-type`}>
+            <select
+              id={`${id}-type`}
               className={input}
-              value={otherType}
+              value={typeChoice}
+              onChange={(e) => setTypeChoice(e.target.value)}
+            >
+              <option value="">Elige un tipo…</option>
+              {FABRIC_TYPES.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+              <option value={OTHER_TYPE}>Otro…</option>
+            </select>
+          </Field>
+          {typeChoice === OTHER_TYPE && (
+            <Field label="¿Qué tela es?" htmlFor={`${id}-other-type`}>
+              <input
+                id={`${id}-other-type`}
+                className={input}
+                value={otherType}
+                maxLength={60}
+                onChange={(e) => setOtherType(e.target.value)}
+              />
+            </Field>
+          )}
+          <Field label="Color" htmlFor={`${id}-color`}>
+            <input
+              id={`${id}-color`}
+              className={input}
+              value={color}
               maxLength={60}
-              onChange={(e) => setOtherType(e.target.value)}
+              onChange={(e) => setColor(e.target.value)}
             />
           </Field>
-        )}
+        </div>
 
         <fieldset className="space-y-2">
-          <legend className="font-medium text-stone-800">Composición</legend>
+          <legend className="font-medium">Composición</legend>
           {rows.length === 0 && (
-            <p className="text-sm text-stone-500">
+            <p className="text-sm text-muted">
               Si la etiqueta dice de qué está hecha, agrégalo aquí.
             </p>
           )}
@@ -227,7 +289,7 @@ export default function FabricForm({
               <div className="min-w-36 flex-1">
                 <label
                   htmlFor={`${id}-fiber-${r.key}`}
-                  className="text-sm text-stone-600"
+                  className="text-sm text-muted"
                 >
                   Fibra {i + 1}
                 </label>
@@ -248,7 +310,7 @@ export default function FabricForm({
                 <div className="min-w-36 flex-1">
                   <label
                     htmlFor={`${id}-fiber-other-${r.key}`}
-                    className="text-sm text-stone-600"
+                    className="text-sm text-muted"
                   >
                     ¿Cuál?
                   </label>
@@ -266,7 +328,7 @@ export default function FabricForm({
               <div className="w-24">
                 <label
                   htmlFor={`${id}-percent-${r.key}`}
-                  className="text-sm text-stone-600"
+                  className="text-sm text-muted"
                 >
                   %<span className="sr-only"> de la fibra {i + 1}</span>
                 </label>
@@ -309,22 +371,59 @@ export default function FabricForm({
             Agregar fibra
           </button>
           {composition.length > 0 && total !== 100 && (
-            <p className="text-sm text-amber-800">
+            <p className="text-sm text-amber-700 dark:text-amber-300">
               Las fibras suman {total}%, no 100%. Puedes guardarla igual.
             </p>
           )}
         </fieldset>
 
-        <Field label="Color" htmlFor={`${id}-color`}>
-          <input
-            id={`${id}-color`}
-            className={input}
-            value={color}
-            maxLength={60}
-            onChange={(e) => setColor(e.target.value)}
-          />
-        </Field>
         <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Metros (largo)" htmlFor={`${id}-meters`}>
+            <input
+              id={`${id}-meters`}
+              className={input}
+              inputMode="decimal"
+              value={meters}
+              onChange={(e) => setMeters(e.target.value)}
+            />
+          </Field>
+          <Field label="Ancho (cm)" htmlFor={`${id}-width`}>
+            <input
+              id={`${id}-width`}
+              className={input}
+              inputMode="decimal"
+              value={widthCm}
+              onChange={(e) => setWidthCm(e.target.value)}
+            />
+          </Field>
+          <Field label="Peso" htmlFor={`${id}-weight`}>
+            <select
+              id={`${id}-weight`}
+              className={input}
+              value={weight}
+              onChange={(e) => setWeight(e.target.value as Weight | '')}
+            >
+              <option value="">Sin dato</option>
+              {(Object.keys(WEIGHT_LABELS) as Weight[]).map((w) => (
+                <option key={w} value={w}>
+                  {WEIGHT_LABELS[w]}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field
+            label="Gramos por m²"
+            htmlFor={`${id}-gsm`}
+            hint="Opcional, si la tienda lo indica."
+          >
+            <input
+              id={`${id}-gsm`}
+              className={input}
+              inputMode="decimal"
+              value={gsm}
+              onChange={(e) => setGsm(e.target.value)}
+            />
+          </Field>
           <Field label="Dónde la compraste" htmlFor={`${id}-store`}>
             <input
               id={`${id}-store`}
@@ -348,24 +447,6 @@ export default function FabricForm({
               onChange={(e) => setStoreUrl(e.target.value)}
             />
           </Field>
-          <Field label="Metros (largo)" htmlFor={`${id}-meters`}>
-            <input
-              id={`${id}-meters`}
-              className={input}
-              inputMode="decimal"
-              value={meters}
-              onChange={(e) => setMeters(e.target.value)}
-            />
-          </Field>
-          <Field label="Ancho (cm)" htmlFor={`${id}-width`}>
-            <input
-              id={`${id}-width`}
-              className={input}
-              inputMode="decimal"
-              value={widthCm}
-              onChange={(e) => setWidthCm(e.target.value)}
-            />
-          </Field>
         </div>
         <Field label="Notas" htmlFor={`${id}-notes`}>
           <textarea
@@ -381,13 +462,13 @@ export default function FabricForm({
 
       <section
         aria-labelledby={`${id}-suggestions`}
-        className="space-y-4 rounded-lg border border-amber-200 bg-amber-50/40 p-5"
+        className="space-y-4 rounded-xl border border-hint-line bg-hint p-5"
       >
         <div>
           <h2 id={`${id}-suggestions`} className="text-lg font-semibold">
             Sugerencias
           </h2>
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-muted">
             Se completan según el tipo y la composición. Son orientativas:
             cámbialas si sabes algo distinto.
           </p>
@@ -418,15 +499,10 @@ export default function FabricForm({
                 </option>
               ))}
             </select>
-            {easeMine && suggestion.ease && (
-              <button
-                type="button"
-                className={buttonSecondary}
-                onClick={() => setEaseMine(null)}
-              >
-                Usar sugerencia
-              </button>
-            )}
+            <UseSuggestion
+              show={Boolean(easeMine && suggestion.ease)}
+              onClick={() => setEaseMine(null)}
+            />
           </div>
         </Field>
         <Field
@@ -448,15 +524,10 @@ export default function FabricForm({
                 setCareMine(e.target.value.trim() ? e.target.value : null)
               }
             />
-            {careMine && suggestion.care && (
-              <button
-                type="button"
-                className={buttonSecondary}
-                onClick={() => setCareMine(null)}
-              >
-                Usar sugerencia
-              </button>
-            )}
+            <UseSuggestion
+              show={Boolean(careMine && suggestion.care)}
+              onClick={() => setCareMine(null)}
+            />
           </div>
         </Field>
         <Field
@@ -481,15 +552,10 @@ export default function FabricForm({
                 setShrinkMine(e.target.value.trim() ? e.target.value : null)
               }
             />
-            {shrinkMine && suggestion.shrinkage && (
-              <button
-                type="button"
-                className={buttonSecondary}
-                onClick={() => setShrinkMine(null)}
-              >
-                Usar sugerencia
-              </button>
-            )}
+            <UseSuggestion
+              show={Boolean(shrinkMine && suggestion.shrinkage)}
+              onClick={() => setShrinkMine(null)}
+            />
           </div>
         </Field>
         <Field
@@ -507,10 +573,10 @@ export default function FabricForm({
         </Field>
         {suggestion.ideas.length > 0 && (
           <div>
-            <p className="flex items-center gap-2 font-medium text-stone-800">
+            <p className="flex items-center gap-2 font-medium">
               Ideas de proyectos <SourceTag source="suggested" />
             </p>
-            <p className="text-stone-700">{suggestion.ideas.join(' · ')}</p>
+            <p>{suggestion.ideas.join(' · ')}</p>
           </div>
         )}
       </section>
