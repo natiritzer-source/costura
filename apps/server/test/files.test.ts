@@ -1,6 +1,6 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { AddressInfo } from 'node:net'
@@ -89,4 +89,13 @@ test('unused photos are deleted', async () => {
     204,
   )
   assert.equal(fileOnDisk(b.full), true)
+})
+
+test('a file that cannot be read does not bring the server down', async () => {
+  // A folder with a valid file name: it exists, but reading it fails.
+  const id = '00000000-0000-4000-8000-000000000000.png'
+  mkdirSync(path.join(dataDir, 'files', id), { recursive: true })
+  const res = await fetch(`${base}/files/${id}`).catch(() => null)
+  if (res) await res.arrayBuffer().catch(() => null)
+  assert.equal((await fetch(`${base}/health`)).status, 200)
 })

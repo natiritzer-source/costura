@@ -201,12 +201,22 @@ export function createApi({
       try {
         const reply = await handler(req, params)
         if (reply.file) {
-          res.writeHead(200, {
-            'Content-Type': reply.file.type,
-            'Cache-Control': 'public, max-age=31536000, immutable',
-            'X-Content-Type-Options': 'nosniff',
+          const stream = createReadStream(reply.file.path)
+          // Deleted or unreadable since it was found: answer 404 or cut the reply, never crash.
+          stream.on('error', () =>
+            res.headersSent
+              ? res.destroy()
+              : sendJson(res, 404, { error: 'No encontrado.' }),
+          )
+          stream.once('open', () => {
+            res.writeHead(200, {
+              'Content-Type': reply.file!.type,
+              'Cache-Control': 'public, max-age=31536000, immutable',
+              'X-Content-Type-Options': 'nosniff',
+            })
+            stream.pipe(res)
           })
-          return createReadStream(reply.file.path).pipe(res)
+          return
         }
         return sendJson(res, reply.status, reply.body)
       } catch (error) {

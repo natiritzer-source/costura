@@ -2,7 +2,7 @@
 // extension, so a path can never be guessed or escape the folder.
 import { randomUUID } from 'node:crypto'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
+import { statSync } from 'node:fs'
 import path from 'node:path'
 import { FILE_ID } from '../fabrics/validate.ts'
 
@@ -29,7 +29,7 @@ export function createFileStore(dir: string) {
     open(id: string): string | null {
       if (!FILE_ID.test(id)) return null
       const file = path.join(dir, id)
-      return existsSync(file) ? file : null
+      return statSync(file, { throwIfNoEntry: false })?.isFile() ? file : null
     },
     async remove(id: string) {
       if (FILE_ID.test(id)) await rm(path.join(dir, id), { force: true })
