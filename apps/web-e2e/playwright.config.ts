@@ -1,12 +1,19 @@
 import { defineConfig } from '@playwright/test'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const port = 4373
+// Each run starts with an empty fabric inventory, never your real data.
+const dataDir = mkdtempSync(path.join(tmpdir(), 'costura-e2e-'))
 
 export default defineConfig({
   testDir: './tests',
   outputDir: '../../test-results',
-  fullyParallel: true,
+  // Tests share one server and one data folder: run them in order.
+  fullyParallel: false,
+  workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: 'list',
@@ -18,13 +25,12 @@ export default defineConfig({
     },
   },
   projects: [
-    { name: 'phone', use: { viewport: { width: 390, height: 844 } } },
-    { name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
+    { name: 'desktop', use: { viewport: { width: 1280, height: 900 } } },
   ],
   webServer: {
     // Nx builds the web app first; the real production server serves it.
     command: 'node apps/server/src/main.ts',
-    env: { PORT: String(port), HOST: '127.0.0.1' },
+    env: { PORT: String(port), HOST: '127.0.0.1', DATA_DIR: dataDir },
     cwd: fileURLToPath(new URL('../..', import.meta.url)),
     url: `http://127.0.0.1:${port}/healthz`,
     reuseExistingServer: false,

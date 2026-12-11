@@ -263,7 +263,7 @@ export default function FabricForm({
                   htmlFor={`${id}-percent-${r.key}`}
                   className="text-sm text-stone-600"
                 >
-                  %
+                  %<span className="sr-only"> de la fibra {i + 1}</span>
                 </label>
                 <input
                   id={`${id}-percent-${r.key}`}
