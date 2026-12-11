@@ -7,6 +7,10 @@ import FabricEditPage from '../pages/FabricEditPage.tsx'
 import FabricNewPage from '../pages/FabricNewPage.tsx'
 import FabricsListPage from '../pages/FabricsListPage.tsx'
 import NotFoundPage from '../pages/NotFoundPage.tsx'
+import NotionDetailPage from '../pages/NotionDetailPage.tsx'
+import NotionEditPage from '../pages/NotionEditPage.tsx'
+import NotionNewPage from '../pages/NotionNewPage.tsx'
+import NotionsListPage from '../pages/NotionsListPage.tsx'
 
 export const router = createBrowserRouter([
   {
@@ -17,6 +21,10 @@ export const router = createBrowserRouter([
       { path: '/telas/nueva', element: <FabricNewPage /> },
       { path: '/telas/:id', element: <FabricDetailPage /> },
       { path: '/telas/:id/editar', element: <FabricEditPage /> },
+      { path: '/merceria', element: <NotionsListPage /> },
+      { path: '/merceria/nueva', element: <NotionNewPage /> },
+      { path: '/merceria/:id', element: <NotionDetailPage /> },
+      { path: '/merceria/:id/editar', element: <NotionEditPage /> },
       ...SECTIONS.filter((s) => s.soon).map((s) => ({
         path: s.path,
         element: <ComingSoonPage section={s} />,

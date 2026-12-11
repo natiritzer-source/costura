@@ -34,14 +34,26 @@ export function SourceTag({ source }: { source: 'suggested' | 'mine' }) {
   )
 }
 
-export function MissingFabric() {
+export function MissingItem({
+  title,
+  to,
+  label,
+}: {
+  title: string
+  to: string
+  label: string
+}) {
   return (
     <Page>
-      <h1 className="text-2xl font-semibold">Esta tela no existe</h1>
+      <h1 className="text-2xl font-semibold">{title}</h1>
       <p className="text-muted">Puede que la hayas eliminado.</p>
-      <Link to="/telas" className={buttonSecondary}>
-        Ir a Telas
+      <Link to={to} className={buttonSecondary}>
+        {label}
       </Link>
     </Page>
   )
 }
+
+export const MissingFabric = () => (
+  <MissingItem title="Esta tela no existe" to="/telas" label="Ir a Telas" />
+)
