@@ -5,7 +5,7 @@ import { useMeta } from '../lib/meta.ts'
 import { input } from './classes.ts'
 import type { CommonDraft } from './commonDraft.ts'
 
-function TagInput({
+export function TagInput({
   id,
   tags,
   suggestions,

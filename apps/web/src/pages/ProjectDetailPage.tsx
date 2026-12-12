@@ -1,0 +1,268 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowLeft, Copy, Pencil, Trash2 } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { buttonDanger, buttonSecondary, card } from '../components/classes.ts'
+import ConfirmDialog from '../components/ConfirmDialog.tsx'
+import Gallery from '../components/photos/Gallery.tsx'
+import { ErrorMessage, MissingItem, Page } from '../components/ui.tsx'
+import { toInput } from '../lib/api.ts'
+import { listFabrics } from '../features/fabrics/api.ts'
+import type { Fabric } from '../features/fabrics/types.ts'
+import { listNotions } from '../features/notions/api.ts'
+import type { Notion } from '../features/notions/types.ts'
+import { usePeople } from '../features/people/api.ts'
+import { peopleText } from '../features/people/format.ts'
+import {
+  createProject,
+  deleteProject,
+  updateProject,
+  useProject,
+} from '../features/projects/api.ts'
+import { STATUS_CLASSES, STATUS_LABELS } from '../features/projects/statuses.ts'
+import {
+  STATUSES,
+  type Project,
+  type ProjectInput,
+  type ProjectStatus,
+} from '../features/projects/types.ts'
+import Workspace from '../features/projects/Workspace.tsx'
+
+const day = (d: string) =>
+  new Date(`${d}T12:00`).toLocaleDateString('es', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+
+function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <div className="grid gap-1 py-2.5 sm:grid-cols-3">
+      <dt className="font-medium text-muted">{label}</dt>
+      <dd className="sm:col-span-2">{children}</dd>
+    </div>
+  )
+}
+
+function Details({ initial }: { initial: Project }) {
+  const navigate = useNavigate()
+  const [project, setProject] = useState(initial)
+  // The latest saved project, so quick changes in a row build on each other.
+  const latest = useRef(initial)
+  const [stash, setStash] = useState<{ fabrics: Fabric[]; notions: Notion[] }>({
+    fabrics: [],
+    notions: [],
+  })
+  const { people } = usePeople()
+  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [dialogError, setDialogError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    Promise.all([listFabrics(), listNotions()])
+      .then(([fabrics, notions]) => active && setStash({ fabrics, notions }))
+      .catch((e: Error) => active && setError(e.message))
+    return () => {
+      active = false
+    }
+  }, [])
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true)
+    setError(null)
+    try {
+      await action()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const save = (change: Partial<ProjectInput>) =>
+    run(async () => {
+      const saved = await updateProject(latest.current.id, {
+        ...toInput(latest.current),
+        ...change,
+      })
+      latest.current = saved
+      setProject(saved)
+    })
+  const duplicate = () =>
+    run(async () => {
+      // The copy starts as an idea, without photos or what was used.
+      const copy = await createProject({
+        ...toInput(project),
+        title: `${project.title} (copia)`.slice(0, 120),
+        status: 'idea',
+        photos: [],
+        startedAt: '',
+        finishedAt: '',
+        fabrics: project.fabrics.map((f) => ({ ...f, usedMeters: null })),
+        notions: project.notions.map((n) => ({ ...n, usedAmount: null })),
+      })
+      navigate(`/proyectos/${copy.id}/editar`)
+    })
+  async function remove() {
+    setBusy(true)
+    setDialogError(null)
+    try {
+      await deleteProject(project.id)
+      navigate('/proyectos')
+    } catch (e) {
+      setDialogError((e as Error).message)
+      setBusy(false)
+    }
+  }
+
+  const forWhom = peopleText(project.madeFor, people)
+  const dates = [
+    project.startedAt && ['Empezaste', day(project.startedAt)],
+    project.deadline && ['Fecha límite', day(project.deadline)],
+    project.finishedAt && ['Terminaste', day(project.finishedAt)],
+  ].filter(Boolean) as [string, string][]
+
+  return (
+    <>
+      <Link
+        to="/proyectos"
+        className="inline-flex items-center gap-1 text-sm text-muted hover:text-brand"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        Proyectos
+      </Link>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-2">
+          <h1 className="text-3xl font-bold tracking-tight">{project.title}</h1>
+          <label className="sr-only" htmlFor="status">
+            Estado
+          </label>
+          <select
+            id="status"
+            className={`rounded-full border-0 px-3 py-1 text-sm font-semibold ${STATUS_CLASSES[project.status]}`}
+            value={project.status}
+            disabled={busy}
+            onChange={(e) => {
+              const status = e.target.value as ProjectStatus
+              const today = new Date().toLocaleDateString('sv')
+              // Starting or finishing fills in the date if it was empty.
+              save({
+                status,
+                ...(status === 'inProgress' && !project.startedAt
+                  ? { startedAt: today }
+                  : {}),
+                ...(status === 'done' && !project.finishedAt
+                  ? { finishedAt: today }
+                  : {}),
+              })
+            }}
+          >
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {STATUS_LABELS[s]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to={`/proyectos/${project.id}/editar`}
+            className={buttonSecondary}
+          >
+            <Pencil className="size-4" aria-hidden />
+            Editar
+          </Link>
+          <button
+            type="button"
+            className={buttonSecondary}
+            onClick={duplicate}
+            disabled={busy}
+          >
+            <Copy className="size-4" aria-hidden />
+            Duplicar
+          </button>
+          <button
+            type="button"
+            className={buttonDanger}
+            onClick={() => setConfirming(true)}
+            disabled={busy}
+          >
+            <Trash2 className="size-4" aria-hidden />
+            Eliminar
+          </button>
+        </div>
+      </div>
+      {error && <ErrorMessage>{error}</ErrorMessage>}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Gallery photos={project.photos} title={project.title} />
+        <section className={`${card} p-5`}>
+          <dl className="divide-y divide-line">
+            <Row label="Para quién">
+              {forWhom || <span className="text-muted">Sin dato</span>}
+            </Row>
+            {dates.map(([label, value]) => (
+              <Row key={label} label={label}>
+                {value}
+              </Row>
+            ))}
+            {project.tags.length > 0 && (
+              <Row label="Etiquetas">{project.tags.join(', ')}</Row>
+            )}
+            {project.description && (
+              <Row label="Descripción">
+                <span className="whitespace-pre-line">
+                  {project.description}
+                </span>
+              </Row>
+            )}
+          </dl>
+        </section>
+      </div>
+
+      <Workspace
+        project={project}
+        fabrics={stash.fabrics}
+        notions={stash.notions}
+        busy={busy}
+        save={save}
+      />
+
+      <ConfirmDialog
+        open={confirming}
+        title={`¿Eliminar ${project.title}?`}
+        message="Se borra el proyecto con sus fotos. Lo que anotaste como usado vuelve a contar en tus telas y tu mercería."
+        confirmLabel="Eliminar"
+        busy={busy}
+        error={dialogError}
+        onConfirm={remove}
+        onCancel={() => {
+          setConfirming(false)
+          setDialogError(null)
+        }}
+      />
+    </>
+  )
+}
+
+export default function ProjectDetailPage() {
+  const { id } = useParams()
+  const state = useProject(id)
+  if (state.kind === 'missing')
+    return (
+      <MissingItem
+        title="Este proyecto no existe"
+        to="/proyectos"
+        label="Ir a Proyectos"
+      />
+    )
+  return (
+    <Page>
+      {state.kind === 'loading' && <p className="text-muted">Cargando…</p>}
+      {state.kind === 'error' && <ErrorMessage>{state.message}</ErrorMessage>}
+      {state.kind === 'ok' && (
+        <Details key={state.item.id} initial={state.item} />
+      )}
+    </Page>
+  )
+}

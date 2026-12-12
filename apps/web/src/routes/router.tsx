@@ -2,6 +2,9 @@ import { createBrowserRouter, Navigate } from 'react-router-dom'
 import Layout from '../components/Layout.tsx'
 import { SECTIONS } from '../components/sections.ts'
 import HomePage from '../pages/HomePage.tsx'
+import ProjectDetailPage from '../pages/ProjectDetailPage.tsx'
+import ProjectEditPage from '../pages/ProjectEditPage.tsx'
+import ProjectNewPage from '../pages/ProjectNewPage.tsx'
 import ProjectsListPage from '../pages/ProjectsListPage.tsx'
 import SettingsPage from '../pages/SettingsPage.tsx'
 import ComingSoonPage from '../pages/ComingSoonPage.tsx'
@@ -29,6 +32,9 @@ export const router = createBrowserRouter([
       { path: '/telas/:id/editar', element: <FabricEditPage /> },
       { path: '/merceria', element: <NotionsListPage /> },
       { path: '/proyectos', element: <ProjectsListPage /> },
+      { path: '/proyectos/nuevo', element: <ProjectNewPage /> },
+      { path: '/proyectos/:id', element: <ProjectDetailPage /> },
+      { path: '/proyectos/:id/editar', element: <ProjectEditPage /> },
       { path: '/merceria/nueva', element: <NotionNewPage /> },
       { path: '/merceria/:id', element: <NotionDetailPage /> },
       { path: '/merceria/:id/editar', element: <NotionEditPage /> },
