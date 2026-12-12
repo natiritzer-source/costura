@@ -31,6 +31,9 @@ import {
   typeLabel,
 } from '../features/fabrics/format.ts'
 import Gallery from '../components/photos/Gallery.tsx'
+import { useProjects } from '../features/projects/api.ts'
+import { LeftText, UsedInList } from '../features/projects/UsedIn.tsx'
+import { projectsUsing, usedMeters } from '../features/projects/usage.ts'
 import { EASE_LABELS, suggest } from '../features/fabrics/suggest.ts'
 import type { Fabric } from '../features/fabrics/types.ts'
 import { useFabric } from '../features/fabrics/useFabric.ts'
@@ -54,6 +57,9 @@ function Details({ initial }: { initial: Fabric }) {
   const [error, setError] = useState<string | null>(null)
   const [dialogError, setDialogError] = useState<string | null>(null)
   const title = fabricTitle(fabric)
+  const projects = useProjects()
+  const used = usedMeters(fabric.id, projects)
+  const usedIn = projectsUsing(fabric.id, 'fabric', projects)
   const suggestion = suggest(fabric)
   const reason =
     fabric.ease?.source === 'suggested' ? suggestion.ease?.reason : undefined
@@ -179,7 +185,15 @@ function Details({ initial }: { initial: Fabric }) {
                 : empty}
             </Row>
             <Row label="Color">{fabric.color || empty}</Row>
-            <Row label="Cantidad">{sizeText(fabric) || empty}</Row>
+            <Row label="Cantidad">
+              {sizeText(fabric) || empty}
+              <LeftText total={fabric.meters} used={used} unit="m" />
+            </Row>
+            {usedIn.length > 0 && (
+              <Row label="Usada en">
+                <UsedInList projects={usedIn} />
+              </Row>
+            )}
             <Row label="Peso">{weight || empty}</Row>
             <Row label="Dónde la compraste">
               {fabric.store || (!fabric.storeUrl && empty)}

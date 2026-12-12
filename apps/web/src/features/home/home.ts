@@ -1,17 +1,27 @@
 // What the home screen shows: totals, the latest items and the roulette.
+import type { Project } from '../projects/types.ts'
+import { remaining, usedMeters } from '../projects/usage.ts'
+
 type Item = { id: string; updatedAt: string; archived: boolean }
 
 export function summary(
   fabrics: (Item & { meters: number | null })[],
   notions: Item[],
+  projects: Pick<Project, 'id' | 'title' | 'status' | 'fabrics' | 'notions'>[],
 ) {
   const active = fabrics.filter((f) => !f.archived)
   return {
     fabrics: active.length,
     meters:
-      Math.round(active.reduce((sum, f) => sum + (f.meters ?? 0), 0) * 100) /
-      100,
+      Math.round(
+        active.reduce(
+          (sum, f) =>
+            sum + (remaining(f.meters, usedMeters(f.id, projects))?.left ?? 0),
+          0,
+        ) * 100,
+      ) / 100,
     notions: notions.filter((n) => !n.archived).length,
+    inProgress: projects.filter((p) => p.status === 'inProgress').length,
   }
 }
 

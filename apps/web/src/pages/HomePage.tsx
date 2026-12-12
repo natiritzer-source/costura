@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Dices, Layers, Package, Plus } from 'lucide-react'
+import { Dices, Layers, Package, Plus, Shirt } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { buttonPrimary, buttonSecondary, card } from '../components/classes.ts'
 import { ErrorMessage, Page } from '../components/ui.tsx'
@@ -9,12 +9,15 @@ import type { Fabric } from '../features/fabrics/types.ts'
 import { pick, recent, summary } from '../features/home/home.ts'
 import { listNotions } from '../features/notions/api.ts'
 import NotionCard from '../features/notions/NotionCard.tsx'
+import { listProjects } from '../features/projects/api.ts'
+import type { Project } from '../features/projects/types.ts'
+import { usedAmount, usedMeters } from '../features/projects/usage.ts'
 import type { Notion } from '../features/notions/types.ts'
 
 type State =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
-  | { kind: 'ok'; fabrics: Fabric[]; notions: Notion[] }
+  | { kind: 'ok'; fabrics: Fabric[]; notions: Notion[]; projects: Project[] }
 
 const num = (n: number) => n.toLocaleString('es', { maximumFractionDigits: 2 })
 
@@ -51,10 +54,10 @@ export default function HomePage() {
 
   useEffect(() => {
     let active = true
-    Promise.all([listFabrics(), listNotions()])
+    Promise.all([listFabrics(), listNotions(), listProjects()])
       .then(
-        ([fabrics, notions]) =>
-          active && setState({ kind: 'ok', fabrics, notions }),
+        ([fabrics, notions, projects]) =>
+          active && setState({ kind: 'ok', fabrics, notions, projects }),
       )
       .catch(
         (error: Error) =>
@@ -78,7 +81,7 @@ export default function HomePage() {
     )
   }
 
-  const totals = summary(state.fabrics, state.notions)
+  const totals = summary(state.fabrics, state.notions, state.projects)
   const latest = recent(state.fabrics, state.notions, 4)
   const canSpin = totals.fabrics > 0
 
@@ -86,18 +89,26 @@ export default function HomePage() {
     <Page>
       <h1 className="text-3xl font-bold tracking-tight">Inicio</h1>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
         <Stat
           to="/telas"
           icon={Layers}
           value={String(totals.fabrics)}
-          label={`${totals.fabrics === 1 ? 'tela' : 'telas'}${totals.meters ? ` · ${num(totals.meters)} m en total` : ''}`}
+          label={`${totals.fabrics === 1 ? 'tela' : 'telas'}${totals.meters ? ` · quedan ${num(totals.meters)} m` : ''}`}
         />
         <Stat
           to="/merceria"
           icon={Package}
           value={String(totals.notions)}
           label="en mercería"
+        />
+        <Stat
+          to="/proyectos"
+          icon={Shirt}
+          value={String(totals.inProgress)}
+          label={
+            totals.inProgress === 1 ? 'proyecto en curso' : 'proyectos en curso'
+          }
         />
       </div>
 
@@ -128,7 +139,11 @@ export default function HomePage() {
         )}
         {chosen && (
           <div className="flex max-w-md" aria-live="polite">
-            <FabricCard fabric={chosen} view="list" />
+            <FabricCard
+              fabric={chosen}
+              view="list"
+              used={usedMeters(chosen.id, state.projects)}
+            />
           </div>
         )}
       </section>
@@ -156,9 +171,17 @@ export default function HomePage() {
             {latest.map((r) => (
               <li key={`${r.kind}-${r.item.id}`} className="flex">
                 {r.kind === 'fabric' ? (
-                  <FabricCard fabric={r.item} view="list" />
+                  <FabricCard
+                    fabric={r.item}
+                    view="list"
+                    used={usedMeters(r.item.id, state.projects)}
+                  />
                 ) : (
-                  <NotionCard notion={r.item} view="list" />
+                  <NotionCard
+                    notion={r.item}
+                    view="list"
+                    used={usedAmount(r.item.id, state.projects)}
+                  />
                 )}
               </li>
             ))}

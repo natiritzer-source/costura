@@ -32,7 +32,16 @@ import {
   fieldsFor,
   findCategory,
 } from '../features/notions/catalog.ts'
-import { amountText, notionTitle, step } from '../features/notions/format.ts'
+import {
+  amountText,
+  mainUnit,
+  notionTitle,
+  step,
+  withUsed,
+} from '../features/notions/format.ts'
+import { useProjects } from '../features/projects/api.ts'
+import { LeftText, UsedInList } from '../features/projects/UsedIn.tsx'
+import { projectsUsing, usedAmount } from '../features/projects/usage.ts'
 import type { Notion } from '../features/notions/types.ts'
 
 function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
@@ -52,6 +61,10 @@ function Details({ initial }: { initial: Notion }) {
   const [error, setError] = useState<string | null>(null)
   const [dialogError, setDialogError] = useState<string | null>(null)
   const title = notionTitle(notion)
+  const projects = useProjects()
+  const used = usedAmount(notion.id, projects)
+  const usedIn = projectsUsing(notion.id, 'notion', projects)
+  const main = mainUnit(notion)
   const format = findCategory(notion.category).formats?.find(
     (f) => f.id === notion.format,
   )
@@ -167,8 +180,15 @@ function Details({ initial }: { initial: Notion }) {
             <div>
               <p className="text-sm text-muted">Cuánto tienes</p>
               <p className="text-2xl font-semibold" aria-live="polite">
-                {amountText(notion) || 'Sin dato'}
+                {amountText(withUsed(notion, used)) || 'Sin dato'}
               </p>
+              {main.key !== 'fullness' && (
+                <LeftText
+                  total={notion[main.key]}
+                  used={used}
+                  unit={main.unit}
+                />
+              )}
             </div>
             <div className="flex gap-2">
               <button
@@ -231,6 +251,11 @@ function Details({ initial }: { initial: Notion }) {
                   {value}
                 </Row>
               ))}
+              {usedIn.length > 0 && (
+                <Row label="Usada en">
+                  <UsedInList projects={usedIn} />
+                </Row>
+              )}
               {notion.notes && (
                 <Row label="Notas">
                   <span className="whitespace-pre-line">{notion.notes}</span>

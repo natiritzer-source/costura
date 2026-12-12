@@ -14,13 +14,28 @@ const notion = (id: string, updatedAt: string, archived = false) => ({
   archived,
 })
 
-test('summary counts what is not archived', () => {
+test('summary counts what is not archived, meters left and projects in progress', () => {
   const s = summary(
     [fabric('a', '1', 2.5), fabric('b', '2', null), fabric('c', '3', 10, true)],
     [notion('x', '1'), notion('y', '2', true)],
+    [
+      {
+        id: 'p',
+        title: 'p',
+        status: 'inProgress',
+        fabrics: [{ fabricId: 'a', use: '', usedMeters: 1 }],
+        notions: [],
+      },
+      { id: 'q', title: 'q', status: 'idea', fabrics: [], notions: [] },
+    ],
   )
-  assert.deepEqual(s, { fabrics: 2, meters: 2.5, notions: 1 })
-  assert.deepEqual(summary([], []), { fabrics: 0, meters: 0, notions: 0 })
+  assert.deepEqual(s, { fabrics: 2, meters: 1.5, notions: 1, inProgress: 1 })
+  assert.deepEqual(summary([], [], []), {
+    fabrics: 0,
+    meters: 0,
+    notions: 0,
+    inProgress: 0,
+  })
 })
 
 test('recent mixes both, newest first, without archived', () => {

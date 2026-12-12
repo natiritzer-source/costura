@@ -22,6 +22,8 @@ import {
   type SortOrder,
 } from '../features/notions/filter.ts'
 import NotionCard from '../features/notions/NotionCard.tsx'
+import { useProjects } from '../features/projects/api.ts'
+import { usedAmount } from '../features/projects/usage.ts'
 import type { Notion, NotionCategory } from '../features/notions/types.ts'
 
 type State =
@@ -58,6 +60,7 @@ export default function NotionsListPage() {
   }, [attempt])
 
   const notions = state.kind === 'ok' ? state.notions : []
+  const projects = useProjects()
   const archivedCount = notions.filter((n) => n.archived).length
   const pool = filters.archived ? archivedCount : notions.length - archivedCount
   const shown = sortNotions(filterNotions(notions, filters), order)
@@ -201,7 +204,11 @@ export default function NotionsListPage() {
             >
               {shown.map((n) => (
                 <li key={n.id} className="flex">
-                  <NotionCard notion={n} view={view} />
+                  <NotionCard
+                    notion={n}
+                    view={view}
+                    used={usedAmount(n.id, projects)}
+                  />
                 </li>
               ))}
             </ul>

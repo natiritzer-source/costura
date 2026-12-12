@@ -70,3 +70,14 @@ export function step(n: Notion, dir: 1 | -1): NotionInput | null {
   const next = Math.round((current + dir * size) * 100) / 100
   return next < 0 ? null : { ...input, [main]: next }
 }
+
+// The notion as it is after projects used `used` of its main amount (units or
+// meters); a spool tracked by fullness is not counted.
+export function withUsed(n: Notion, used: number): Notion {
+  const main = fieldsFor(n.category, n.format).measures[0].key
+  if (!used || main === 'fullness' || n[main] === null) return n
+  return { ...n, [main]: Math.max(0, Math.round((n[main] - used) * 100) / 100) }
+}
+
+export const mainUnit = (n: Notion) =>
+  fieldsFor(n.category, n.format).measures[0]

@@ -13,6 +13,8 @@ import { ErrorMessage, Page } from '../components/ui.tsx'
 import { listFabrics } from '../features/fabrics/api.ts'
 import { FABRIC_TYPES, FIBERS } from '../features/fabrics/catalog.ts'
 import FabricCard from '../features/fabrics/FabricCard.tsx'
+import { useProjects } from '../features/projects/api.ts'
+import { usedMeters } from '../features/projects/usage.ts'
 import {
   filterFabrics,
   isFiltered,
@@ -61,6 +63,7 @@ export default function FabricsListPage() {
   }, [attempt])
 
   const fabrics = state.kind === 'ok' ? state.fabrics : []
+  const projects = useProjects()
   const active = fabrics.filter((f) => !f.archived)
   const archivedCount = fabrics.length - active.length
   const shown = sortFabrics(filterFabrics(fabrics, filters), order)
@@ -260,7 +263,11 @@ export default function FabricsListPage() {
             >
               {shown.map((f) => (
                 <li key={f.id} className="flex">
-                  <FabricCard fabric={f} view={view} />
+                  <FabricCard
+                    fabric={f}
+                    view={view}
+                    used={usedMeters(f.id, projects)}
+                  />
                 </li>
               ))}
             </ul>

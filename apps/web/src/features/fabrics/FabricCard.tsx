@@ -10,10 +10,14 @@ const meters = (m: number) =>
 export default function FabricCard({
   fabric,
   view,
+  used = 0,
 }: {
   fabric: Fabric
   view: 'list' | 'grid'
+  // Meters used in projects: the badge shows what is left.
+  used?: number
 }) {
+  const left = fabric.meters === null ? null : Math.max(0, fabric.meters - used)
   return (
     <ItemCard
       to={`/telas/${fabric.id}`}
@@ -25,8 +29,9 @@ export default function FabricCard({
         [sizeText(fabric), fabric.weight ? WEIGHT_LABELS[fabric.weight] : '']
           .filter(Boolean)
           .join(' · '),
+        used ? `Usaste ${meters(used)} en proyectos` : '',
       ]}
-      badge={fabric.meters !== null ? meters(fabric.meters) : null}
+      badge={left !== null ? meters(left) : null}
       photo={fabric.photos[0]}
       icon={Layers}
       view={view}

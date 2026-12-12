@@ -3,7 +3,13 @@ import assert from 'node:assert/strict'
 import { toInput } from '../../lib/api.ts'
 import { cleanInput, fieldsFor } from './catalog.ts'
 import { NO_FILTERS, filterNotions, sortNotions } from './filter.ts'
-import { amountBadge, amountText, notionTitle, step } from './format.ts'
+import {
+  amountBadge,
+  amountText,
+  notionTitle,
+  step,
+  withUsed,
+} from './format.ts'
 import { NOTION_DEFAULTS, type Notion } from './types.ts'
 
 let n = 0
@@ -167,4 +173,15 @@ test('filters and sort', () => {
   ])
   assert.deepEqual(ids(sortNotions([a, b], 'name')), [a.id, b.id])
   assert.deepEqual(ids(sortNotions([a, b], 'recent')), [b.id, a.id])
+})
+
+test('withUsed takes what projects used from the main amount', () => {
+  assert.equal(withUsed(notion({ quantity: 6, width: 15 }), 4).quantity, 2)
+  assert.equal(withUsed(notion({ quantity: 2 }), 5).quantity, 0)
+  assert.equal(
+    withUsed(notion({ category: 'elastic', meters: 2 }), 0.5).meters,
+    1.5,
+  )
+  const spool = notion({ category: 'thread', format: 'one', fullness: 'half' })
+  assert.equal(withUsed(spool, 3), spool)
 })
