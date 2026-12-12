@@ -5,6 +5,10 @@ import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import path from 'node:path'
 import { createApi } from './api.ts'
+import {
+  readPage as realReadPage,
+  type PageReader,
+} from './import/read-page.ts'
 import { createFabricStore } from './fabrics/store.ts'
 import { createFileStore } from './files/store.ts'
 import { createNotionStore } from './notions/store.ts'
@@ -35,9 +39,12 @@ const securityHeaders = {
 export function createServer({
   webDir,
   dataDir,
+  readPage = realReadPage,
 }: {
   webDir: string
   dataDir: string
+  // Tests pass a fake so they never use the network.
+  readPage?: PageReader
 }) {
   const root = path.resolve(webDir)
   const handleApi = createApi({
@@ -46,6 +53,7 @@ export function createServer({
     projects: createProjectStore(path.resolve(dataDir)),
     people: createPeopleStore(path.resolve(dataDir)),
     files: createFileStore(path.join(path.resolve(dataDir), 'files')),
+    readPage,
   })
 
   async function sendFile(

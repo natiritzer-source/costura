@@ -12,6 +12,8 @@ import { validateProjectInput } from './projects/validate.ts'
 import { validateNotionInput } from './notions/validate.ts'
 import type { FabricStore } from './fabrics/store.ts'
 import { validateFabricInput } from './fabrics/validate.ts'
+import { extractFabric } from './import/fabric-page.ts'
+import { ReadError, decodeHtml, type PageReader } from './import/read-page.ts'
 
 const { version } = JSON.parse(
   readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'),
@@ -32,6 +34,8 @@ type Reply = {
   status: number
   body?: unknown
   file?: { path: string; type: string }
+  // Bytes sent as they are, e.g. a photo read from a store.
+  bytes?: { data: Buffer; type: string }
   // Asks the browser to save the JSON body as a file with this name.
   download?: string
 }
@@ -81,6 +85,26 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   }
 }
 
+const MAX_PAGE = 2 * 1024 * 1024
+
+async function linkFrom(req: IncomingMessage): Promise<string> {
+  const { url } = ((await readJson(req)) ?? {}) as { url?: unknown }
+  if (typeof url !== 'string' || !url.trim())
+    throw new HttpError(400, 'Pega el link de la tela.')
+  return url.trim()
+}
+
+// A page that cannot be read answers with the reader's message.
+async function reading<T>(read: () => Promise<T>): Promise<T> {
+  try {
+    return await read()
+  } catch (error) {
+    if (error instanceof ReadError)
+      throw new HttpError(error.status, error.message)
+    throw error
+  }
+}
+
 type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
 async function validBody<T>(
@@ -108,12 +132,14 @@ export function createApi({
   projects,
   people,
   files,
+  readPage,
 }: {
   fabrics: FabricStore
   notions: NotionStore
   projects: ProjectStore
   people: PeopleStore
   files: FileStore
+  readPage: PageReader
 }) {
   const stocked = async (): Promise<Stocked[]> => [
     ...(await fabrics.list()),
@@ -310,6 +336,40 @@ export function createApi({
       },
     },
     {
+      // Fills a new fabric from a store's product page.
+      pattern: '/api/import/fabric',
+      methods: {
+        POST: async (req) => {
+          const url = await linkFrom(req)
+          const page = await reading(() =>
+            readPage(url, { accept: 'html', maxBytes: MAX_PAGE }),
+          )
+          return {
+            status: 200,
+            body: {
+              site: new URL(page.url).hostname.replace(/^www\./, ''),
+              fabric: extractFabric(decodeHtml(page), page.url),
+            },
+          }
+        },
+      },
+    },
+    {
+      // The store's photo, for the browser to resize and upload like any other.
+      pattern: '/api/import/image',
+      methods: {
+        POST: async (req) => {
+          const url = await linkFrom(req)
+          const page = await reading(() =>
+            readPage(url, { accept: 'image', maxBytes: MAX_FILE }),
+          )
+          if (!FILE_TYPES[page.type])
+            throw new HttpError(415, 'La foto no es JPG, PNG ni WebP.')
+          return { status: 200, bytes: { data: page.body, type: page.type } }
+        },
+      },
+    },
+    {
       pattern: '/api/files',
       methods: {
         POST: async (req) => {
@@ -370,6 +430,14 @@ export function createApi({
       }
       try {
         const reply = await handler(req, params)
+        if (reply.bytes) {
+          res.writeHead(200, {
+            'Content-Type': reply.bytes.type,
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+          })
+          return res.end(reply.bytes.data)
+        }
         if (reply.file) {
           const stream = createReadStream(reply.file.path)
           // Deleted or unreadable since it was found: answer 404 or cut the reply, never crash.
