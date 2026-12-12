@@ -34,6 +34,8 @@ type Row = { key: number; fiber: string; other: string; percent: string }
 
 type Props = {
   initial?: Fabric
+  // Values to start a new fabric with, e.g. imported from a store link.
+  prefill?: Partial<FabricInput>
   submitLabel: string
   cancelTo: string
   onSubmit: (input: FabricInput) => Promise<void>
@@ -111,40 +113,42 @@ function UseSuggestion({
 
 export default function FabricForm({
   initial,
+  prefill,
   submitLabel,
   cancelTo,
   onSubmit,
 }: Props) {
   const id = useId()
-  const initialKnown = initial ? findType(initial.type) : undefined
-  const [name, setName] = useState(initial?.name ?? '')
-  const [photos, setPhotos] = useState<Photo[]>(initial?.photos ?? [])
+  const seed: Partial<FabricInput> | undefined = initial ?? prefill
+  const initialKnown = seed?.type ? findType(seed.type) : undefined
+  const [name, setName] = useState(seed?.name ?? '')
+  const [photos, setPhotos] = useState<Photo[]>(seed?.photos ?? [])
   const [uploading, setUploading] = useState(false)
   const [typeChoice, setTypeChoice] = useState(
-    initial ? (initialKnown ? initialKnown.id : OTHER_TYPE) : '',
+    seed?.type ? (initialKnown ? initialKnown.id : OTHER_TYPE) : '',
   )
   const [otherType, setOtherType] = useState(
-    initial && !initialKnown ? initial.type : '',
+    seed?.type && !initialKnown ? seed.type : '',
   )
   const [rows, setRows] = useState<Row[]>(() =>
-    (initial?.composition ?? []).map(toRow),
+    (seed?.composition ?? []).map(toRow),
   )
-  const [color, setColor] = useState(initial?.color ?? '')
-  const [store, setStore] = useState(initial?.store ?? '')
-  const [storeUrl, setStoreUrl] = useState(initial?.storeUrl ?? '')
-  const [meters, setMeters] = useState(numberText(initial?.meters ?? null))
-  const [widthCm, setWidthCm] = useState(numberText(initial?.widthCm ?? null))
-  const [weight, setWeight] = useState<Weight | ''>(initial?.weight ?? '')
-  const [gsm, setGsm] = useState(numberText(initial?.gsm ?? null))
-  const [notes, setNotes] = useState(initial?.notes ?? '')
-  const [commonDraft, setCommonDraft] = useState(() => toDraft(initial))
+  const [color, setColor] = useState(seed?.color ?? '')
+  const [store, setStore] = useState(seed?.store ?? '')
+  const [storeUrl, setStoreUrl] = useState(seed?.storeUrl ?? '')
+  const [meters, setMeters] = useState(numberText(seed?.meters ?? null))
+  const [widthCm, setWidthCm] = useState(numberText(seed?.widthCm ?? null))
+  const [weight, setWeight] = useState<Weight | ''>(seed?.weight ?? '')
+  const [gsm, setGsm] = useState(numberText(seed?.gsm ?? null))
+  const [notes, setNotes] = useState(seed?.notes ?? '')
+  const [commonDraft, setCommonDraft] = useState(() => toDraft(seed))
   const [measured, setMeasured] = useState(
-    numberText(initial?.measuredShrinkage ?? null),
+    numberText(seed?.measuredShrinkage ?? null),
   )
-  const [easeMine, setEaseMine] = useState<Ease | null>(mine(initial?.ease))
-  const [careMine, setCareMine] = useState<string | null>(mine(initial?.care))
+  const [easeMine, setEaseMine] = useState<Ease | null>(mine(seed?.ease))
+  const [careMine, setCareMine] = useState<string | null>(mine(seed?.care))
   const [shrinkMine, setShrinkMine] = useState<string | null>(
-    mine(initial?.shrinkage),
+    mine(seed?.shrinkage),
   )
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
