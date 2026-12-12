@@ -128,9 +128,9 @@ test('dark mode and coming-soon sections', async ({ page }) => {
 
   await page
     .getByRole('navigation', { name: 'Secciones' })
-    .getByRole('link', { name: /Proyectos/ })
+    .getByRole('link', { name: /Patrones/ })
     .click()
-  await expect(page.getByRole('heading', { name: 'Proyectos' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Patrones' })).toBeVisible()
   await expect(page.getByText('Próximamente')).toBeVisible()
   await page.getByRole('link', { name: 'Ir a Telas' }).click()
   await expect(page).toHaveURL(/\/telas$/)

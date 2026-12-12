@@ -84,7 +84,7 @@ export default function PeoplePicker({
           className={input}
           value={name}
           maxLength={60}
-          placeholder="Agregar persona, por ejemplo «Mamá»"
+          placeholder="Por ejemplo «Mamá»"
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
@@ -100,7 +100,7 @@ export default function PeoplePicker({
           onClick={() => void add()}
         >
           <Plus className="size-5" aria-hidden />
-          Agregar
+          Agregar persona
         </button>
       </div>
       {error && (
