@@ -21,7 +21,7 @@ export function usePeople() {
     }
   }, [])
   const add = async (name: string) => {
-    const person = await createPerson({ name, isMe: false })
+    const person = await createPerson({ name, isMe: false, notes: '', takes: [] })
     setList((l) => [...l, person])
     return person
   }
