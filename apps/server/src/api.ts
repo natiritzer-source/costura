@@ -248,7 +248,12 @@ export function createApi({
           if (!person.isMe) return
           for (const other of await people.list()) {
             if (other.isMe && other.id !== person.id)
-              await people.update(other.id, { name: other.name, isMe: false })
+              await people.update(other.id, {
+                name: other.name,
+                notes: other.notes,
+                takes: other.takes,
+                isMe: false,
+              })
           }
         },
         // Nobody is left in «para quién» who no longer exists.
