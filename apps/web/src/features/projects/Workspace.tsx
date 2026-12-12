@@ -41,7 +41,8 @@ type Props = {
   fabrics: Fabric[]
   notions: Notion[]
   busy: boolean
-  save: (change: Partial<ProjectInput>) => void
+  // Builds the change from the last saved project, so quick edits add up.
+  save: (change: (current: Project) => Partial<ProjectInput>) => void
 }
 
 const num = (n: number) => n.toLocaleString('es', { maximumFractionDigits: 2 })
@@ -293,10 +294,10 @@ export default function Workspace({
             className={buttonSecondary}
             disabled={busy}
             onClick={() =>
-              save({
-                fabrics: project.fabrics.filter((f) => !f.option),
-                notions: project.notions.filter((n) => !n.option),
-              })
+              save((cur) => ({
+                fabrics: cur.fabrics.filter((f) => !f.option),
+                notions: cur.notions.filter((n) => !n.option),
+              }))
             }
           >
             Quitar las opciones
@@ -323,12 +324,12 @@ export default function Workspace({
                 maxLength={120}
                 onSave={(v) =>
                   v.trim()
-                    ? save({
-                        patterns: replace(project.patterns, i, {
-                          ...p,
+                    ? save((cur) => ({
+                        patterns: replace(cur.patterns, i, {
+                          ...cur.patterns[i],
                           name: v.trim(),
                         }),
-                      })
+                      }))
                     : false
                 }
               />
@@ -338,9 +339,12 @@ export default function Workspace({
                 value={p.size}
                 maxLength={40}
                 onSave={(v) =>
-                  save({
-                    patterns: replace(project.patterns, i, { ...p, size: v }),
-                  })
+                  save((cur) => ({
+                    patterns: replace(cur.patterns, i, {
+                      ...cur.patterns[i],
+                      size: v,
+                    }),
+                  }))
                 }
               />
               <SavedInput
@@ -349,16 +353,21 @@ export default function Workspace({
                 value={p.notes}
                 maxLength={1000}
                 onSave={(v) =>
-                  save({
-                    patterns: replace(project.patterns, i, { ...p, notes: v }),
-                  })
+                  save((cur) => ({
+                    patterns: replace(cur.patterns, i, {
+                      ...cur.patterns[i],
+                      notes: v,
+                    }),
+                  }))
                 }
               />
               <Remove
                 label={`Quitar el patrón ${p.name}`}
                 busy={busy}
                 onClick={() =>
-                  save({ patterns: project.patterns.filter((_, j) => j !== i) })
+                  save((cur) => ({
+                    patterns: cur.patterns.filter((_, j) => j !== i),
+                  }))
                 }
               />
             </li>
@@ -370,12 +379,12 @@ export default function Workspace({
             onSubmit={(e) => {
               e.preventDefault()
               if (!patternName.trim()) return
-              save({
+              save((cur) => ({
                 patterns: [
-                  ...project.patterns,
+                  ...cur.patterns,
                   { name: patternName.trim(), size: '', notes: '' },
                 ],
-              })
+              }))
               setPatternName('')
             }}
           >
@@ -420,9 +429,12 @@ export default function Workspace({
                 : row.wanted
             const left = fabric ? fabricLeft(fabric) : null
             const set = (change: Partial<typeof row>) =>
-              save({
-                fabrics: replace(project.fabrics, i, { ...row, ...change }),
-              })
+              save((cur) => ({
+                fabrics: replace(cur.fabrics, i, {
+                  ...cur.fabrics[i],
+                  ...change,
+                }),
+              }))
             return (
               <li
                 key={row.fabricId ?? `wanted-${i}`}
@@ -514,9 +526,9 @@ export default function Workspace({
                     label={`Quitar ${name}`}
                     busy={busy}
                     onClick={() =>
-                      save({
-                        fabrics: project.fabrics.filter((_, j) => j !== i),
-                      })
+                      save((cur) => ({
+                        fabrics: cur.fabrics.filter((_, j) => j !== i),
+                      }))
                     }
                   />
                 </div>
@@ -545,20 +557,20 @@ export default function Workspace({
             choices={fabricChoices}
             busy={busy}
             onPick={(fabricId) =>
-              save({
+              save((cur) => ({
                 fabrics: [
-                  ...project.fabrics,
+                  ...cur.fabrics,
                   fabricRow({ fabricId, option: asOption }),
                 ],
-              })
+              }))
             }
             onWanted={(wanted) =>
-              save({
+              save((cur) => ({
                 fabrics: [
-                  ...project.fabrics,
+                  ...cur.fabrics,
                   fabricRow({ wanted, option: asOption }),
                 ],
-              })
+              }))
             }
             createTo={create('telas/nueva')}
             createLabel="Crear tela nueva"
@@ -587,9 +599,12 @@ export default function Workspace({
             const left = notion ? notionLeft(notion) : null
             const unitText = unit && !spool ? unit.unit : ''
             const set = (change: Partial<typeof row>) =>
-              save({
-                notions: replace(project.notions, i, { ...row, ...change }),
-              })
+              save((cur) => ({
+                notions: replace(cur.notions, i, {
+                  ...cur.notions[i],
+                  ...change,
+                }),
+              }))
             return (
               <li
                 key={row.notionId ?? `wanted-${i}`}
@@ -677,9 +692,9 @@ export default function Workspace({
                     label={`Quitar ${name}`}
                     busy={busy}
                     onClick={() =>
-                      save({
-                        notions: project.notions.filter((_, j) => j !== i),
-                      })
+                      save((cur) => ({
+                        notions: cur.notions.filter((_, j) => j !== i),
+                      }))
                     }
                   />
                 </div>
@@ -708,20 +723,20 @@ export default function Workspace({
             choices={notionChoices}
             busy={busy}
             onPick={(notionId) =>
-              save({
+              save((cur) => ({
                 notions: [
-                  ...project.notions,
+                  ...cur.notions,
                   notionRow({ notionId, option: asOption }),
                 ],
-              })
+              }))
             }
             onWanted={(wanted) =>
-              save({
+              save((cur) => ({
                 notions: [
-                  ...project.notions,
+                  ...cur.notions,
                   notionRow({ wanted, option: asOption }),
                 ],
-              })
+              }))
             }
             createTo={create('merceria/nueva')}
             createLabel="Crear mercería nueva"
@@ -749,12 +764,12 @@ export default function Workspace({
                 maxLength={120}
                 onSave={(v) =>
                   v.trim()
-                    ? save({
-                        others: replace(project.others, i, {
-                          ...o,
+                    ? save((cur) => ({
+                        others: replace(cur.others, i, {
+                          ...cur.others[i],
                           name: v.trim(),
                         }),
-                      })
+                      }))
                     : false
                 }
               />
@@ -764,9 +779,12 @@ export default function Workspace({
                 value={o.amount}
                 maxLength={40}
                 onSave={(v) =>
-                  save({
-                    others: replace(project.others, i, { ...o, amount: v }),
-                  })
+                  save((cur) => ({
+                    others: replace(cur.others, i, {
+                      ...cur.others[i],
+                      amount: v,
+                    }),
+                  }))
                 }
               />
               <SavedInput
@@ -779,14 +797,18 @@ export default function Workspace({
                 onSave={(v) => {
                   const price = parsePrice(v)
                   if (price !== null && Number.isNaN(price)) return false
-                  save({ others: replace(project.others, i, { ...o, price }) })
+                  save((cur) => ({
+                    others: replace(cur.others, i, { ...cur.others[i], price }),
+                  }))
                 }}
               />
               <Remove
                 label={`Quitar ${o.name}`}
                 busy={busy}
                 onClick={() =>
-                  save({ others: project.others.filter((_, j) => j !== i) })
+                  save((cur) => ({
+                    others: cur.others.filter((_, j) => j !== i),
+                  }))
                 }
               />
             </li>
@@ -798,12 +820,12 @@ export default function Workspace({
             onSubmit={(e) => {
               e.preventDefault()
               if (!otherName.trim()) return
-              save({
+              save((cur) => ({
                 others: [
-                  ...project.others,
+                  ...cur.others,
                   { name: otherName.trim(), amount: '', price: null },
                 ],
-              })
+              }))
               setOtherName('')
             }}
           >

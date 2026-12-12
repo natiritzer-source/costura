@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowLeft, Copy, Pencil, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { buttonDanger, buttonSecondary, card } from '../components/classes.ts'
@@ -26,6 +26,7 @@ import {
   type ProjectInput,
   type ProjectStatus,
 } from '../features/projects/types.ts'
+import { saveQueue } from '../features/projects/saveQueue.ts'
 import Workspace from '../features/projects/Workspace.tsx'
 
 const day = (d: string) =>
@@ -47,8 +48,6 @@ function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
 function Details({ initial }: { initial: Project }) {
   const navigate = useNavigate()
   const [project, setProject] = useState(initial)
-  // The latest saved project, so quick changes in a row build on each other.
-  const latest = useRef(initial)
   const [stash, setStash] = useState<{ fabrics: Fabric[]; notions: Notion[] }>({
     fabrics: [],
     notions: [],
@@ -81,15 +80,13 @@ function Details({ initial }: { initial: Project }) {
       setBusy(false)
     }
   }
-  const save = (change: Partial<ProjectInput>) =>
-    run(async () => {
-      const saved = await updateProject(latest.current.id, {
-        ...toInput(latest.current),
-        ...change,
-      })
-      latest.current = saved
-      setProject(saved)
-    })
+  // Saves go one at a time, each built from the last saved version.
+  const [queue] = useState(() =>
+    saveQueue(initial, (next) => updateProject(next.id, toInput(next))),
+  )
+  const save = (change: (current: Project) => Partial<ProjectInput>) =>
+    run(async () => setProject(await queue.save(change)))
+  const setStatus = (change: Partial<ProjectInput>) => save(() => change)
   const duplicate = () =>
     run(async () => {
       // The copy starts as an idea, without photos or what was used.
@@ -148,7 +145,7 @@ function Details({ initial }: { initial: Project }) {
               const status = e.target.value as ProjectStatus
               const today = new Date().toLocaleDateString('sv')
               // Starting or finishing fills in the date if it was empty.
-              save({
+              setStatus({
                 status,
                 ...(status === 'inProgress' && !project.startedAt
                   ? { startedAt: today }
