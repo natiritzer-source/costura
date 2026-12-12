@@ -43,7 +43,6 @@ export const GROUPS: Group[] = [
         path: '/proyectos',
         label: 'Proyectos',
         icon: Shirt,
-        soon: 'Cada prenda de la idea al final: estado (idea, en cola, listo para coser, en curso, pausado, abandonado, terminado), para quién es, qué patrones, telas y mercería usa, un diario con fotos, y el tiempo y el costo.',
       },
       {
         path: '/patrones',

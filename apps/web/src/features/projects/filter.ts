@@ -1,0 +1,63 @@
+// Search, filters and sort order for the project list.
+import { normalize } from '../fabrics/catalog.ts'
+import { STATUSES, type Project, type ProjectStatus } from './types.ts'
+
+export type Filters = {
+  query: string
+  status: ProjectStatus | ''
+  tag: string
+  person: string
+}
+export type SortOrder = 'updated' | 'created' | 'deadline' | 'status'
+
+export const NO_FILTERS: Filters = {
+  query: '',
+  status: '',
+  tag: '',
+  person: '',
+}
+
+const haystack = (p: Project) =>
+  normalize(
+    [
+      p.title,
+      p.description,
+      ...p.tags,
+      ...p.patterns.flatMap((x) => [x.name, x.size]),
+    ].join(' '),
+  )
+
+export function filterProjects(projects: Project[], f: Filters): Project[] {
+  const words = normalize(f.query).split(/\s+/).filter(Boolean)
+  return projects.filter(
+    (p) =>
+      (!f.status || p.status === f.status) &&
+      (!f.tag || p.tags.includes(f.tag)) &&
+      (!f.person || p.madeFor.includes(f.person)) &&
+      words.every((w) => haystack(p).includes(w)),
+  )
+}
+
+export function sortProjects(projects: Project[], order: SortOrder): Project[] {
+  const list = [...projects]
+  switch (order) {
+    case 'created':
+      return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    case 'deadline':
+      // Closest first; projects without a deadline go last.
+      return list.sort((a, b) =>
+        (a.deadline || '9999').localeCompare(b.deadline || '9999'),
+      )
+    case 'status':
+      return list.sort(
+        (a, b) =>
+          STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) ||
+          b.updatedAt.localeCompare(a.updatedAt),
+      )
+    default:
+      return list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  }
+}
+
+export const isFiltered = (f: Filters) =>
+  Boolean(f.query || f.status || f.tag || f.person)
