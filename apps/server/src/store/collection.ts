@@ -12,6 +12,8 @@ export function createCollectionStore<T extends Stored>(
   fileName: string,
   key: string,
   defaults: Partial<T>,
+  // Fixes records saved before a nested field existed.
+  upgrade: (item: T) => T = (item) => item,
 ) {
   type Input = Omit<T, 'id' | 'createdAt' | 'updatedAt'>
   const file = path.join(dir, fileName)
@@ -27,7 +29,7 @@ export function createCollectionStore<T extends Stored>(
     }
     if (!raw.trim()) return []
     const items = (JSON.parse(raw) as Record<string, T[]>)[key] ?? []
-    return items.map((item) => ({ ...defaults, ...item }))
+    return items.map((item) => upgrade({ ...defaults, ...item }))
   }
 
   async function write(items: T[]) {

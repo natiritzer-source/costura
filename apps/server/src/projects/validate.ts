@@ -14,6 +14,25 @@ import {
 import { STATUSES, type ProjectInput } from './model.ts'
 
 const id = (value: unknown, field: string) => text(value, field, 60, true)
+const flag = (value: unknown) =>
+  value === undefined
+    ? false
+    : typeof value === 'boolean'
+      ? value
+      : fail('Opción: valor inválido.')
+
+// A row is either an item of the stash or something to buy, described in words.
+function stashOrWanted(rawId: unknown, rawWanted: unknown, field: string) {
+  const wanted = text(rawWanted, `${field} por comprar`, 120)
+  if (rawId === null || rawId === undefined || rawId === '') {
+    if (!wanted)
+      fail(
+        `${field}: elige una de tu inventario o describe la que vas a comprar.`,
+      )
+    return { id: null, wanted }
+  }
+  return { id: id(rawId, field), wanted }
+}
 
 export const validateProjectInput = validator<ProjectInput>((b) => {
   if (b.madeFor !== undefined && !Array.isArray(b.madeFor))
@@ -37,14 +56,51 @@ export const validateProjectInput = validator<ProjectInput>((b) => {
       size: text(r.size, 'Talle', 40),
       notes: text(r.notes, 'Ajustes', 1000),
     })),
-    fabrics: list(b.fabrics, 'Telas', 20, (r) => ({
-      fabricId: id(r.fabricId, 'Tela'),
-      use: text(r.use, 'Uso', 200),
-      usedMeters: number(r.usedMeters, 'Metros usados', 0, 1000, false),
-    })),
-    notions: list(b.notions, 'Mercería', 40, (r) => ({
-      notionId: id(r.notionId, 'Mercería'),
-      usedAmount: number(r.usedAmount, 'Cantidad usada', 0, 100_000, false),
+    fabrics: list(b.fabrics, 'Telas', 20, (r) => {
+      const { id: fabricId, wanted } = stashOrWanted(
+        r.fabricId,
+        r.wanted,
+        'Tela',
+      )
+      return {
+        fabricId,
+        wanted,
+        use: text(r.use, 'Uso', 200),
+        neededMeters: number(
+          r.neededMeters,
+          'Metros que necesitas',
+          0,
+          1000,
+          false,
+        ),
+        usedMeters: number(r.usedMeters, 'Metros usados', 0, 1000, false),
+        option: flag(r.option),
+      }
+    }),
+    notions: list(b.notions, 'Mercería', 40, (r) => {
+      const { id: notionId, wanted } = stashOrWanted(
+        r.notionId,
+        r.wanted,
+        'Mercería',
+      )
+      return {
+        notionId,
+        wanted,
+        neededAmount: number(
+          r.neededAmount,
+          'Cantidad que necesitas',
+          0,
+          100_000,
+          false,
+        ),
+        usedAmount: number(r.usedAmount, 'Cantidad usada', 0, 100_000, false),
+        option: flag(r.option),
+      }
+    }),
+    others: list(b.others, 'Otros materiales', 30, (r) => ({
+      name: text(r.name, 'Material', 120, true),
+      amount: text(r.amount, 'Cantidad', 40),
+      price: number(r.price, 'Precio', 0, 1_000_000, false),
     })),
   }
 }, 'el proyecto')

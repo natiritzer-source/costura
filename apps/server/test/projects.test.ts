@@ -1,9 +1,10 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync } from 'node:fs'
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { AddressInfo } from 'node:net'
+import { createProjectStore } from '../src/projects/store.ts'
 import { createServer } from '../src/server.ts'
 
 const dataDir = mkdtempSync(path.join(tmpdir(), 'costura-data-'))
@@ -153,4 +154,105 @@ test('export includes projects and people', async () => {
   )
   assert.ok(body.projects.length > 0)
   assert.ok(body.people.length > 0)
+})
+
+test('materials: needed, to buy, options and other materials', async () => {
+  const body = {
+    title: 'Abrigo',
+    fabrics: [
+      {
+        fabricId: 'f1',
+        use: 'exterior',
+        neededMeters: 2.5,
+        usedMeters: null,
+        option: true,
+      },
+      { fabricId: null, wanted: 'Forro de viscosa', neededMeters: 1.8 },
+    ],
+    notions: [{ notionId: null, wanted: 'Botones de 2 cm', neededAmount: 6 }],
+    others: [{ name: 'Guata', amount: '1 m', price: 3500 }],
+  }
+  const res = await send(`${base}/projects`, 'POST', body)
+  assert.equal(res.status, 201)
+  const p = await json<{
+    fabrics: Record<string, unknown>[]
+    notions: Record<string, unknown>[]
+    others: unknown[]
+  }>(res)
+  assert.deepEqual(p.fabrics[1], {
+    fabricId: null,
+    wanted: 'Forro de viscosa',
+    use: '',
+    neededMeters: 1.8,
+    usedMeters: null,
+    option: false,
+  })
+  assert.deepEqual(p.notions[0], {
+    notionId: null,
+    wanted: 'Botones de 2 cm',
+    neededAmount: 6,
+    usedAmount: null,
+    option: false,
+  })
+  assert.deepEqual(p.others, [{ name: 'Guata', amount: '1 m', price: 3500 }])
+
+  const bad = [
+    { title: 'x', fabrics: [{ fabricId: null, wanted: '' }] },
+    { title: 'x', notions: [{}] },
+    { title: 'x', fabrics: [{ fabricId: 'f1', neededMeters: -1 }] },
+    { title: 'x', others: [{ name: '' }] },
+    { title: 'x', others: [{ name: 'a', price: -5 }] },
+    { title: 'x', others: Array.from({ length: 31 }, () => ({ name: 'a' })) },
+  ]
+  for (const b of bad)
+    assert.equal(
+      (await send(`${base}/projects`, 'POST', b)).status,
+      400,
+      JSON.stringify(b),
+    )
+})
+
+test('a project saved before materials existed reads with defaults', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'costura-old-'))
+  writeFileSync(
+    path.join(dir, 'proyectos.json'),
+    JSON.stringify({
+      projects: [
+        {
+          id: 'old',
+          title: 'Viejo',
+          status: 'idea',
+          description: '',
+          photos: [],
+          startedAt: '',
+          deadline: '',
+          finishedAt: '',
+          tags: [],
+          madeFor: [],
+          patterns: [],
+          fabrics: [{ fabricId: 'f1', use: '', usedMeters: 1 }],
+          notions: [{ notionId: 'n1', usedAmount: 2 }],
+          createdAt: '2026-12-12',
+          updatedAt: '2026-12-12',
+        },
+      ],
+    }),
+  )
+  const old = await createProjectStore(dir).get('old')
+  assert.deepEqual(old?.others, [])
+  assert.deepEqual(old?.fabrics[0], {
+    fabricId: 'f1',
+    wanted: '',
+    use: '',
+    neededMeters: null,
+    usedMeters: 1,
+    option: false,
+  })
+  assert.deepEqual(old?.notions[0], {
+    notionId: 'n1',
+    wanted: '',
+    neededAmount: null,
+    usedAmount: 2,
+    option: false,
+  })
 })
