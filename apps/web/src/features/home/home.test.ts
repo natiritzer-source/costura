@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { fabricRow } from '../projects/rows.ts'
 import { pick, recent, summary } from './home.ts'
 
 const fabric = (
@@ -23,7 +24,7 @@ test('summary counts what is not archived, meters left and projects in progress'
         id: 'p',
         title: 'p',
         status: 'inProgress',
-        fabrics: [{ fabricId: 'a', use: '', usedMeters: 1 }],
+        fabrics: [fabricRow({ fabricId: 'a', usedMeters: 1 })],
         notions: [],
       },
       { id: 'q', title: 'q', status: 'idea', fabrics: [], notions: [] },

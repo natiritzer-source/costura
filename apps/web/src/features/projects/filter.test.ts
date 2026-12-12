@@ -17,6 +17,7 @@ const project = (id: string, extra: Partial<Project> = {}): Project => ({
   patterns: [],
   fabrics: [],
   notions: [],
+  others: [],
   createdAt: '2026-01-01',
   updatedAt: '2026-01-01',
   ...extra,

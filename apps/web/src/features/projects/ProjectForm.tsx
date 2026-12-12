@@ -94,6 +94,7 @@ export default function ProjectForm({
         patterns: initial?.patterns ?? [],
         fabrics: initial?.fabrics ?? [],
         notions: initial?.notions ?? [],
+        others: initial?.others ?? [],
       })
     } catch (e) {
       setError((e as Error).message)

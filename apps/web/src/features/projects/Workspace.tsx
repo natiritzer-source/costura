@@ -13,6 +13,7 @@ import { fabricTitle, sizeText, typeLabel } from '../fabrics/format.ts'
 import type { Fabric } from '../fabrics/types.ts'
 import { amountText, mainUnit, notionTitle } from '../notions/format.ts'
 import type { Notion } from '../notions/types.ts'
+import { fabricRow, notionRow } from './rows.ts'
 import StashPicker from './StashPicker.tsx'
 import type { Project, ProjectInput } from './types.ts'
 
@@ -311,10 +312,7 @@ export default function Workspace({
             busy={busy}
             onPick={(fabricId) =>
               save({
-                fabrics: [
-                  ...project.fabrics,
-                  { fabricId, use: '', usedMeters: null },
-                ],
+                fabrics: [...project.fabrics, fabricRow({ fabricId })],
               })
             }
           />
@@ -384,7 +382,7 @@ export default function Workspace({
             busy={busy}
             onPick={(notionId) =>
               save({
-                notions: [...project.notions, { notionId, usedAmount: null }],
+                notions: [...project.notions, notionRow({ notionId })],
               })
             }
           />

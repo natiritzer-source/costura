@@ -116,6 +116,22 @@ export const FABRIC_TYPES: FabricType[] = [
     reason: 'Transparente y se engancha: difícil de marcar y de coser recto.',
     ideas: ['Falda de tul', 'Enagua', 'Velo', 'Decoración'],
   },
+  {
+    id: 'entretela',
+    label: 'Entretela',
+    ease: 'easy',
+    reason:
+      'Va por el revés para dar cuerpo; la termoadhesiva se pega con la plancha.',
+    ideas: ['Cuello', 'Puños', 'Cinturilla', 'Tapeta', 'Vista'],
+  },
+  {
+    id: 'forro',
+    label: 'Forro',
+    ease: 'medium',
+    reason:
+      'Liviano y a veces resbaladizo: corta con cuidado, queda por dentro.',
+    ideas: ['Forro de saco', 'Forro de falda', 'Bolsillos', 'Forro de cartera'],
+  },
 ]
 
 export const FIBERS: Fiber[] = [

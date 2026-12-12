@@ -1,6 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { projectsUsing, remaining, usedAmount, usedMeters } from './usage.ts'
+import { fabricRow, notionRow } from './rows.ts'
+import {
+  materialsCost,
+  projectsUsing,
+  remaining,
+  shortage,
+  usedAmount,
+  usedMeters,
+} from './usage.ts'
 
 type P = Parameters<typeof usedMeters>[1][number]
 const project = (
@@ -12,12 +20,12 @@ const project = (
 const projects = [
   project(
     'a',
-    [{ fabricId: 'lino', use: 'delantero', usedMeters: 1.2 }],
-    [{ notionId: 'btn', usedAmount: 4 }],
+    [fabricRow({ fabricId: 'lino', use: 'delantero', usedMeters: 1.2 })],
+    [notionRow({ notionId: 'btn', usedAmount: 4 })],
   ),
   project('b', [
-    { fabricId: 'lino', use: '', usedMeters: 1 },
-    { fabricId: 'denim', use: '', usedMeters: null },
+    fabricRow({ fabricId: 'lino', use: '', usedMeters: 1 }),
+    fabricRow({ fabricId: 'denim', use: '', usedMeters: null }),
   ]),
 ]
 
@@ -43,4 +51,49 @@ test('projects using an item, once each', () => {
     projectsUsing('btn', 'notion', projects).map((p) => p.id),
     ['a'],
   )
+})
+
+test('what is missing: needed minus used here, against what is left', () => {
+  assert.equal(shortage(2.5, 0, 1.8), 0.7)
+  assert.equal(shortage(2.5, 1, 1.8), 0)
+  assert.equal(shortage(2.5, 1, 1), 0.5)
+  assert.equal(shortage(null, 0, 1), null)
+  assert.equal(shortage(2, 0, null), null)
+})
+
+test('materials cost: used × price per unit bought, plus other materials; options do not count', () => {
+  const fabrics = [
+    { id: 'lino', meters: 3, price: 30000 },
+    { id: 'sinprecio', meters: 2, price: null },
+  ]
+  const notions = [
+    {
+      id: 'btn',
+      category: 'button' as const,
+      format: null,
+      quantity: 10,
+      length: null,
+      meters: null,
+      width: null,
+      fullness: null,
+      price: 5000,
+    },
+  ]
+  const project = {
+    fabrics: [
+      fabricRow({ fabricId: 'lino', usedMeters: 1.5 }),
+      fabricRow({ fabricId: 'lino', usedMeters: 1, option: true }),
+      fabricRow({ fabricId: 'sinprecio', usedMeters: 1 }),
+      fabricRow({ fabricId: null, wanted: 'Forro', neededMeters: 2 }),
+    ],
+    notions: [notionRow({ notionId: 'btn', usedAmount: 4 })],
+    others: [
+      { name: 'Guata', amount: '1 m', price: 3500 },
+      { name: 'Relleno', amount: '', price: null },
+    ],
+  }
+  assert.deepEqual(materialsCost(project, fabrics, notions), {
+    total: 15000 + 2000 + 3500,
+    missing: 2,
+  })
 })
