@@ -21,11 +21,17 @@ export const toDraft = (c?: Partial<CommonValues>): CommonDraft => ({
   tags: c?.tags ?? [],
 })
 
+// A price typed as «1.200,50»: null when empty, NaN when not a valid price.
+export function parsePrice(text: string): number | null {
+  const raw = text.trim().replace(/\./g, '').replace(',', '.')
+  const price = raw === '' ? null : Number(raw)
+  return price !== null && price < 0 ? NaN : price
+}
+
 // null when the price is not a number.
 export function fromDraft(d: CommonDraft): CommonValues | null {
-  const raw = d.price.trim().replace(/\./g, '').replace(',', '.')
-  const price = raw === '' ? null : Number(raw)
-  if (price !== null && (Number.isNaN(price) || price < 0)) return null
+  const price = parsePrice(d.price)
+  if (price !== null && Number.isNaN(price)) return null
   return {
     price,
     purchasedAt: d.purchasedAt,

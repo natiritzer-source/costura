@@ -1,17 +1,31 @@
-// «Agregar tela» / «Agregar mercería»: search your stash and pick one.
-import { useId, useState } from 'react'
+// «Agregar tela» / «Agregar mercería»: search your stash and pick one, add one
+// you still have to buy, or create a new one.
+import { useId, useState, type ReactNode } from 'react'
 import { Plus, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { buttonSecondary, card, input } from '../../components/classes.ts'
+import type { Photo } from '../../components/common.ts'
+import { fileUrl } from '../../lib/api.ts'
 import { normalize } from '../fabrics/catalog.ts'
 
-export type Choice = { id: string; title: string; detail: string }
+export type Choice = {
+  id: string
+  title: string
+  detail: string
+  photo?: Photo
+}
 
 type Props = {
-  label: string
+  label: ReactNode
   empty: string
   choices: Choice[]
   onPick: (id: string) => void
   busy: boolean
+  // «No la tienes»: add what was typed as something to buy.
+  onWanted?: (text: string) => void
+  wantedLabel?: string
+  createTo?: string
+  createLabel?: string
 }
 
 export default function StashPicker({
@@ -20,6 +34,10 @@ export default function StashPicker({
   choices,
   onPick,
   busy,
+  onWanted,
+  wantedLabel,
+  createTo,
+  createLabel,
 }: Props) {
   const id = useId()
   const [open, setOpen] = useState(false)
@@ -30,6 +48,10 @@ export default function StashPicker({
       words.every((w) => normalize(`${c.title} ${c.detail}`).includes(w)),
     )
     .slice(0, 8)
+  const close = () => {
+    setOpen(false)
+    setQuery('')
+  }
 
   if (!open)
     return (
@@ -62,7 +84,7 @@ export default function StashPicker({
           type="button"
           className={buttonSecondary}
           aria-label="Cerrar"
-          onClick={() => setOpen(false)}
+          onClick={close}
         >
           <X className="size-4" aria-hidden />
         </button>
@@ -70,7 +92,7 @@ export default function StashPicker({
       {choices.length === 0 ? (
         <p className="text-sm text-muted">{empty}</p>
       ) : shown.length === 0 ? (
-        <p className="text-sm text-muted">Nada coincide.</p>
+        <p className="text-sm text-muted">Nada coincide en tu inventario.</p>
       ) : (
         <ul className="divide-y divide-line">
           {shown.map((c) => (
@@ -78,21 +100,62 @@ export default function StashPicker({
               <button
                 type="button"
                 disabled={busy}
-                className="w-full rounded-md px-2 py-2 text-left hover:bg-brand-soft"
+                className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-brand-soft"
                 onClick={() => {
                   onPick(c.id)
-                  setOpen(false)
-                  setQuery('')
+                  close()
                 }}
               >
-                <span className="block font-medium">{c.title}</span>
-                {c.detail && (
-                  <span className="block text-sm text-muted">{c.detail}</span>
+                {c.photo ? (
+                  <img
+                    src={fileUrl(c.photo.thumb)}
+                    alt=""
+                    className="size-10 shrink-0 rounded-md object-cover"
+                  />
+                ) : (
+                  <span
+                    className="size-10 shrink-0 rounded-md bg-brand-soft"
+                    aria-hidden
+                  />
                 )}
+                <span>
+                  <span className="block font-medium">{c.title}</span>
+                  {c.detail && (
+                    <span className="block text-sm text-muted">{c.detail}</span>
+                  )}
+                </span>
               </button>
             </li>
           ))}
         </ul>
+      )}
+      {(onWanted || createTo) && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3 text-sm">
+          <span className="text-muted">¿No la tienes?</span>
+          {onWanted && (
+            <button
+              type="button"
+              className="font-medium text-brand underline disabled:no-underline disabled:opacity-50"
+              disabled={busy || !query.trim()}
+              title={
+                query.trim() ? undefined : 'Escribe arriba qué vas a comprar'
+              }
+              onClick={() => {
+                onWanted(query.trim())
+                close()
+              }}
+            >
+              {query.trim()
+                ? `Agregar «${query.trim()}» por comprar`
+                : (wantedLabel ?? 'Agregar por comprar')}
+            </button>
+          )}
+          {createTo && (
+            <Link to={createTo} className="font-medium text-brand underline">
+              {createLabel}
+            </Link>
+          )}
+        </div>
       )}
     </div>
   )

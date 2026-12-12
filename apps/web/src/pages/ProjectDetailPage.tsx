@@ -17,6 +17,7 @@ import {
   deleteProject,
   updateProject,
   useProject,
+  useProjects,
 } from '../features/projects/api.ts'
 import { STATUS_CLASSES, STATUS_LABELS } from '../features/projects/statuses.ts'
 import {
@@ -53,6 +54,7 @@ function Details({ initial }: { initial: Project }) {
     notions: [],
   })
   const { people } = usePeople()
+  const projects = useProjects()
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -224,6 +226,7 @@ function Details({ initial }: { initial: Project }) {
 
       <Workspace
         project={project}
+        projects={projects}
         fabrics={stash.fabrics}
         notions={stash.notions}
         busy={busy}
