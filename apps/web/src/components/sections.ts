@@ -65,7 +65,6 @@ export const GROUPS: Group[] = [
         path: '/medidas',
         label: 'Medidas',
         icon: Ruler,
-        soon: 'Tus medidas y las de quienes coses, con su historial, para elegir talle y saber para quién es cada proyecto.',
       },
       {
         path: '/estadisticas',

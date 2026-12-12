@@ -53,3 +53,10 @@ const num = (n: number) => n.toLocaleString('es', { maximumFractionDigits: 1 })
 export const cmText = (n: number) => `${num(n)} cm`
 export const deltaText = (d: number) =>
   d === 0 ? '=' : d > 0 ? `+${num(d)}` : `−${num(-d)}`
+
+export const longDay = (d: string) =>
+  new Date(`${d}T12:00`).toLocaleDateString('es', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })

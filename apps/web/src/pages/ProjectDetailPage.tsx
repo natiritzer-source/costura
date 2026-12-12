@@ -200,7 +200,23 @@ function Details({ initial }: { initial: Project }) {
         <section className={`${card} p-5`}>
           <dl className="divide-y divide-line">
             <Row label="Para quién">
-              {forWhom || <span className="text-muted">Sin dato</span>}
+              {forWhom ? (
+                <span className="flex flex-wrap gap-x-3">
+                  {people
+                    .filter((p) => project.madeFor.includes(p.id))
+                    .map((p) => (
+                      <Link
+                        key={p.id}
+                        to={`/medidas/${p.id}`}
+                        className="text-brand underline"
+                      >
+                        {p.name}
+                      </Link>
+                    ))}
+                </span>
+              ) : (
+                <span className="text-muted">Sin dato</span>
+              )}
             </Row>
             {dates.map(([label, value]) => (
               <Row key={label} label={label}>
