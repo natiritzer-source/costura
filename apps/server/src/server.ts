@@ -8,6 +8,8 @@ import { createApi } from './api.ts'
 import { createFabricStore } from './fabrics/store.ts'
 import { createFileStore } from './files/store.ts'
 import { createNotionStore } from './notions/store.ts'
+import { createPeopleStore } from './people/store.ts'
+import { createProjectStore } from './projects/store.ts'
 
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -41,6 +43,8 @@ export function createServer({
   const handleApi = createApi({
     fabrics: createFabricStore(path.resolve(dataDir)),
     notions: createNotionStore(path.resolve(dataDir)),
+    projects: createProjectStore(path.resolve(dataDir)),
+    people: createPeopleStore(path.resolve(dataDir)),
     files: createFileStore(path.join(path.resolve(dataDir), 'files')),
   })
 

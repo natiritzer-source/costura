@@ -4,6 +4,11 @@ import { createReadStream, readFileSync } from 'node:fs'
 import { FILE_TYPES, typeOf, type FileStore } from './files/store.ts'
 import type { Photo } from './shared/model.ts'
 import type { NotionStore } from './notions/store.ts'
+import type { PeopleStore } from './people/store.ts'
+import { validatePersonInput } from './people/validate.ts'
+import type { ProjectStore } from './projects/store.ts'
+import type { ProjectInput } from './projects/model.ts'
+import { validateProjectInput } from './projects/validate.ts'
 import { validateNotionInput } from './notions/validate.ts'
 import type { FabricStore } from './fabrics/store.ts'
 import { validateFabricInput } from './fabrics/validate.ts'
@@ -87,28 +92,42 @@ async function validBody<T>(
   return result.value
 }
 
-type Item = { photos: Photo[]; location: string; tags: string[] }
-const fileIds = (item: Item) => item.photos.flatMap((p) => [p.full, p.thumb])
+type Stocked = { location: string; tags: string[] }
+// The photo files an item uses (people have none).
+const fileIds = (item: object) =>
+  ((item as { photos?: Photo[] }).photos ?? []).flatMap((p) => [
+    p.full,
+    p.thumb,
+  ])
 const sorted = (values: string[]) =>
   [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'))
 
 export function createApi({
   fabrics,
   notions,
+  projects,
+  people,
   files,
 }: {
   fabrics: FabricStore
   notions: NotionStore
+  projects: ProjectStore
+  people: PeopleStore
   files: FileStore
 }) {
-  const everything = async (): Promise<Item[]> => [
+  const stocked = async (): Promise<Stocked[]> => [
     ...(await fabrics.list()),
     ...(await notions.list()),
   ]
+  const withPhotos = async (): Promise<object[]> => [
+    ...(await fabrics.list()),
+    ...(await notions.list()),
+    ...(await projects.list()),
+  ]
 
   // Deletes the files of `before` that nothing uses any more.
-  async function cleanUp(before: Item) {
-    const used = new Set((await everything()).flatMap(fileIds))
+  async function cleanUp(before: object) {
+    const used = new Set((await withPhotos()).flatMap(fileIds))
     await Promise.all(
       fileIds(before)
         .filter((id) => !used.has(id))
@@ -117,7 +136,14 @@ export function createApi({
   }
 
   // GET/POST on the list, GET/PUT/DELETE on one item. Changes clean up photos.
-  function collection<T extends Item & { id: string }, I>(
+  type Hooks<T, I> = {
+    // Extra checks that need other data; throw HttpError to refuse.
+    check?: (input: I) => Promise<void>
+    afterSave?: (item: T) => Promise<void>
+    afterRemove?: (item: T) => Promise<void>
+  }
+
+  function collection<T extends { id: string }, I>(
     base: string,
     store: {
       list(): Promise<T[]>
@@ -128,17 +154,24 @@ export function createApi({
     },
     validate: (body: unknown) => Result<I>,
     missing: string,
+    hooks: Hooks<T, I> = {},
   ): Route[] {
+    const valid = async (req: IncomingMessage) => {
+      const input = await validBody(req, validate)
+      await hooks.check?.(input)
+      return input
+    }
     const notFound = (): Reply => ({ status: 404, body: { error: missing } })
     return [
       {
         pattern: base,
         methods: {
           GET: async () => ({ status: 200, body: await store.list() }),
-          POST: async (req) => ({
-            status: 201,
-            body: await store.create(await validBody(req, validate)),
-          }),
+          POST: async (req) => {
+            const item = await store.create(await valid(req))
+            await hooks.afterSave?.(item)
+            return { status: 201, body: item }
+          },
         },
       },
       {
@@ -149,16 +182,18 @@ export function createApi({
             return item ? { status: 200, body: item } : notFound()
           },
           PUT: async (req, { id }) => {
-            const input = await validBody(req, validate)
+            const input = await valid(req)
             const before = await store.get(id)
             const item = await store.update(id, input)
             if (!item || !before) return notFound()
+            await hooks.afterSave?.(item)
             await cleanUp(before)
             return { status: 200, body: item }
           },
           DELETE: async (_req, { id }) => {
             const before = await store.get(id)
             if (!before || !(await store.remove(id))) return notFound()
+            await hooks.afterRemove?.(before)
             await cleanUp(before)
             return { status: 204 }
           },
@@ -189,6 +224,49 @@ export function createApi({
       validateNotionInput,
       'Esta mercería no existe.',
     ),
+    ...collection(
+      '/api/projects',
+      projects,
+      validateProjectInput,
+      'Este proyecto no existe.',
+      {
+        async check(input) {
+          const known = new Set((await people.list()).map((p) => p.id))
+          if (input.madeFor.some((id) => !known.has(id)))
+            throw new HttpError(400, 'Para quién: esa persona no existe.')
+        },
+      },
+    ),
+    ...collection(
+      '/api/people',
+      people,
+      validatePersonInput,
+      'Esta persona no existe.',
+      {
+        // Only one person is «yo».
+        async afterSave(person) {
+          if (!person.isMe) return
+          for (const other of await people.list()) {
+            if (other.isMe && other.id !== person.id)
+              await people.update(other.id, { name: other.name, isMe: false })
+          }
+        },
+        // Nobody is left in «para quién» who no longer exists.
+        async afterRemove(person) {
+          for (const project of await projects.list()) {
+            if (!project.madeFor.includes(person.id)) continue
+            const input: Partial<typeof project> = { ...project }
+            delete input.id
+            delete input.createdAt
+            delete input.updatedAt
+            await projects.update(project.id, {
+              ...(input as ProjectInput),
+              madeFor: project.madeFor.filter((p) => p !== person.id),
+            })
+          }
+        },
+      },
+    ),
     {
       // Everything except photos, as one file: a backup the user keeps.
       pattern: '/api/export',
@@ -204,6 +282,8 @@ export function createApi({
               exportedAt: exportedAt.toISOString(),
               fabrics: await fabrics.list(),
               notions: await notions.list(),
+              projects: await projects.list(),
+              people: await people.list(),
             },
           }
         },
@@ -213,7 +293,7 @@ export function createApi({
       pattern: '/api/meta',
       methods: {
         GET: async () => {
-          const items = await everything()
+          const items = await stocked()
           return {
             status: 200,
             body: {

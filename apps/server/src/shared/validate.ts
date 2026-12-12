@@ -50,7 +50,7 @@ export function oneOf<T extends string>(
     : fail(`${field}: valor inválido.`)
 }
 
-function photos(value: unknown): Photo[] {
+export function photos(value: unknown): Photo[] {
   if (value === undefined || value === null) return []
   if (!Array.isArray(value)) return fail('Fotos: formato inválido.')
   if (value.length > 8) return fail('Fotos: máximo 8.')
@@ -68,13 +68,36 @@ function photos(value: unknown): Photo[] {
   })
 }
 
-function tags(value: unknown): string[] {
+export function tags(value: unknown): string[] {
   if (value === undefined || value === null) return []
   if (!Array.isArray(value)) return fail('Etiquetas: formato inválido.')
   const clean = [
     ...new Set(value.map((t) => text(t, 'Etiqueta', 30)).filter(Boolean)),
   ]
   return clean.length > 20 ? fail('Etiquetas: máximo 20.') : clean
+}
+
+export function date(value: unknown, field: string): string {
+  const d = text(value, field, 10)
+  if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) fail(`${field}: formato inválido.`)
+  return d
+}
+
+// A list of rows, each checked by `row`, at most `max`.
+export function list<T>(
+  value: unknown,
+  field: string,
+  max: number,
+  row: (r: Record<string, unknown>) => T,
+): T[] {
+  if (value === undefined || value === null) return []
+  if (!Array.isArray(value)) return fail(`${field}: formato inválido.`)
+  if (value.length > max) return fail(`${field}: máximo ${max}.`)
+  return value.map((r) =>
+    r && typeof r === 'object' && !Array.isArray(r)
+      ? row(r as Record<string, unknown>)
+      : fail(`${field}: formato inválido.`),
+  )
 }
 
 export function common(b: Record<string, unknown>): Common {
