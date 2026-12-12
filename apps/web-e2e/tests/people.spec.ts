@@ -1,0 +1,96 @@
+// Measurements. Makes its own data, so it does not depend on the other files.
+import { expect, test } from '@playwright/test'
+
+test('measurements: a person, two takes with changes, own measures, history, edit and delete', async ({
+  page,
+}) => {
+  await page.goto('/medidas')
+  await page.getByLabel('Nombre').fill('Tía Rosa')
+  await page.getByRole('button', { name: 'Agregar persona' }).click()
+  await expect(page.getByRole('heading', { name: 'Tía Rosa' })).toBeVisible()
+  await expect(page.getByText('Sin medidas todavía')).toBeVisible()
+
+  await page.getByRole('link', { name: 'Tomar medidas' }).first().click()
+  await expect(
+    page.getByText('Por la parte más saliente del busto', { exact: false }),
+  ).toBeVisible()
+  await page.getByLabel('Fecha').fill('2026-01-10')
+  await page.getByLabel('Busto (cm)', { exact: true }).fill('92')
+  await page.getByLabel('Cintura (cm)', { exact: true }).fill('70')
+  await page.getByRole('button', { name: 'Agregar medida propia' }).click()
+  await page.getByLabel('Nombre').fill('Largo de falda')
+  await page.getByLabel('Centímetros').fill('60')
+  await page.getByRole('button', { name: 'Guardar medidas' }).click()
+  await expect(page.getByText('Medidas del 10 de enero de 2026')).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: 'Torso' }).getByText('92 cm'),
+  ).toBeVisible()
+
+  // The second take starts from the first: only the waist changes.
+  await page.getByRole('link', { name: 'Tomar medidas' }).first().click()
+  await expect(page.getByLabel('Busto (cm)', { exact: true })).toHaveValue('92')
+  await page.getByLabel('Fecha').fill('2026-06-10')
+  await page.getByLabel('Cintura (cm)', { exact: true }).fill('72,5')
+  await page.getByLabel('Cadera (cm)', { exact: true }).fill('mucho')
+  await page.getByRole('button', { name: 'Guardar medidas' }).click()
+  await expect(
+    page.getByText('Cadera: escribe los centímetros, por ejemplo 72,5.'),
+  ).toBeVisible()
+  await page.getByLabel('Cadera (cm)', { exact: true }).fill('')
+  await page.getByRole('button', { name: 'Guardar medidas' }).click()
+  const torso = page.getByRole('region', { name: 'Torso' })
+  await expect(torso.getByText('72,5 cm')).toBeVisible()
+  await expect(torso.getByText('(+2,5)')).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: 'Medidas propias' }).getByText('60 cm'),
+  ).toBeVisible()
+
+  const history = page.getByRole('region', { name: 'Historial' })
+  await expect(
+    history.getByText(/10 de junio de 2026 · 3 medidas/),
+  ).toBeVisible()
+  await history.getByText(/10 de junio de 2026/).click()
+  await history
+    .getByRole('button', { name: 'Borrar esta toma' })
+    .first()
+    .click()
+  await page.getByRole('button', { name: 'Borrar', exact: true }).click()
+  await expect(page.getByText('Medidas del 10 de enero de 2026')).toBeVisible()
+  await expect(torso.getByText('70 cm')).toBeVisible()
+
+  await page.getByRole('link', { name: 'Editar' }).click()
+  await page.getByLabel('Nombre').fill('Rosa')
+  await page.getByLabel('Soy yo').check()
+  await page.getByLabel('Notas').fill('Le gusta el talle alto')
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
+  await expect(page.getByRole('heading', { name: /Rosa/ })).toBeVisible()
+  await expect(page.getByText('Yo', { exact: true })).toBeVisible()
+  await expect(page.getByText('Le gusta el talle alto')).toBeVisible()
+
+  // «Para quién» in a project leads here; deleting warns about it.
+  const personId = page.url().split('/').at(-1)!
+  const project = (await (
+    await page.request.post('/api/projects', {
+      data: { title: 'Blusa para Rosa', madeFor: [personId] },
+    })
+  ).json()) as { id: string }
+  await page.goto(`/proyectos/${project.id}`)
+  await page.getByRole('link', { name: 'Rosa', exact: true }).click()
+  await expect(
+    page.getByRole('link', { name: 'Blusa para Rosa' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Eliminar' }).click()
+  await expect(
+    page.getByText('Deja de aparecer en «Para quién» de: Blusa para Rosa.', {
+      exact: false,
+    }),
+  ).toBeVisible()
+  await page
+    .getByRole('button', { name: 'Eliminar', exact: true })
+    .last()
+    .click()
+  await expect(page).toHaveURL(/\/medidas$/)
+  await expect(page.getByRole('link', { name: /Rosa/ })).toHaveCount(0)
+  // Leave no project behind: projects.spec starts from none.
+  await page.request.delete(`/api/projects/${project.id}`)
+})
