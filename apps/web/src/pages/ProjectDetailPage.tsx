@@ -194,8 +194,10 @@ function Details({ initial }: { initial: Project }) {
       </div>
       {error && <ErrorMessage>{error}</ErrorMessage>}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Gallery photos={project.photos} title={project.title} />
+      <div className={project.photos.length ? 'grid gap-6 lg:grid-cols-2' : ''}>
+        {project.photos.length > 0 && (
+          <Gallery photos={project.photos} title={project.title} />
+        )}
         <section className={`${card} p-5`}>
           <dl className="divide-y divide-line">
             <Row label="Para quién">

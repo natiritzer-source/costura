@@ -230,7 +230,7 @@ export default function Workspace({
             />
             <button
               type="submit"
-              className={buttonSecondary}
+              className={`${buttonSecondary} whitespace-nowrap`}
               disabled={busy || !patternName.trim()}
             >
               Agregar patrón
