@@ -1,6 +1,7 @@
 // Calls to the server's /api/projects.
 import { useEffect, useState } from 'react'
-import { collectionApi } from '../../lib/api.ts'
+import { collectionApi, toInput } from '../../lib/api.ts'
+import { fabricRow, notionRow } from './rows.ts'
 import { useItem } from '../../lib/useItem.ts'
 import type { Project, ProjectInput } from './types.ts'
 
@@ -27,4 +28,37 @@ export function useProjects(): Project[] {
     }
   }, [])
   return list
+}
+
+// Adds a fabric or notion just created to a project («Crear tela nueva» from the
+// project). False if the project could not be updated.
+export async function addToProject(
+  projectId: string,
+  kind: 'fabric' | 'notion',
+  itemId: string,
+) {
+  try {
+    const project = await getProject(projectId)
+    if (!project) return false
+    const option = project.status === 'idea'
+    await updateProject(projectId, {
+      ...toInput(project),
+      ...(kind === 'fabric'
+        ? {
+            fabrics: [
+              ...project.fabrics,
+              fabricRow({ fabricId: itemId, option }),
+            ],
+          }
+        : {
+            notions: [
+              ...project.notions,
+              notionRow({ notionId: itemId, option }),
+            ],
+          }),
+    })
+    return true
+  } catch {
+    return false
+  }
 }
