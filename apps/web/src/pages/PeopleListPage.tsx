@@ -1,14 +1,9 @@
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { Plus, Ruler } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
-import {
-  buttonPrimary,
-  buttonSecondary,
-  card,
-  input,
-} from '../components/classes.ts'
+import { Link } from 'react-router-dom'
+import { buttonPrimary, buttonSecondary, card } from '../components/classes.ts'
 import { ErrorMessage, Page } from '../components/ui.tsx'
-import { createPerson, listPeople } from '../features/people/api.ts'
+import { listPeople } from '../features/people/api.ts'
 import { currentTake, longDay } from '../features/people/takes.ts'
 import type { Person } from '../features/people/types.ts'
 import { useProjects } from '../features/projects/api.ts'
@@ -19,15 +14,9 @@ type State =
   | { kind: 'ok'; people: Person[] }
 
 export default function PeopleListPage() {
-  const id = useId()
-  const navigate = useNavigate()
   const projects = useProjects()
   const [state, setState] = useState<State>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
-  const [name, setName] = useState('')
-  const [isMe, setIsMe] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -49,27 +38,6 @@ export default function PeopleListPage() {
             a.name.localeCompare(b.name, 'es'),
         )
       : []
-  const hasMe = people.some((p) => p.isMe)
-
-  async function add(event: FormEvent) {
-    event.preventDefault()
-    if (!name.trim()) return setError('Escribe el nombre.')
-    setSaving(true)
-    setError(null)
-    try {
-      const person = await createPerson({
-        name: name.trim(),
-        isMe,
-        notes: '',
-        takes: [],
-      })
-      navigate(`/medidas/${person.id}`)
-    } catch (e) {
-      setError((e as Error).message)
-      setSaving(false)
-    }
-  }
-
   return (
     <Page>
       <h1 className="text-3xl font-bold tracking-tight">Medidas</h1>
@@ -78,45 +46,12 @@ export default function PeopleListPage() {
         aparece en «Para quién» de tus proyectos.
       </p>
 
-      <form
-        onSubmit={add}
-        className={`${card} flex flex-wrap items-end gap-3 p-5`}
-        noValidate
-      >
-        <div className="min-w-56 flex-1 space-y-1">
-          <label htmlFor={`${id}-name`} className="font-medium">
-            Nombre
-          </label>
-          <input
-            id={`${id}-name`}
-            className={input}
-            value={name}
-            maxLength={60}
-            placeholder="Por ejemplo «Mamá»"
-            onChange={(e) => setName(e.target.value)}
-          />
-        </div>
-        {!hasMe && (
-          <label className="flex items-center gap-2 pb-2">
-            <input
-              type="checkbox"
-              className="size-4 accent-brand"
-              checked={isMe}
-              onChange={(e) => setIsMe(e.target.checked)}
-            />
-            Soy yo
-          </label>
-        )}
-        <button type="submit" className={buttonPrimary} disabled={saving}>
+      <div>
+        <Link to="/medidas/nueva" className={buttonPrimary}>
           <Plus className="size-5" aria-hidden />
           Agregar persona
-        </button>
-        {error && (
-          <div className="w-full">
-            <ErrorMessage>{error}</ErrorMessage>
-          </div>
-        )}
-      </form>
+        </Link>
+      </div>
 
       {state.kind === 'loading' && <p className="text-muted">Cargando…</p>}
       {state.kind === 'error' && (
@@ -135,7 +70,8 @@ export default function PeopleListPage() {
         <div className={`${card} p-10 text-center`}>
           <p className="text-lg font-medium">Todavía no hay nadie.</p>
           <p className="text-muted">
-            Empieza por ti: marca «Soy yo» y toma tus medidas.
+            Empieza por ti: agrega una persona, marca «Soy yo» y anota tus
+            medidas.
           </p>
         </div>
       )}

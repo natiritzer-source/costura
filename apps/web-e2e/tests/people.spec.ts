@@ -5,12 +5,13 @@ test('measurements: a person, two takes with changes, own measures, history, edi
   page,
 }) => {
   await page.goto('/medidas')
-  await page.getByLabel('Nombre').fill('Tía Rosa')
-  await page.getByRole('button', { name: 'Agregar persona' }).click()
-  await expect(page.getByRole('heading', { name: 'Tía Rosa' })).toBeVisible()
-  await expect(page.getByText('Sin medidas todavía')).toBeVisible()
+  await page.getByRole('link', { name: 'Agregar persona' }).click()
+  await expect(page).toHaveURL(/\/medidas\/nueva$/)
+  await page.getByRole('button', { name: 'Guardar persona' }).click()
+  await expect(page.getByText('Escribe el nombre.')).toBeVisible()
 
-  await page.getByRole('link', { name: 'Tomar medidas' }).first().click()
+  // Name, notes and the first take, all on one page.
+  await page.getByLabel('Nombre', { exact: true }).fill('Tía Rosa')
   await expect(
     page.getByText('Por la parte más saliente del busto', { exact: false }),
   ).toBeVisible()
@@ -18,9 +19,10 @@ test('measurements: a person, two takes with changes, own measures, history, edi
   await page.getByLabel('Busto (cm)', { exact: true }).fill('92')
   await page.getByLabel('Cintura (cm)', { exact: true }).fill('70')
   await page.getByRole('button', { name: 'Agregar medida propia' }).click()
-  await page.getByLabel('Nombre').fill('Largo de falda')
+  await page.getByLabel('Nombre de la medida').fill('Largo de falda')
   await page.getByLabel('Centímetros').fill('60')
-  await page.getByRole('button', { name: 'Guardar medidas' }).click()
+  await page.getByRole('button', { name: 'Guardar persona' }).click()
+  await expect(page.getByRole('heading', { name: 'Tía Rosa' })).toBeVisible()
   await expect(page.getByText('Medidas del 10 de enero de 2026')).toBeVisible()
   await expect(
     page.getByRole('region', { name: 'Torso' }).getByText('92 cm'),
@@ -93,4 +95,16 @@ test('measurements: a person, two takes with changes, own measures, history, edi
   await expect(page.getByRole('link', { name: /Rosa/ })).toHaveCount(0)
   // Leave no project behind: projects.spec starts from none.
   await page.request.delete(`/api/projects/${project.id}`)
+})
+
+test('measurements: a person can be saved with only the name', async ({
+  page,
+}) => {
+  await page.goto('/medidas/nueva')
+  await page.getByLabel('Nombre', { exact: true }).fill('Prima Ana')
+  await page.getByRole('button', { name: 'Guardar persona' }).click()
+  await expect(page.getByRole('heading', { name: 'Prima Ana' })).toBeVisible()
+  await expect(page.getByText('Sin medidas todavía')).toBeVisible()
+  const personId = page.url().split('/').at(-1)!
+  await page.request.delete(`/api/people/${personId}`)
 })
