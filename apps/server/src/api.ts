@@ -143,7 +143,11 @@ function fileIds(item: object): string[] {
     Pick<ProjectInput, 'patterns' | 'fabrics' | 'notions' | 'others'>
   >
   return [
-    ...photos.flatMap((p) => [p.full, p.thumb]),
+    ...photos.flatMap((p) => [
+      p.full,
+      p.thumb,
+      ...(p.original ? [p.original] : []),
+    ]),
     ...[...patterns, ...fabrics, ...notions, ...others].flatMap((r) =>
       r.cover ? [r.cover] : [],
     ),

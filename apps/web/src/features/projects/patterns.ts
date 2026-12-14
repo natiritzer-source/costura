@@ -48,8 +48,10 @@ export const withUrl = <T extends Linked>(p: T, url: string): T =>
 export const siteOf = (url: string) =>
   URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, '') : url
 
+// Shown small, but big enough to be cropped later.
+export const COVER_SIDE = 800
 export const uploadCover = async (image: Blob) =>
-  upload(await resizeImage(image, 400), 'la miniatura')
+  upload(await resizeImage(image, COVER_SIDE), 'la miniatura')
 
 // The picture of the link's page as a small photo, or '' if there is none.
 // Throws when it could not be checked.

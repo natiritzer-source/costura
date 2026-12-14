@@ -82,6 +82,7 @@ test('a new project takes the pattern link and its document, and shows it', asyn
   await patterns
     .getByLabel('Elegir miniatura de Short')
     .setInputFiles({ name: 'captura.png', mimeType: 'image/png', buffer: PNG })
+  await page.getByRole('button', { name: 'Guardar foto' }).click()
   await expect(patterns.locator('img')).toHaveCount(2)
   const name = patterns.getByLabel('Nombre del patrón', { exact: true })
   await name.fill('Short A')
@@ -176,6 +177,7 @@ test('what is to buy and other materials take a photo and the link of the shop',
   await fabrics
     .getByLabel('Subir foto de Forro de viscosa')
     .setInputFiles(photo)
+  await page.getByRole('button', { name: 'Guardar foto' }).click()
   await expect(fabrics.locator('img')).toHaveCount(1)
 
   const others = page.getByRole('region', { name: 'Otros materiales' })
@@ -191,6 +193,7 @@ test('what is to buy and other materials take a photo and the link of the shop',
   await others.getByLabel('Nombre', { exact: true }).fill('Guata fina')
   await others.getByLabel('Nombre', { exact: true }).press('Enter')
   await others.getByLabel('Subir foto de Guata fina').setInputFiles(photo)
+  await page.getByRole('button', { name: 'Guardar foto' }).click()
   await expect(others.locator('img')).toHaveCount(1)
 
   await page.reload()

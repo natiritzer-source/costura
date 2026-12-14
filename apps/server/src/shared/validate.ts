@@ -60,16 +60,18 @@ export function photos(value: unknown): Photo[] {
   if (!Array.isArray(value)) return fail('Fotos: formato inválido.')
   if (value.length > 8) return fail('Fotos: máximo 8.')
   return value.map((p) => {
-    const { full, thumb } = (p ?? {}) as Record<string, unknown>
+    const { full, thumb, original } = (p ?? {}) as Record<string, unknown>
     if (
       typeof full !== 'string' ||
       typeof thumb !== 'string' ||
       !FILE_ID.test(full) ||
-      !FILE_ID.test(thumb)
+      !FILE_ID.test(thumb) ||
+      (original !== undefined &&
+        (typeof original !== 'string' || !FILE_ID.test(original)))
     ) {
       return fail('Fotos: archivo inválido.')
     }
-    return { full, thumb }
+    return original === undefined ? { full, thumb } : { full, thumb, original }
   })
 }
 

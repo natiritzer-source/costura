@@ -8,6 +8,7 @@ import ConfirmDialog from '../../components/ConfirmDialog.tsx'
 import { ErrorMessage } from '../../components/ui.tsx'
 import DocumentViewer from './DocumentViewer.tsx'
 import {
+  AdjustCover,
   CoverButton,
   EditButton,
   NameAndLink,
@@ -219,11 +220,14 @@ export default function PatternList({
                         onCover={(cover) =>
                           edit(i, (cur) => ({ ...cur, cover }))
                         }
-                        onUploading={(on) => {
-                          setUploading(on ? i : null)
-                          onUploading?.(on)
-                        }}
-                        onError={setError}
+                      />
+                      <AdjustCover
+                        name={p.name}
+                        cover={p.cover}
+                        disabled={waiting}
+                        onCover={(cover) =>
+                          edit(i, (cur) => ({ ...cur, cover }))
+                        }
                       />
                     </div>
                   )}

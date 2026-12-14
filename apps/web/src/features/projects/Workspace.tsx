@@ -24,6 +24,7 @@ import {
 } from '../notions/format.ts'
 import type { Notion } from '../notions/types.ts'
 import {
+  AdjustCover,
   CoverButton,
   EditButton,
   NameAndLink,
@@ -116,12 +117,9 @@ export default function Workspace({
   projects,
   fabrics,
   notions,
-  busy: saving,
+  busy,
   save,
 }: Props) {
-  const [uploading, setUploading] = useState(false)
-  // While a photo goes up, rows stay where they are.
-  const busy = saving || uploading
   const [editing, setEditing] = useState<string | null>(null)
   const [error, setError] = useState<{ row: string; text: string } | null>(null)
   useCovers(project.fabrics, (change) =>
@@ -155,8 +153,6 @@ export default function Workspace({
               name={item.name}
               disabled={busy}
               onCover={(cover) => set((cur) => ({ ...cur, cover }))}
-              onUploading={setUploading}
-              onError={failed}
             />
           )}
           <EditButton
@@ -178,6 +174,14 @@ export default function Workspace({
                 onChange={set}
                 onError={failed}
               />
+              {!inStash && (
+                <AdjustCover
+                  name={item.name}
+                  cover={item.cover}
+                  disabled={busy}
+                  onCover={(cover) => set((cur) => ({ ...cur, cover }))}
+                />
+              )}
             </div>
           )}
           {error?.row === row && <ErrorMessage>{error.text}</ErrorMessage>}

@@ -91,6 +91,26 @@ test('unused photos are deleted', async () => {
   assert.equal(fileOnDisk(b.full), true)
 })
 
+test('a cropped photo keeps the whole one until it is removed', async () => {
+  const photo = {
+    full: await uploadId(),
+    thumb: await uploadId(),
+    original: await uploadId(),
+  }
+  const created = (await (
+    await sendJson(`${base}/fabrics`, 'POST', fabric([photo]))
+  ).json()) as { id: string; photos: unknown[] }
+  assert.deepEqual(created.photos, [photo])
+  assert.equal(fileOnDisk(photo.original), true)
+  const bad = { ...photo, original: '../telas.json' }
+  assert.equal(
+    (await sendJson(`${base}/fabrics`, 'POST', fabric([bad]))).status,
+    400,
+  )
+  await fetch(`${base}/fabrics/${created.id}`, { method: 'DELETE' })
+  assert.equal(fileOnDisk(photo.original), false)
+})
+
 test('a file that cannot be read does not bring the server down', async () => {
   // A folder with a valid file name: it exists, but reading it fails.
   const id = '00000000-0000-4000-8000-000000000000.png'

@@ -1,6 +1,8 @@
 // Photos are made smaller in the browser before they are uploaded, so a phone
 // photo never slows the list down: 1600 px for the photo, 400 px for lists.
+import { fileUrl } from '../../lib/api.ts'
 import type { Photo } from '../common.ts'
+import { angleOf, scaleOf, type Placement } from './crop.ts'
 
 export const MAX_PHOTOS = 8
 
@@ -28,6 +30,31 @@ export async function resizeImage(file: Blob, maxSide: number): Promise<Blob> {
   canvas.height = Math.round(bitmap.height * scale)
   canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   bitmap.close()
+  return encode(canvas)
+}
+
+// What the frame shows, never bigger than it is in the photo.
+export async function cropImage(
+  photo: HTMLImageElement,
+  place: Placement,
+  ratio: number,
+  maxSide: number,
+): Promise<Blob> {
+  const size = { width: photo.naturalWidth, height: photo.naturalHeight }
+  const scale = scaleOf(place, size, ratio)
+  const longest = Math.max(1, 1 / ratio)
+  const unit = Math.min(maxSide / longest, 1 / scale) // pixels per frame width
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(unit))
+  canvas.height = Math.max(1, Math.round(unit / ratio))
+  const ctx = canvas.getContext('2d')!
+  ctx.translate(
+    canvas.width / 2 + place.x * unit,
+    canvas.height / 2 + place.y * unit,
+  )
+  ctx.rotate((angleOf(place) * Math.PI) / 180)
+  ctx.scale(scale * unit, scale * unit)
+  ctx.drawImage(photo, -size.width / 2, -size.height / 2)
   return encode(canvas)
 }
 
@@ -59,4 +86,18 @@ export async function uploadPhoto(file: File): Promise<Photo> {
   ])
   const [fullId, thumbId] = await Promise.all([upload(full), upload(thumb)])
   return { full: fullId, thumb: thumbId }
+}
+
+// A cropped photo keeps the whole one, to start over from it.
+export async function replacePhoto(old: Photo, cropped: Blob): Promise<Photo> {
+  const small = await resizeImage(cropped, 400)
+  const [full, thumb] = await Promise.all([upload(cropped), upload(small)])
+  return { full, thumb, original: old.original ?? old.full }
+}
+
+export async function originalPhoto(original: string): Promise<Photo> {
+  const res = await fetch(fileUrl(original)).catch(() => null)
+  if (!res?.ok) throw new Error('No se pudo abrir la foto original.')
+  const thumb = await upload(await resizeImage(await res.blob(), 400))
+  return { full: original, thumb }
 }

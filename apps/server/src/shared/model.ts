@@ -2,7 +2,8 @@
 // apps/web/src/components/common.ts: change both together.
 
 // Ids of two files in DATA_DIR/files: the photo and its small version for lists.
-export type Photo = { full: string; thumb: string }
+// `original` is the whole photo, when `full` was cropped from it.
+export type Photo = { full: string; thumb: string; original?: string }
 
 export type Common = {
   name: string

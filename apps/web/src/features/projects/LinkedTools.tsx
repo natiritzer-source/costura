@@ -2,6 +2,7 @@
 // patterns, fabrics and notions to buy, other materials.
 import { useState } from 'react'
 import {
+  Crop,
   ExternalLink,
   FileUp,
   ImagePlus,
@@ -10,7 +11,10 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { buttonSecondary, iconButton } from '../../components/classes.ts'
-import { renamed, siteOf, uploadCover, withUrl } from './patterns.ts'
+import ImageEditor from '../../components/photos/ImageEditor.tsx'
+import { upload } from '../../components/photos/upload.ts'
+import { fileUrl } from '../../lib/api.ts'
+import { COVER_SIDE, renamed, siteOf, withUrl } from './patterns.ts'
 import { SavedInput } from './RowInputs.tsx'
 import type { Linked } from './types.ts'
 
@@ -67,46 +71,98 @@ export function UploadButton({
   )
 }
 
-// Chooses the picture. `onUploading` lets the list wait, so rows do not move.
+// Chooses the picture, and frames it before it is saved.
 export function CoverButton({
   name,
   text,
   disabled,
   onCover,
-  onUploading,
-  onError,
 }: {
   name: string
   text?: string
   disabled: boolean
   onCover: (cover: string) => void
-  onUploading: (uploading: boolean) => void
-  onError: (message: string | null) => void
 }) {
-  const [uploading, setUploading] = useState(false)
-  async function choose(file: File) {
-    setUploading(true)
-    onUploading(true)
-    onError(null)
-    try {
-      onCover(await uploadCover(file))
-    } catch (e) {
-      onError((e as Error).message)
-    } finally {
-      setUploading(false)
-      onUploading(false)
-    }
-  }
+  const [src, setSrc] = useState<string | null>(null)
   return (
-    <UploadButton
-      label={`${text ?? 'Subir foto'} de ${name}`}
-      text={text}
-      tip="Subir foto"
-      icon={ImagePlus}
-      accept="image/*"
-      uploading={uploading}
-      disabled={disabled}
-      onFile={(file) => void choose(file)}
+    <>
+      <UploadButton
+        label={`${text ?? 'Subir foto'} de ${name}`}
+        text={text}
+        tip="Subir foto"
+        icon={ImagePlus}
+        accept="image/*"
+        uploading={false}
+        disabled={disabled}
+        onFile={(file) => setSrc(URL.createObjectURL(file))}
+      />
+      {src && (
+        <CoverEditor
+          src={src}
+          onCover={onCover}
+          onClose={() => {
+            URL.revokeObjectURL(src)
+            setSrc(null)
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+// Frames again the picture it already has.
+export function AdjustCover({
+  name,
+  cover,
+  disabled,
+  onCover,
+}: {
+  name: string
+  cover: string | null
+  disabled: boolean
+  onCover: (cover: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  if (!cover) return null
+  return (
+    <>
+      <button
+        type="button"
+        className={buttonSecondary}
+        aria-label={`Ajustar la foto de ${name}`}
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+      >
+        <Crop className="size-4" aria-hidden />
+        Ajustar foto
+      </button>
+      {open && (
+        <CoverEditor
+          src={fileUrl(cover)}
+          onCover={onCover}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
+  )
+}
+
+function CoverEditor({
+  src,
+  onCover,
+  onClose,
+}: {
+  src: string
+  onCover: (cover: string) => void
+  onClose: () => void
+}) {
+  return (
+    <ImageEditor
+      src={src}
+      ratio={1}
+      maxSide={COVER_SIDE}
+      onSave={async (blob) => onCover(await upload(blob, 'la miniatura'))}
+      onClose={onClose}
     />
   )
 }
