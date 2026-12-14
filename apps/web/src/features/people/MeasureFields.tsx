@@ -5,15 +5,16 @@ import { card, iconButton, input, itemBox } from '../../components/classes.ts'
 import AddSection from '../../components/AddSection.tsx'
 import { MEASURE_GROUPS } from './measures.ts'
 import type { TakeDraft } from './takeDraft.ts'
+import { longDay } from './takes.ts'
 
 export default function MeasureFields({
   draft,
   onChange,
-  fromLast = false,
+  lastDate,
 }: {
   draft: TakeDraft
   onChange: (next: TakeDraft) => void
-  fromLast?: boolean
+  lastDate?: string // of the take it starts from
 }) {
   const id = useId()
   const { custom } = draft
@@ -39,11 +40,15 @@ export default function MeasureFields({
         </div>
         <p className="text-sm text-muted">
           Todo en centímetros. Mide sobre ropa interior o ropa fina, con la
-          cinta firme pero sin apretar.
-          {fromLast
-            ? ' Empieza con las últimas medidas: cambia solo lo que cambió y deja vacío lo que no quieras guardar.'
-            : ' Deja vacío lo que no midas.'}
+          cinta firme pero sin apretar. Deja vacío lo que no midas.
         </p>
+        {lastDate && (
+          <p className="text-sm text-muted">
+            {draft.date === lastDate
+              ? `Estas son las del ${longDay(lastDate)}: si cambias alguna, se corrige. Si la mediste otro día, cambia la fecha y estas quedan en el historial.`
+              : `Empieza con las del ${longDay(lastDate)}. Si cambias alguna, se guardan con la fecha de arriba y las anteriores quedan en el historial. Para corregir las anteriores, pon su fecha.`}
+          </p>
+        )}
       </section>
 
       {MEASURE_GROUPS.map((g) => (

@@ -1,12 +1,7 @@
 import { useState, type ReactNode } from 'react'
-import { ArrowLeft, Pencil, Ruler, Trash2 } from 'lucide-react'
+import { ArrowLeft, Pencil, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import {
-  buttonDanger,
-  buttonPrimary,
-  buttonSecondary,
-  card,
-} from '../components/classes.ts'
+import { buttonDanger, buttonPrimary, card } from '../components/classes.ts'
 import ConfirmDialog from '../components/ConfirmDialog.tsx'
 import { ErrorMessage, MissingItem, Page } from '../components/ui.tsx'
 import { toInput } from '../lib/api.ts'
@@ -161,11 +156,7 @@ function Details({ initial }: { initial: Person }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to={`/medidas/${person.id}/tomar`} className={buttonPrimary}>
-            <Ruler className="size-4" aria-hidden />
-            Tomar medidas
-          </Link>
-          <Link to={`/medidas/${person.id}/editar`} className={buttonSecondary}>
+          <Link to={`/medidas/${person.id}/editar`} className={buttonPrimary}>
             <Pencil className="size-4" aria-hidden />
             Editar
           </Link>
@@ -194,8 +185,8 @@ function Details({ initial }: { initial: Person }) {
             Todavía no hay medidas. Ten a mano una cinta métrica y, si puedes,
             alguien que te ayude.
           </p>
-          <Link to={`/medidas/${person.id}/tomar`} className={buttonPrimary}>
-            Tomar medidas
+          <Link to={`/medidas/${person.id}/editar`} className={buttonPrimary}>
+            Agregar medidas
           </Link>
         </div>
       ) : (

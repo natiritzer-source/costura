@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildTake, draftFrom, emptyDraft } from './takeDraft.ts'
+import { buildTake, draftFrom, emptyDraft, saveTake } from './takeDraft.ts'
 
 test('an empty draft builds no take', () => {
   assert.deepEqual(buildTake({ ...emptyDraft(), date: '2026-12-13' }), {
@@ -50,4 +50,33 @@ test('a draft starts from the last take, written with a comma', () => {
   })
   assert.deepEqual(d.values, { waist: '72,5' })
   assert.deepEqual(d.custom, [{ name: 'Falda', value: '60' }])
+})
+
+test('saving: untouched, corrected, measured again, emptied', () => {
+  const old = { id: 'a', date: '2026-01-10', values: { waist: 70 }, custom: [] }
+  const last = {
+    id: 'b',
+    date: '2026-06-10',
+    values: { waist: 72 },
+    custom: [],
+  }
+  const takes = [old, last]
+  const initial = draftFrom(last)
+  const save = (change: Partial<typeof initial>) => {
+    const r = saveTake(takes, initial, { ...initial, ...change })
+    assert.ok('takes' in r)
+    return r.takes
+  }
+  assert.equal(save({}), takes)
+  assert.deepEqual(save({ date: '2026-06-10', values: { waist: '73' } }), [
+    old,
+    { ...last, values: { waist: 73 } },
+  ])
+  const again = save({ date: '2026-09-01', values: { waist: '74' } })
+  assert.deepEqual(again.slice(0, 2), takes)
+  assert.deepEqual(again[2].values, { waist: 74 })
+  // Emptied on another day, the history stays; on its own day, it goes.
+  assert.deepEqual(save({ date: '2026-09-01', values: {} }), takes)
+  assert.deepEqual(save({ date: '2026-06-10', values: {} }), [old])
+  assert.ok('error' in saveTake(takes, initial, { ...initial, date: '' }))
 })

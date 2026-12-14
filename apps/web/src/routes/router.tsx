@@ -6,7 +6,6 @@ import PeopleListPage from '../pages/PeopleListPage.tsx'
 import PersonDetailPage from '../pages/PersonDetailPage.tsx'
 import PersonNewPage from '../pages/PersonNewPage.tsx'
 import PersonEditPage from '../pages/PersonEditPage.tsx'
-import PersonTakePage from '../pages/PersonTakePage.tsx'
 import ProjectDetailPage from '../pages/ProjectDetailPage.tsx'
 import ProjectEditPage from '../pages/ProjectEditPage.tsx'
 import ProjectNewPage from '../pages/ProjectNewPage.tsx'
@@ -49,7 +48,6 @@ export const router = createBrowserRouter([
       { path: '/medidas/nueva', element: <PersonNewPage /> },
       { path: '/medidas/:id', element: <PersonDetailPage /> },
       { path: '/medidas/:id/editar', element: <PersonEditPage /> },
-      { path: '/medidas/:id/tomar', element: <PersonTakePage /> },
       { path: '/proyectos/nuevo', element: <ProjectNewPage /> },
       { path: '/proyectos/:id', element: <ProjectDetailPage /> },
       { path: '/proyectos/:id/editar', element: <ProjectEditPage /> },

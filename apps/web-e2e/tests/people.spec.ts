@@ -29,17 +29,17 @@ test('measurements: a person, two takes with changes, own measures, history, edi
   ).toBeVisible()
 
   // The second take starts from the first: only the waist changes.
-  await page.getByRole('link', { name: 'Tomar medidas' }).first().click()
+  await page.getByRole('link', { name: 'Editar' }).click()
   await expect(page.getByLabel('Busto (cm)', { exact: true })).toHaveValue('92')
   await page.getByLabel('Fecha').fill('2026-06-10')
   await page.getByLabel('Cintura (cm)', { exact: true }).fill('72,5')
   await page.getByLabel('Cadera (cm)', { exact: true }).fill('mucho')
-  await page.getByRole('button', { name: 'Guardar medidas' }).click()
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
   await expect(
     page.getByText('Cadera: escribe los centímetros, por ejemplo 72,5.'),
   ).toBeVisible()
   await page.getByLabel('Cadera (cm)', { exact: true }).fill('')
-  await page.getByRole('button', { name: 'Guardar medidas' }).click()
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
   const torso = page.getByRole('region', { name: 'Torso' })
   await expect(torso.getByText('72,5 cm')).toBeVisible()
   await expect(torso.getByText('(+2,5)')).toBeVisible()
@@ -61,13 +61,15 @@ test('measurements: a person, two takes with changes, own measures, history, edi
   await expect(torso.getByText('70 cm')).toBeVisible()
 
   await page.getByRole('link', { name: 'Editar' }).click()
-  await page.getByLabel('Nombre').fill('Rosa')
+  await page.getByLabel('Nombre', { exact: true }).fill('Rosa')
   await page.getByLabel('Soy yo').check()
   await page.getByLabel('Notas').fill('Le gusta el talle alto')
   await page.getByRole('button', { name: 'Guardar cambios' }).click()
   await expect(page.getByRole('heading', { name: /Rosa/ })).toBeVisible()
   await expect(page.getByText('Yo', { exact: true })).toBeVisible()
   await expect(page.getByText('Le gusta el talle alto')).toBeVisible()
+  // The measurements were not touched: no new take.
+  await expect(history.locator('details')).toHaveCount(1)
 
   // «Para quién» in a project leads here; deleting warns about it.
   const personId = page.url().split('/').at(-1)!
@@ -122,10 +124,10 @@ test('a size by eye, and one recommended from the measurements', async ({
   const id = page.url().split('/').at(-1)!
 
   // With measurements it asks for the table once, and recommends.
-  await page.getByRole('link', { name: 'Tomar medidas' }).first().click()
+  await page.getByRole('link', { name: 'Editar' }).click()
   await page.getByLabel('Busto (cm)', { exact: true }).fill('92')
   await page.getByLabel('Cintura (cm)', { exact: true }).fill('84')
-  await page.getByRole('button', { name: 'Guardar medidas' }).click()
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
   await size.getByRole('button', { name: 'Mujer' }).click()
   await expect(size.getByText('M arriba, L abajo')).toBeVisible()
   await expect(size.getByText('A ojo: M')).toBeVisible()
@@ -135,6 +137,10 @@ test('a size by eye, and one recommended from the measurements', async ({
   await page.getByRole('link', { name: 'Editar' }).click()
   await expect(page.getByLabel('Talle a ojo')).toHaveValue('M')
   await page.getByLabel('Tabla de talles').selectOption('men')
+  // It answers while you type.
+  await expect(
+    page.getByText('Talle recomendado con estas medidas: S arriba, M abajo'),
+  ).toBeVisible()
   await page.getByRole('button', { name: 'Guardar cambios' }).click()
   await expect(size.getByText('S arriba, M abajo')).toBeVisible()
   await page.goto('/medidas')

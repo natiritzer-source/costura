@@ -1,6 +1,6 @@
 // What the measurement form holds while you type, and the take it makes.
 import { MEASURE_LABELS } from './measures.ts'
-import { parseCm } from './takes.ts'
+import { currentTake, parseCm } from './takes.ts'
 import type { MeasureKey, Take } from './types.ts'
 
 export type TakeDraft = {
@@ -64,4 +64,24 @@ export function buildTake(
   if (!Object.keys(take.values).length && !take.custom.length)
     return { take: null }
   return { take }
+}
+
+// The takes after saving the form. Untouched, nothing changes. With the date of
+// the last take it corrects that one; with another, it is a new take.
+export function saveTake(
+  takes: Take[],
+  initial: TakeDraft,
+  draft: TakeDraft,
+): { takes: Take[] } | { error: string } {
+  if (JSON.stringify(initial) === JSON.stringify(draft)) return { takes }
+  const built = buildTake(draft)
+  if ('error' in built) return built
+  const last = currentTake(takes)
+  if (last?.date !== draft.date)
+    return { takes: built.take ? [...takes, built.take] : takes }
+  return {
+    takes: takes.flatMap((t) =>
+      t !== last ? [t] : built.take ? [{ ...built.take, id: t.id }] : [],
+    ),
+  }
 }

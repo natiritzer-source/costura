@@ -1,19 +1,31 @@
 // The size by eye, and the table used to recommend one from measurements.
 import { useId } from 'react'
 import { input } from '../../components/classes.ts'
-import { LETTERS, TABLE_LABELS } from './sizes.ts'
-import { SIZE_TABLES, type SizeTable } from './types.ts'
+import { LETTERS, TABLE_LABELS, adviceFor, adviceText } from './sizes.ts'
+import type { TakeDraft } from './takeDraft.ts'
+import { parseCm } from './takes.ts'
+import { SIZE_TABLES, type SizeTable, type Take } from './types.ts'
 
 export type SizeDraft = { size: string; sizeTable: SizeTable | null }
 
 export default function SizeFields({
   value,
+  measures,
   onChange,
 }: {
   value: SizeDraft
+  measures: TakeDraft['values'] // as they are being typed
   onChange: (next: SizeDraft) => void
 }) {
   const id = useId()
+  const values: Take['values'] = {}
+  for (const key of ['bust', 'waist', 'hip'] as const) {
+    const cm = parseCm(measures[key] ?? '')
+    if (cm) values[key] = cm
+  }
+  const advice = value.sizeTable
+    ? adviceText(adviceFor(values, value.sizeTable))
+    : ''
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="space-y-1">
@@ -63,9 +75,17 @@ export default function SizeFields({
           ))}
         </select>
         <p className="text-sm text-muted">
-          Con ella se recomienda un talle según las medidas.
+          Con ella se recomienda un talle según el busto, la cintura y la
+          cadera.
         </p>
       </div>
+      <p className="sm:col-span-2" aria-live="polite">
+        {advice && (
+          <>
+            Talle recomendado con estas medidas: <strong>{advice}</strong>
+          </>
+        )}
+      </p>
     </div>
   )
 }
