@@ -15,6 +15,7 @@ import {
   updatePerson,
   usePerson,
 } from '../features/people/api.ts'
+import SizeCard from '../features/people/SizeCard.tsx'
 import { MEASURE_GROUPS, MEASURE_LABELS } from '../features/people/measures.ts'
 import {
   changes,
@@ -24,7 +25,12 @@ import {
   longDay,
   sortedTakes,
 } from '../features/people/takes.ts'
-import type { MeasureKey, Person, Take } from '../features/people/types.ts'
+import type {
+  MeasureKey,
+  Person,
+  SizeTable,
+  Take,
+} from '../features/people/types.ts'
 import { useProjects } from '../features/projects/api.ts'
 
 function Value({ value, delta }: { value: number; delta: number | null }) {
@@ -91,6 +97,20 @@ function Details({ initial }: { initial: Person }) {
   const { values, custom } = changes(person.takes)
   const history = sortedTakes(person.takes).reverse()
   const forHer = projects.filter((p) => p.madeFor.includes(person.id))
+
+  async function chooseTable(sizeTable: SizeTable) {
+    setBusy(true)
+    setError(null)
+    try {
+      setPerson(
+        await updatePerson(person.id, { ...toInput(person), sizeTable }),
+      )
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function confirmed() {
     if (!confirm) return
@@ -161,6 +181,12 @@ function Details({ initial }: { initial: Person }) {
         </div>
       </div>
       {error && <ErrorMessage>{error}</ErrorMessage>}
+
+      <SizeCard
+        person={person}
+        busy={busy}
+        onTable={(sizeTable) => void chooseTable(sizeTable)}
+      />
 
       {!current ? (
         <div className={`${card} space-y-3 p-8 text-center`}>

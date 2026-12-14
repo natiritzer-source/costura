@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { buttonPrimary, buttonSecondary, card } from '../components/classes.ts'
 import { ErrorMessage, Page } from '../components/ui.tsx'
 import { listPeople } from '../features/people/api.ts'
+import { sizeOf } from '../features/people/sizes.ts'
 import { currentTake, longDay } from '../features/people/takes.ts'
 import type { Person } from '../features/people/types.ts'
 import { useProjects } from '../features/projects/api.ts'
@@ -81,6 +82,7 @@ export default function PeopleListPage() {
         <ul className="grid gap-3 md:grid-cols-2">
           {people.map((p) => {
             const take = currentTake(p.takes)
+            const size = sizeOf(p)
             const count = projects.filter((x) =>
               x.madeFor.includes(p.id),
             ).length
@@ -102,6 +104,12 @@ export default function PeopleListPage() {
                         </span>
                       )}
                     </span>
+                    {size && (
+                      <span className="block text-sm">
+                        Talle {size.text}
+                        {size.byEye && ' (a ojo)'}
+                      </span>
+                    )}
                     <span className="block text-sm text-muted">
                       {take
                         ? `Medidas del ${longDay(take.date)}`

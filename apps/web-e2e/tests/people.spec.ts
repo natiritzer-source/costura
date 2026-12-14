@@ -108,3 +108,49 @@ test('measurements: a person can be saved with only the name', async ({
   const personId = page.url().split('/').at(-1)!
   await page.request.delete(`/api/people/${personId}`)
 })
+
+test('a size by eye, and one recommended from the measurements', async ({
+  page,
+}) => {
+  // Without measurements: only what you can tell by eye.
+  await page.goto('/medidas/nueva')
+  await page.getByLabel('Nombre', { exact: true }).fill('Talle de prueba')
+  await page.getByLabel('Talle a ojo').fill('M')
+  await page.getByRole('button', { name: 'Guardar persona' }).click()
+  const size = page.getByRole('region', { name: 'Talle' })
+  await expect(size.getByText('M a ojo')).toBeVisible()
+  const id = page.url().split('/').at(-1)!
+
+  // With measurements it asks for the table once, and recommends.
+  await page.getByRole('link', { name: 'Tomar medidas' }).first().click()
+  await page.getByLabel('Busto (cm)', { exact: true }).fill('92')
+  await page.getByLabel('Cintura (cm)', { exact: true }).fill('84')
+  await page.getByRole('button', { name: 'Guardar medidas' }).click()
+  await size.getByRole('button', { name: 'Mujer' }).click()
+  await expect(size.getByText('M arriba, L abajo')).toBeVisible()
+  await expect(size.getByText('A ojo: M')).toBeVisible()
+  await expect(size.getByText('Cintura 84 cm: L')).toBeVisible()
+
+  // The other table, from «Editar».
+  await page.getByRole('link', { name: 'Editar' }).click()
+  await expect(page.getByLabel('Talle a ojo')).toHaveValue('M')
+  await page.getByLabel('Tabla de talles').selectOption('men')
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
+  await expect(size.getByText('S arriba, M abajo')).toBeVisible()
+  await page.goto('/medidas')
+  await expect(
+    page
+      .getByRole('link', { name: /Talle de prueba/ })
+      .getByText('Talle S arriba, M abajo'),
+  ).toBeVisible()
+
+  const project = (await (
+    await page.request.post('/api/projects', {
+      data: { title: 'Camisa', madeFor: [id] },
+    })
+  ).json()) as { id: string }
+  await page.goto(`/proyectos/${project.id}`)
+  await expect(page.getByText('(S arriba, M abajo)')).toBeVisible()
+  await page.request.delete(`/api/projects/${project.id}`)
+  await page.request.delete(`/api/people/${id}`)
+})

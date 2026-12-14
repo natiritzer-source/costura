@@ -29,6 +29,8 @@ export function usePeople() {
       name,
       isMe: false,
       notes: '',
+      size: '',
+      sizeTable: null,
       takes: [],
     })
     setList((l) => [...l, person])

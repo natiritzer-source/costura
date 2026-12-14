@@ -12,6 +12,7 @@ import { listNotions } from '../features/notions/api.ts'
 import type { Notion } from '../features/notions/types.ts'
 import { usePeople } from '../features/people/api.ts'
 import { peopleText } from '../features/people/format.ts'
+import { sizeOf } from '../features/people/sizes.ts'
 import {
   createProject,
   deleteProject,
@@ -204,15 +205,25 @@ function Details({ initial }: { initial: Project }) {
                 <span className="flex flex-wrap gap-x-3">
                   {people
                     .filter((p) => project.madeFor.includes(p.id))
-                    .map((p) => (
-                      <Link
-                        key={p.id}
-                        to={`/medidas/${p.id}`}
-                        className="text-brand underline"
-                      >
-                        {p.name}
-                      </Link>
-                    ))}
+                    .map((p) => {
+                      const size = sizeOf(p)
+                      return (
+                        <span key={p.id}>
+                          <Link
+                            to={`/medidas/${p.id}`}
+                            className="text-brand underline"
+                          >
+                            {p.name}
+                          </Link>
+                          {size && (
+                            <span className="text-sm text-muted">
+                              {' '}
+                              ({size.text})
+                            </span>
+                          )}
+                        </span>
+                      )
+                    })}
                 </span>
               ) : (
                 <span className="text-muted">Sin dato</span>

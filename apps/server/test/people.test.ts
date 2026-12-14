@@ -30,6 +30,8 @@ type Person = {
   name: string
   isMe: boolean
   notes: string
+  size: string
+  sizeTable: string | null
   takes: unknown[]
 }
 
@@ -82,6 +84,8 @@ test('measurement validation', async () => {
       ],
     },
     { name: 'x', notes: 'x'.repeat(5001) },
+    { name: 'x', size: 'x'.repeat(21) },
+    { name: 'x', sizeTable: 'otra' },
   ]
   for (const b of bad)
     assert.equal(
@@ -97,6 +101,8 @@ test('choosing who is «yo» keeps the other person measurements', async () => {
       name: 'A',
       isMe: true,
       notes: 'n',
+      size: 'M',
+      sizeTable: 'women',
       takes: [take],
     })
   ).json()) as Person
@@ -105,6 +111,7 @@ test('choosing who is «yo» keeps the other person measurements', async () => {
   assert.equal(after.isMe, false)
   assert.equal(after.notes, 'n')
   assert.deepEqual(after.takes, [take])
+  assert.deepEqual([after.size, after.sizeTable], ['M', 'women'])
 })
 
 test('a person saved before measurements existed reads with defaults', async () => {
@@ -125,4 +132,5 @@ test('a person saved before measurements existed reads with defaults', async () 
   )
   const old = await createPeopleStore(dir).get('old')
   assert.deepEqual([old?.notes, old?.takes], ['', []])
+  assert.deepEqual([old?.size, old?.sizeTable], ['', null])
 })

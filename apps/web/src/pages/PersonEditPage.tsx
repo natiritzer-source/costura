@@ -8,6 +8,7 @@ import {
 } from '../components/classes.ts'
 import { ErrorMessage, MissingItem, Page } from '../components/ui.tsx'
 import { toInput } from '../lib/api.ts'
+import SizeFields, { type SizeDraft } from '../features/people/SizeFields.tsx'
 import { updatePerson, usePerson } from '../features/people/api.ts'
 import type { Person } from '../features/people/types.ts'
 
@@ -17,6 +18,10 @@ function EditForm({ person }: { person: Person }) {
   const [name, setName] = useState(person.name)
   const [isMe, setIsMe] = useState(person.isMe)
   const [notes, setNotes] = useState(person.notes)
+  const [size, setSize] = useState<SizeDraft>({
+    size: person.size,
+    sizeTable: person.sizeTable,
+  })
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -31,6 +36,7 @@ function EditForm({ person }: { person: Person }) {
         name: name.trim(),
         isMe,
         notes,
+        ...size,
       })
       navigate(`/medidas/${person.id}`)
     } catch (e) {
@@ -67,6 +73,7 @@ function EditForm({ person }: { person: Person }) {
           Solo una persona puede ser «yo»: si marcas esta, la otra deja de
           serlo.
         </p>
+        <SizeFields value={size} onChange={setSize} />
         <div className="space-y-1">
           <label htmlFor={`${id}-notes`} className="font-medium">
             Notas

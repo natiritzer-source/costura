@@ -8,6 +8,7 @@ import {
 } from '../components/classes.ts'
 import { ErrorMessage, Page } from '../components/ui.tsx'
 import MeasureFields from '../features/people/MeasureFields.tsx'
+import SizeFields, { type SizeDraft } from '../features/people/SizeFields.tsx'
 import { createPerson } from '../features/people/api.ts'
 import { buildTake, emptyDraft } from '../features/people/takeDraft.ts'
 
@@ -17,6 +18,7 @@ export default function PersonNewPage() {
   const [name, setName] = useState('')
   const [isMe, setIsMe] = useState(false)
   const [notes, setNotes] = useState('')
+  const [size, setSize] = useState<SizeDraft>({ size: '', sizeTable: null })
   const [draft, setDraft] = useState(emptyDraft)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -33,6 +35,7 @@ export default function PersonNewPage() {
         name: name.trim(),
         isMe,
         notes,
+        ...size,
         takes: built.take ? [built.take] : [],
       })
       navigate(`/medidas/${person.id}`)
@@ -69,6 +72,7 @@ export default function PersonNewPage() {
             />
             Soy yo
           </label>
+          <SizeFields value={size} onChange={setSize} />
           <div className="space-y-1">
             <label htmlFor={`${id}-notes`} className="font-medium">
               Notas

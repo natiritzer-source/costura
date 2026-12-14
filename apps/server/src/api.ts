@@ -320,6 +320,8 @@ export function createApi({
               await people.update(other.id, {
                 name: other.name,
                 notes: other.notes,
+                size: other.size,
+                sizeTable: other.sizeTable,
                 takes: other.takes,
                 isMe: false,
               })

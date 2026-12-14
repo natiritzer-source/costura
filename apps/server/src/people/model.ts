@@ -40,11 +40,17 @@ export type Take = {
   custom: { name: string; value: number }[]
 }
 
+// Which size table fits this person, to recommend a size from measurements.
+export const SIZE_TABLES = ['women', 'men'] as const
+export type SizeTable = (typeof SIZE_TABLES)[number]
+
 export type Person = {
   id: string
   name: string
   isMe: boolean
   notes: string
+  size: string // by eye: «M», «42», «8 años», or ''
+  sizeTable: SizeTable | null
   takes: Take[] // in the order they were taken
   createdAt: string
   updatedAt: string
@@ -53,5 +59,7 @@ export type PersonInput = Omit<Person, 'id' | 'createdAt' | 'updatedAt'>
 export const PERSON_DEFAULTS = {
   isMe: false,
   notes: '',
+  size: '',
+  sizeTable: null,
   takes: [],
 } satisfies Partial<Person>

@@ -3,10 +3,16 @@ import {
   fail,
   list,
   number,
+  oneOf,
   text,
   validator,
 } from '../shared/validate.ts'
-import { MEASURE_KEYS, type MeasureKey, type PersonInput } from './model.ts'
+import {
+  MEASURE_KEYS,
+  SIZE_TABLES,
+  type MeasureKey,
+  type PersonInput,
+} from './model.ts'
 
 // A measurement in cm: required, more than 0 and up to 300.
 const cm = (value: unknown, field: string) =>
@@ -35,6 +41,8 @@ export const validatePersonInput = validator<PersonInput>(
           ? b.isMe
           : fail('«Soy yo»: valor inválido.'),
     notes: text(b.notes, 'Notas', 5000),
+    size: text(b.size, 'Talle', 20),
+    sizeTable: oneOf(b.sizeTable, SIZE_TABLES, 'Tabla de talles') ?? null,
     takes: list(b.takes, 'Tomas de medidas', 200, (t) => {
       const day = date(t.date, 'Fecha de la toma')
       if (!day) fail('Fecha de la toma: falta.')
