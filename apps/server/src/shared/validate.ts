@@ -6,8 +6,13 @@ export const fail = (message: string): never => {
   throw new Invalid(message)
 }
 
+// A photo in DATA_DIR/files.
 export const FILE_ID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/
+
+// Any file in DATA_DIR/files: a photo or a PDF.
+export const DOCUMENT_ID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|pdf)$/
 
 export function text(
   value: unknown,
@@ -118,10 +123,14 @@ export function composition(
   })
 }
 
+export function link(value: unknown, field: string): string {
+  const url = text(value, field, 500)
+  if (url && !/^https?:\/\/\S+$/i.test(url))
+    fail(`${field}: tiene que empezar con http:// o https://.`)
+  return url
+}
+
 export function common(b: Record<string, unknown>): Common {
-  const storeUrl = text(b.storeUrl, 'Link de la tienda', 500)
-  if (storeUrl && !/^https?:\/\/\S+$/i.test(storeUrl))
-    fail('Link de la tienda: tiene que empezar con http:// o https://.')
   const purchasedAt = text(b.purchasedAt, 'Fecha de compra', 10)
   if (purchasedAt && !/^\d{4}-\d{2}-\d{2}$/.test(purchasedAt))
     fail('Fecha de compra: formato inválido.')
@@ -129,7 +138,7 @@ export function common(b: Record<string, unknown>): Common {
     name: text(b.name, 'Nombre', 80),
     color: text(b.color, 'Color', 60),
     store: text(b.store, 'Tienda', 120),
-    storeUrl,
+    storeUrl: link(b.storeUrl, 'Link de la tienda'),
     notes: text(b.notes, 'Notas', 2000),
     photos: photos(b.photos),
     archived:

@@ -1,8 +1,10 @@
 // Checks a project sent by the browser. Whether the people in `madeFor` exist is
 // checked by the API, which can read them.
 import {
+  DOCUMENT_ID,
   date,
   fail,
+  link,
   list,
   number,
   oneOf,
@@ -11,7 +13,7 @@ import {
   text,
   validator,
 } from '../shared/validate.ts'
-import { STATUSES, type ProjectInput } from './model.ts'
+import { MAX_PATTERN_FILES, STATUSES, type ProjectInput } from './model.ts'
 
 const id = (value: unknown, field: string) => text(value, field, 60, true)
 const flag = (value: unknown) =>
@@ -53,8 +55,16 @@ export const validateProjectInput = validator<ProjectInput>((b) => {
     madeFor: [...new Set(madeFor)],
     patterns: list(b.patterns, 'Patrones', 5, (r) => ({
       name: text(r.name, 'Patrón', 120, true),
+      url: link(r.url, 'Link del patrón'),
       size: text(r.size, 'Talle', 40),
       notes: text(r.notes, 'Ajustes', 1000),
+      files: list(r.files, 'Documentos', MAX_PATTERN_FILES, (f) => ({
+        id:
+          typeof f.id === 'string' && DOCUMENT_ID.test(f.id)
+            ? f.id
+            : fail('Documento: archivo inválido.'),
+        name: text(f.name, 'Nombre del documento', 200, true),
+      })),
     })),
     fabrics: list(b.fabrics, 'Telas', 20, (r) => {
       const { id: fabricId, wanted } = stashOrWanted(

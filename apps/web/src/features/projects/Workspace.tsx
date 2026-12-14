@@ -1,15 +1,10 @@
-// The project's workspace: patterns (as text for now), fabrics and notions from
+// The project's workspace: patterns, fabrics and notions from
 // the stash or still to buy, other materials, what is needed, used and missing,
 // and what the materials cost. Every change is saved right away.
 import { useId, useState, type ReactNode } from 'react'
-import { Layers, Link2, Package, Trash2 } from 'lucide-react'
+import { Layers, Link2, Package } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import {
-  buttonSecondary,
-  card,
-  iconButton,
-  input,
-} from '../../components/classes.ts'
+import { buttonSecondary, card, input } from '../../components/classes.ts'
 import type { Photo } from '../../components/common.ts'
 import { parsePrice } from '../../components/commonDraft.ts'
 import { formatPrice } from '../../components/format.ts'
@@ -23,6 +18,8 @@ import {
   withUsed,
 } from '../notions/format.ts'
 import type { Notion } from '../notions/types.ts'
+import PatternList from './PatternList.tsx'
+import { Remove, SavedInput } from './RowInputs.tsx'
 import { fabricRow, notionRow } from './rows.ts'
 import StashPicker, { type Choice } from './StashPicker.tsx'
 import type { Project, ProjectInput } from './types.ts'
@@ -59,81 +56,12 @@ const amount = (text: string, apply: (n: number | null) => void) => {
   apply(n)
 }
 
-// A text input that saves when it loses focus, if it changed.
-function SavedInput({
-  label,
-  value,
-  onSave,
-  inputMode,
-  maxLength,
-  className = '',
-}: {
-  label: string
-  value: string
-  onSave: (v: string) => boolean | void
-  inputMode?: 'decimal'
-  maxLength?: number
-  className?: string
-}) {
-  const id = useId()
-  const [text, setText] = useState(value)
-  const [seen, setSeen] = useState(value)
-  if (value !== seen) {
-    setSeen(value)
-    setText(value)
-  }
-  return (
-    <div className={`space-y-1 ${className}`}>
-      <label htmlFor={id} className="text-sm text-muted">
-        {label}
-      </label>
-      <input
-        id={id}
-        className={input}
-        value={text}
-        inputMode={inputMode}
-        maxLength={maxLength}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={() => {
-          if (text !== value && onSave(text) === false) setText(value)
-        }}
-        onKeyDown={(e) =>
-          e.key === 'Enter' && (e.target as HTMLInputElement).blur()
-        }
-      />
-    </div>
-  )
-}
-
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className={`${card} space-y-4 p-5`} aria-label={title}>
       <h2 className="text-lg font-semibold">{title}</h2>
       {children}
     </section>
-  )
-}
-
-function Remove({
-  label,
-  onClick,
-  busy,
-}: {
-  label: string
-  onClick: () => void
-  busy: boolean
-}) {
-  return (
-    <button
-      type="button"
-      className={`${iconButton} self-end`}
-      aria-label={label}
-      title="Quitar"
-      onClick={onClick}
-      disabled={busy}
-    >
-      <Trash2 className="size-4" aria-hidden />
-    </button>
   )
 }
 
@@ -228,7 +156,6 @@ export default function Workspace({
 }: Props) {
   const [patternName, setPatternName] = useState('')
   const [otherName, setOtherName] = useState('')
-  const patternId = useId()
   const otherId = useId()
   // While it is an idea, what you add is a candidate.
   const asOption = project.status === 'idea'
@@ -306,108 +233,15 @@ export default function Workspace({
       )}
 
       <Section title="Patrones">
-        {project.patterns.length === 0 && (
-          <p className="text-sm text-muted">
-            Anota el patrón que vas a usar, su talle y los ajustes.
-          </p>
-        )}
-        <ul className="space-y-3">
-          {project.patterns.map((p, i) => (
-            <li
-              key={i}
-              className="flex flex-wrap items-start gap-2 border-b border-line pb-3 last:border-0"
-            >
-              <SavedInput
-                label="Patrón"
-                className="min-w-48 flex-[2]"
-                value={p.name}
-                maxLength={120}
-                onSave={(v) =>
-                  v.trim()
-                    ? save((cur) => ({
-                        patterns: replace(cur.patterns, i, {
-                          ...cur.patterns[i],
-                          name: v.trim(),
-                        }),
-                      }))
-                    : false
-                }
-              />
-              <SavedInput
-                label="Talle"
-                className="w-24"
-                value={p.size}
-                maxLength={40}
-                onSave={(v) =>
-                  save((cur) => ({
-                    patterns: replace(cur.patterns, i, {
-                      ...cur.patterns[i],
-                      size: v,
-                    }),
-                  }))
-                }
-              />
-              <SavedInput
-                label="Ajustes"
-                className="min-w-48 flex-[3]"
-                value={p.notes}
-                maxLength={1000}
-                onSave={(v) =>
-                  save((cur) => ({
-                    patterns: replace(cur.patterns, i, {
-                      ...cur.patterns[i],
-                      notes: v,
-                    }),
-                  }))
-                }
-              />
-              <Remove
-                label={`Quitar el patrón ${p.name}`}
-                busy={busy}
-                onClick={() =>
-                  save((cur) => ({
-                    patterns: cur.patterns.filter((_, j) => j !== i),
-                  }))
-                }
-              />
-            </li>
-          ))}
-        </ul>
-        {project.patterns.length < 5 && (
-          <form
-            className="flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (!patternName.trim()) return
-              save((cur) => ({
-                patterns: [
-                  ...cur.patterns,
-                  { name: patternName.trim(), size: '', notes: '' },
-                ],
-              }))
-              setPatternName('')
-            }}
-          >
-            <label htmlFor={patternId} className="sr-only">
-              Nombre del patrón
-            </label>
-            <input
-              id={patternId}
-              className={input}
-              value={patternName}
-              maxLength={120}
-              placeholder="Nombre del patrón, por ejemplo «Wiksten Shift»"
-              onChange={(e) => setPatternName(e.target.value)}
-            />
-            <button
-              type="submit"
-              className={`${buttonSecondary} whitespace-nowrap`}
-              disabled={busy || !patternName.trim()}
-            >
-              Agregar patrón
-            </button>
-          </form>
-        )}
+        <PatternList
+          patterns={project.patterns}
+          draft={patternName}
+          onDraft={setPatternName}
+          busy={busy}
+          onChange={(change) =>
+            save((cur) => ({ patterns: change(cur.patterns) }))
+          }
+        />
       </Section>
 
       <Section title="Telas">

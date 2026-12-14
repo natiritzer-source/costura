@@ -31,7 +31,8 @@ export async function resizeImage(file: Blob, maxSide: number): Promise<Blob> {
   return encode(canvas)
 }
 
-async function upload(blob: Blob): Promise<string> {
+// `what` names it in the messages.
+export async function upload(blob: Blob, what = 'la foto'): Promise<string> {
   let res: Response
   try {
     res = await fetch('/api/files', {
@@ -40,14 +41,14 @@ async function upload(blob: Blob): Promise<string> {
       body: blob,
     })
   } catch {
-    throw new Error('No se pudo subir la foto: no hay conexión con el server.')
+    throw new Error(`No se pudo subir ${what}: no hay conexión con el server.`)
   }
   const body = (await res.json().catch(() => null)) as {
     id?: string
     error?: string
   } | null
   if (!res.ok || !body?.id)
-    throw new Error(body?.error ?? 'No se pudo subir la foto.')
+    throw new Error(body?.error ?? `No se pudo subir ${what}.`)
   return body.id
 }
 

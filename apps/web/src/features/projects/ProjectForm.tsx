@@ -1,5 +1,6 @@
 // Add or edit a project's own data. The workspace (patterns, fabrics,
-// notions) is edited on the project's page and kept as it is here.
+// notions) is edited on the project's page and kept as it is here; a new
+// project can start with its patterns.
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { TagInput } from '../../components/CommonFields.tsx'
@@ -15,6 +16,8 @@ import { ErrorMessage } from '../../components/ui.tsx'
 import { useMeta } from '../../lib/meta.ts'
 import { usePeople } from '../people/api.ts'
 import PeoplePicker from '../people/PeoplePicker.tsx'
+import PatternList from './PatternList.tsx'
+import { newPattern } from './patterns.ts'
 import { STATUS_LABELS } from './statuses.ts'
 import {
   STATUSES,
@@ -66,6 +69,9 @@ export default function ProjectForm({
   const [description, setDescription] = useState(initial?.description ?? '')
   const [photos, setPhotos] = useState<Photo[]>(initial?.photos ?? [])
   const [uploading, setUploading] = useState(false)
+  const [patterns, setPatterns] = useState(initial?.patterns ?? [])
+  const [patternDraft, setPatternDraft] = useState('')
+  const [uploadingDocs, setUploadingDocs] = useState(false)
   const [startedAt, setStartedAt] = useState(initial?.startedAt ?? '')
   const [deadline, setDeadline] = useState(initial?.deadline ?? '')
   const [finishedAt, setFinishedAt] = useState(initial?.finishedAt ?? '')
@@ -79,6 +85,8 @@ export default function ProjectForm({
     setError(null)
     if (!title.trim()) return setError('Ponle un título al proyecto.')
     if (uploading) return setError('Espera a que terminen de subir las fotos.')
+    if (uploadingDocs)
+      return setError('Espera a que termine de subir el documento del patrón.')
     setSaving(true)
     try {
       await onSubmit({
@@ -91,7 +99,11 @@ export default function ProjectForm({
         finishedAt,
         tags,
         madeFor,
-        patterns: initial?.patterns ?? [],
+        // A name or link typed but not added yet counts too.
+        patterns:
+          patternDraft.trim() && patterns.length < 5
+            ? [...patterns, newPattern(patternDraft)]
+            : patterns,
         fabrics: initial?.fabrics ?? [],
         notions: initial?.notions ?? [],
         others: initial?.others ?? [],
@@ -153,6 +165,21 @@ export default function ProjectForm({
           onBusy={setUploading}
         />
       </section>
+
+      {/* On a saved project they are edited on its page. */}
+      {!initial && (
+        <section className={`${card} space-y-4 p-5`} aria-label="Patrones">
+          <h2 className="text-lg font-semibold">Patrones</h2>
+          <PatternList
+            patterns={patterns}
+            draft={patternDraft}
+            onDraft={setPatternDraft}
+            busy={saving}
+            onChange={setPatterns}
+            onUploading={setUploadingDocs}
+          />
+        </section>
+      )}
 
       <section className={`${card} space-y-5 p-5`}>
         <PeoplePicker

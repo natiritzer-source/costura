@@ -1,14 +1,19 @@
 // JSON API. Routes are matched by method and path pattern; add new endpoints to `routes`.
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createReadStream, readFileSync } from 'node:fs'
-import { FILE_TYPES, typeOf, type FileStore } from './files/store.ts'
+import {
+  FILE_TYPES,
+  IMAGE_TYPES,
+  typeOf,
+  type FileStore,
+} from './files/store.ts'
 import type { Backups } from './backups/backups.ts'
 import type { Photo } from './shared/model.ts'
 import type { NotionStore } from './notions/store.ts'
 import type { PeopleStore } from './people/store.ts'
 import { validatePersonInput } from './people/validate.ts'
 import type { ProjectStore } from './projects/store.ts'
-import type { ProjectInput } from './projects/model.ts'
+import type { ProjectInput, ProjectPattern } from './projects/model.ts'
 import { validateProjectInput } from './projects/validate.ts'
 import { validateNotionInput } from './notions/validate.ts'
 import type { FabricStore } from './fabrics/store.ts'
@@ -24,6 +29,8 @@ const { version } = JSON.parse(
 
 const MAX_JSON = 64 * 1024
 const MAX_FILE = 5 * 1024 * 1024
+const MAX_PDF = 50 * 1024 * 1024
+const MAX_DROPPED = 200 * 1024 * 1024
 
 class HttpError extends Error {
   status: number
@@ -70,9 +77,12 @@ async function readBody(req: IncomingMessage, max: number): Promise<Buffer> {
   let size = 0
   for await (const chunk of req as AsyncIterable<Buffer>) {
     size += chunk.length
-    if (size > max) throw new HttpError(413, 'Los datos son demasiado grandes.')
-    chunks.push(chunk)
+    if (size <= max) chunks.push(chunk)
+    // Too big: the rest is received and dropped, because stopping halfway cuts
+    // the connection before the browser gets the message. Up to a point.
+    else if (size > MAX_DROPPED) break
   }
+  if (size > max) throw new HttpError(413, 'Los datos son demasiado grandes.')
   return Buffer.concat(chunks)
 }
 
@@ -120,12 +130,17 @@ async function validBody<T>(
 }
 
 type Stocked = { location: string; tags: string[] }
-// The photo files an item uses (people have none).
-const fileIds = (item: object) =>
-  ((item as { photos?: Photo[] }).photos ?? []).flatMap((p) => [
-    p.full,
-    p.thumb,
-  ])
+// The files an item uses: its photos and the documents of its patterns.
+function fileIds(item: object): string[] {
+  const { photos = [], patterns = [] } = item as {
+    photos?: Photo[]
+    patterns?: ProjectPattern[]
+  }
+  return [
+    ...photos.flatMap((p) => [p.full, p.thumb]),
+    ...patterns.flatMap((p) => p.files.map((f) => f.id)),
+  ]
+}
 const sorted = (values: string[]) =>
   [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'))
 
@@ -393,7 +408,7 @@ export function createApi({
           const page = await reading(() =>
             readPage(url, { accept: 'image', maxBytes: MAX_FILE }),
           )
-          if (!FILE_TYPES[page.type])
+          if (!IMAGE_TYPES[page.type])
             throw new HttpError(415, 'La foto no es JPG, PNG ni WebP.')
           return { status: 200, bytes: { data: page.body, type: page.type } }
         },
@@ -408,9 +423,13 @@ export function createApi({
             .trim()
             .toLowerCase()
           if (!FILE_TYPES[type])
-            throw new HttpError(415, 'Solo fotos JPG, PNG o WebP.')
-          const data = await readBody(req, MAX_FILE)
+            throw new HttpError(415, 'Solo fotos JPG, PNG o WebP, o un PDF.')
+          const isPdf = type === 'application/pdf'
+          const data = await readBody(req, isPdf ? MAX_PDF : MAX_FILE)
           if (!data.length) throw new HttpError(400, 'El archivo está vacío.')
+          // Some PDFs have a few bytes before their mark.
+          if (isPdf && !data.subarray(0, 1024).includes('%PDF-'))
+            throw new HttpError(415, 'El archivo no es un PDF.')
           return { status: 201, body: { id: await files.save(data, type) } }
         },
       },

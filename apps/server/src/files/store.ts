@@ -4,12 +4,16 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { statSync } from 'node:fs'
 import path from 'node:path'
-import { FILE_ID } from '../shared/validate.ts'
+import { DOCUMENT_ID } from '../shared/validate.ts'
 
-export const FILE_TYPES: Record<string, string> = {
+export const IMAGE_TYPES: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
+}
+export const FILE_TYPES: Record<string, string> = {
+  ...IMAGE_TYPES,
+  'application/pdf': 'pdf',
 }
 export const typeOf = (id: string) =>
   Object.keys(FILE_TYPES).find((t) => id.endsWith('.' + FILE_TYPES[t])) ??
@@ -27,12 +31,12 @@ export function createFileStore(dir: string) {
     },
     // The file's path, or null when the id is not valid or the file is gone.
     open(id: string): string | null {
-      if (!FILE_ID.test(id)) return null
+      if (!DOCUMENT_ID.test(id)) return null
       const file = path.join(dir, id)
       return statSync(file, { throwIfNoEntry: false })?.isFile() ? file : null
     },
     async remove(id: string) {
-      if (FILE_ID.test(id)) await rm(path.join(dir, id), { force: true })
+      if (DOCUMENT_ID.test(id)) await rm(path.join(dir, id), { force: true })
     },
   }
 }

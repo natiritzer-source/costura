@@ -13,8 +13,41 @@ export const STATUSES = [
 ] as const
 export type ProjectStatus = (typeof STATUSES)[number]
 
-// A pattern as text until the pattern library exists.
-export type ProjectPattern = { name: string; size: string; notes: string }
+// A document of a pattern: a PDF or a photo in DATA_DIR/files, and the name it
+// had when it was uploaded.
+export type PatternFile = { id: string; name: string }
+export const MAX_PATTERN_FILES = 5
+// A pattern of this project, until the pattern library exists.
+export type ProjectPattern = {
+  name: string
+  url: string // where it comes from, or ''
+  size: string
+  notes: string
+  files: PatternFile[]
+}
+
+// A link typed where the name goes: the link, and a name read from it.
+export function splitLink(typed: string): { name: string; url: string } {
+  const text = typed.trim()
+  if (!/^https?:\/\/\S+$/i.test(text) || !URL.canParse(text))
+    return { name: text, url: '' }
+  const { pathname, hostname } = new URL(text)
+  const last = pathname.split('/').filter(Boolean).at(-1) ?? ''
+  let words = last
+  try {
+    words = decodeURIComponent(last)
+  } catch {
+    // Not valid encoding: as it is.
+  }
+  words = words
+    .replace(/\.(pdf|html?|php)$/i, '')
+    .replace(/[-_+\s]+/g, ' ')
+    .trim()
+  const name = words
+    ? words[0].toUpperCase() + words.slice(1)
+    : hostname.replace(/^www\./, '')
+  return { name: name.slice(0, 120), url: text }
+}
 // A fabric from the stash, or one to buy (`fabricId` null, described in
 // `wanted`). `use` says what it is for («delantero», «forro»). An `option` is a
 // candidate while choosing: it does not count for what is missing or the cost.
@@ -66,10 +99,16 @@ export const PROJECT_DEFAULTS = { others: [] } satisfies Partial<Project>
 
 // Rows saved before «necesito», «por comprar» and options existed.
 const OLD_FABRIC_ROW = { wanted: '', neededMeters: null, option: false }
+const OLD_PATTERN_ROW = { url: '', files: [] }
 const OLD_NOTION_ROW = { wanted: '', neededAmount: null, option: false }
 export function upgradeProject(p: Project): Project {
   return {
     ...p,
+    patterns: p.patterns.map((old) => {
+      // Saved before patterns had a link and documents.
+      const row = { ...OLD_PATTERN_ROW, ...old }
+      return row.url ? row : { ...row, ...splitLink(row.name) }
+    }),
     fabrics: p.fabrics.map((f) => ({ ...OLD_FABRIC_ROW, ...f })),
     notions: p.notions.map((n) => ({ ...OLD_NOTION_ROW, ...n })),
   }

@@ -249,7 +249,7 @@ function Details({ initial }: { initial: Project }) {
       <ConfirmDialog
         open={confirming}
         title={`¿Eliminar ${project.title}?`}
-        message="Se borra el proyecto con sus fotos. Lo que anotaste como usado vuelve a contar en tus telas y tu mercería."
+        message="Se borra el proyecto con sus fotos y los documentos de sus patrones. Lo que anotaste como usado vuelve a contar en tus telas y tu mercería."
         confirmLabel="Eliminar"
         busy={busy}
         error={dialogError}
