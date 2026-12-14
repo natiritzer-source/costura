@@ -169,7 +169,6 @@ export default function ProjectForm({
       {/* On a saved project they are edited on its page. */}
       {!initial && (
         <section className={`${card} space-y-4 p-5`} aria-label="Patrones">
-          <h2 className="text-lg font-semibold">Patrones</h2>
           <PatternList
             patterns={patterns}
             draft={patternDraft}

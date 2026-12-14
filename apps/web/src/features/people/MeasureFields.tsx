@@ -1,12 +1,8 @@
 // The date, every measurement with its guide, and your own measures.
-import { useId } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
-import {
-  buttonSecondary,
-  card,
-  iconButton,
-  input,
-} from '../../components/classes.ts'
+import { useId, useState } from 'react'
+import { Trash2 } from 'lucide-react'
+import { card, iconButton, input } from '../../components/classes.ts'
+import AddSection from '../../components/AddSection.tsx'
 import { MEASURE_GROUPS } from './measures.ts'
 import type { TakeDraft } from './takeDraft.ts'
 
@@ -21,6 +17,8 @@ export default function MeasureFields({
 }) {
   const id = useId()
   const { custom } = draft
+  // The row just added, to write in it at once.
+  const [added, setAdded] = useState<number | null>(null)
   const setCustom = (next: TakeDraft['custom']) =>
     onChange({ ...draft, custom: next })
 
@@ -80,69 +78,67 @@ export default function MeasureFields({
       ))}
 
       <section className={`${card} space-y-4 p-5`} aria-label="Medidas propias">
-        <h2 className="text-lg font-semibold">Medidas propias</h2>
-        <p className="text-sm text-muted">
-          Lo que no está en la lista: largo de falda que te gusta, contorno de
-          cabeza…
-        </p>
-        {custom.map((c, i) => (
-          <div key={i} className="flex flex-wrap items-end gap-2">
-            <div className="min-w-48 flex-1 space-y-1">
-              <label htmlFor={`${id}-cn${i}`} className="text-sm text-muted">
-                Nombre de la medida
-              </label>
-              <input
-                id={`${id}-cn${i}`}
-                className={input}
-                maxLength={40}
-                value={c.name}
-                onChange={(e) =>
-                  setCustom(
-                    custom.map((x, j) =>
-                      j === i ? { ...x, name: e.target.value } : x,
-                    ),
-                  )
-                }
-              />
+        <AddSection
+          title="Medidas propias"
+          addLabel="Agregar medida propia"
+          has={custom.length > 0}
+          canAdd={custom.length < 30}
+          hint="Lo que no está en la lista: largo de falda que te gusta, contorno de cabeza…"
+          onAdd={() => {
+            setAdded(custom.length)
+            setCustom([...custom, { name: '', value: '' }])
+          }}
+        >
+          {custom.map((c, i) => (
+            <div key={i} className="flex flex-wrap items-end gap-2">
+              <div className="min-w-48 flex-1 space-y-1">
+                <label htmlFor={`${id}-cn${i}`} className="text-sm text-muted">
+                  Nombre de la medida
+                </label>
+                <input
+                  id={`${id}-cn${i}`}
+                  autoFocus={i === added}
+                  className={input}
+                  maxLength={40}
+                  value={c.name}
+                  onChange={(e) =>
+                    setCustom(
+                      custom.map((x, j) =>
+                        j === i ? { ...x, name: e.target.value } : x,
+                      ),
+                    )
+                  }
+                />
+              </div>
+              <div className="w-32 space-y-1">
+                <label htmlFor={`${id}-cv${i}`} className="text-sm text-muted">
+                  Centímetros
+                </label>
+                <input
+                  id={`${id}-cv${i}`}
+                  className={input}
+                  inputMode="decimal"
+                  value={c.value}
+                  onChange={(e) =>
+                    setCustom(
+                      custom.map((x, j) =>
+                        j === i ? { ...x, value: e.target.value } : x,
+                      ),
+                    )
+                  }
+                />
+              </div>
+              <button
+                type="button"
+                className={iconButton}
+                aria-label={`Quitar ${c.name || 'la medida propia'}`}
+                onClick={() => setCustom(custom.filter((_, j) => j !== i))}
+              >
+                <Trash2 className="size-4" aria-hidden />
+              </button>
             </div>
-            <div className="w-32 space-y-1">
-              <label htmlFor={`${id}-cv${i}`} className="text-sm text-muted">
-                Centímetros
-              </label>
-              <input
-                id={`${id}-cv${i}`}
-                className={input}
-                inputMode="decimal"
-                value={c.value}
-                onChange={(e) =>
-                  setCustom(
-                    custom.map((x, j) =>
-                      j === i ? { ...x, value: e.target.value } : x,
-                    ),
-                  )
-                }
-              />
-            </div>
-            <button
-              type="button"
-              className={iconButton}
-              aria-label={`Quitar ${c.name || 'la medida propia'}`}
-              onClick={() => setCustom(custom.filter((_, j) => j !== i))}
-            >
-              <Trash2 className="size-4" aria-hidden />
-            </button>
-          </div>
-        ))}
-        {custom.length < 30 && (
-          <button
-            type="button"
-            className={buttonSecondary}
-            onClick={() => setCustom([...custom, { name: '', value: '' }])}
-          >
-            <Plus className="size-4" aria-hidden />
-            Agregar medida propia
-          </button>
-        )}
+          ))}
+        </AddSection>
       </section>
     </>
   )

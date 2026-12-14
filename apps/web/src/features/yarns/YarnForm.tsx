@@ -1,7 +1,8 @@
 // Add or edit a yarn. Follows the label: what it is, the ball, how to knit it.
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import AddSection from '../../components/AddSection.tsx'
 import CommonFields from '../../components/CommonFields.tsx'
 import {
   buttonPrimary,
@@ -175,6 +176,8 @@ export default function YarnForm({
       />
     </Field>
   )
+  // The fibre just added, to write it at once.
+  const [added, setAdded] = useState<number | null>(null)
   const updateRow = (
     at: number,
     change: Partial<{ fiber: string; percent: string }>,
@@ -270,70 +273,72 @@ export default function YarnForm({
         </Field>
 
         <fieldset className="space-y-2">
-          <legend className="font-medium">Composición</legend>
-          {rows.map((r, i) => (
-            <div key={i} className="flex flex-wrap items-end gap-2">
-              <div className="min-w-36 flex-1">
-                <label
-                  htmlFor={`${id}-fiber-${i}`}
-                  className="text-sm text-muted"
+          <legend className="sr-only">Composición</legend>
+          <AddSection
+            level="p"
+            title="Composición"
+            addLabel="Agregar fibra"
+            has={rows.length > 0}
+            canAdd={rows.length < 8}
+            hint="Si la etiqueta dice de qué está hecha, agrégalo aquí."
+            onAdd={() => {
+              setAdded(rows.length)
+              setRows((l) => [
+                ...l,
+                { fiber: '', percent: l.length ? '' : '100' },
+              ])
+            }}
+          >
+            {rows.map((r, i) => (
+              <div key={i} className="flex flex-wrap items-end gap-2">
+                <div className="min-w-36 flex-1">
+                  <label
+                    htmlFor={`${id}-fiber-${i}`}
+                    className="text-sm text-muted"
+                  >
+                    Fibra {i + 1}
+                  </label>
+                  <input
+                    id={`${id}-fiber-${i}`}
+                    autoFocus={i === added}
+                    className={input}
+                    list={`${id}-fibers`}
+                    value={r.fiber}
+                    maxLength={40}
+                    onChange={(e) => updateRow(i, { fiber: e.target.value })}
+                  />
+                </div>
+                <div className="w-24">
+                  <label
+                    htmlFor={`${id}-percent-${i}`}
+                    className="text-sm text-muted"
+                  >
+                    %<span className="sr-only"> de la fibra {i + 1}</span>
+                  </label>
+                  <input
+                    id={`${id}-percent-${i}`}
+                    className={input}
+                    inputMode="decimal"
+                    value={r.percent}
+                    onChange={(e) => updateRow(i, { percent: e.target.value })}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className={iconButton}
+                  aria-label={`Quitar la fibra ${i + 1}`}
+                  onClick={() => setRows((l) => l.filter((_, j) => j !== i))}
                 >
-                  Fibra {i + 1}
-                </label>
-                <input
-                  id={`${id}-fiber-${i}`}
-                  className={input}
-                  list={`${id}-fibers`}
-                  value={r.fiber}
-                  maxLength={40}
-                  onChange={(e) => updateRow(i, { fiber: e.target.value })}
-                />
+                  <Trash2 className="size-4" aria-hidden />
+                </button>
               </div>
-              <div className="w-24">
-                <label
-                  htmlFor={`${id}-percent-${i}`}
-                  className="text-sm text-muted"
-                >
-                  %<span className="sr-only"> de la fibra {i + 1}</span>
-                </label>
-                <input
-                  id={`${id}-percent-${i}`}
-                  className={input}
-                  inputMode="decimal"
-                  value={r.percent}
-                  onChange={(e) => updateRow(i, { percent: e.target.value })}
-                />
-              </div>
-              <button
-                type="button"
-                className={iconButton}
-                aria-label={`Quitar la fibra ${i + 1}`}
-                onClick={() => setRows((l) => l.filter((_, j) => j !== i))}
-              >
-                <Trash2 className="size-4" aria-hidden />
-              </button>
-            </div>
-          ))}
-          <datalist id={`${id}-fibers`}>
-            {FIBERS.map((f) => (
-              <option key={f.id} value={f.label} />
             ))}
-          </datalist>
-          {rows.length < 8 && (
-            <button
-              type="button"
-              className={buttonSecondary}
-              onClick={() =>
-                setRows((l) => [
-                  ...l,
-                  { fiber: '', percent: l.length ? '' : '100' },
-                ])
-              }
-            >
-              <Plus className="size-4" aria-hidden />
-              Agregar fibra
-            </button>
-          )}
+            <datalist id={`${id}-fibers`}>
+              {FIBERS.map((f) => (
+                <option key={f.id} value={f.label} />
+              ))}
+            </datalist>
+          </AddSection>
           {composition.length > 0 && total !== 100 && (
             <p className="text-sm text-amber-700 dark:text-amber-300">
               Las fibras suman {num(total)}%, no 100%. Puedes guardarla igual.

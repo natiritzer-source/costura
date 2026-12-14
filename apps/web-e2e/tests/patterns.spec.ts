@@ -57,6 +57,7 @@ test('a new project takes the pattern link and its document, and shows it', asyn
   ).toBeVisible()
 
   // Typed but not added: it is kept anyway.
+  await patterns.getByRole('button', { name: 'Agregar patrón' }).click()
   await patterns.getByLabel('Nombre o link del patrón').fill('Short')
   await page.getByRole('button', { name: 'Crear proyecto' }).click()
   await expect(
@@ -84,6 +85,7 @@ test('a new project takes the pattern link and its document, and shows it', asyn
   await expect(viewer).toBeHidden()
 
   // A document on its own makes a pattern with its name.
+  await patterns.getByRole('button', { name: 'Agregar patrón' }).click()
   await patterns
     .getByLabel('Subir documento de un patrón nuevo')
     .setInputFiles({

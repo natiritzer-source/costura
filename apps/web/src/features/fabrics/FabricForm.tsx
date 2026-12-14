@@ -8,6 +8,7 @@ import {
   card,
   input,
 } from '../../components/classes.ts'
+import AddSection from '../../components/AddSection.tsx'
 import CommonFields from '../../components/CommonFields.tsx'
 import { fromDraft, toDraft } from '../../components/commonDraft.ts'
 import { ErrorMessage, SourceTag } from '../../components/ui.tsx'
@@ -169,6 +170,8 @@ export default function FabricForm({
   const care = careMine ?? suggestion.care ?? ''
   const shrinkage = shrinkMine ?? suggestion.shrinkage ?? ''
 
+  // The fibre just added, to choose it at once.
+  const [added, setAdded] = useState<number | null>(null)
   const updateRow = (key: number, change: Partial<Row>) =>
     setRows((current) =>
       current.map((r) => (r.key === key ? { ...r, ...change } : r)),
@@ -289,98 +292,100 @@ export default function FabricForm({
         </div>
 
         <fieldset className="space-y-2">
-          <legend className="font-medium">Composición</legend>
-          {rows.length === 0 && (
-            <p className="text-sm text-muted">
-              Si la etiqueta dice de qué está hecha, agrégalo aquí.
-            </p>
-          )}
-          {rows.map((r, i) => (
-            <div key={r.key} className="flex flex-wrap items-end gap-2">
-              <div className="min-w-36 flex-1">
-                <label
-                  htmlFor={`${id}-fiber-${r.key}`}
-                  className="text-sm text-muted"
-                >
-                  Fibra {i + 1}
-                </label>
-                <select
-                  id={`${id}-fiber-${r.key}`}
-                  className={input}
-                  value={r.fiber}
-                  onChange={(e) => updateRow(r.key, { fiber: e.target.value })}
-                >
-                  {FIBERS.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {r.fiber === OTHER_FIBER && (
-                <div className="min-w-36 flex-1">
-                  <label
-                    htmlFor={`${id}-fiber-other-${r.key}`}
-                    className="text-sm text-muted"
-                  >
-                    ¿Cuál?
-                  </label>
-                  <input
-                    id={`${id}-fiber-other-${r.key}`}
-                    className={input}
-                    value={r.other}
-                    maxLength={40}
-                    onChange={(e) =>
-                      updateRow(r.key, { other: e.target.value })
-                    }
-                  />
-                </div>
-              )}
-              <div className="w-24">
-                <label
-                  htmlFor={`${id}-percent-${r.key}`}
-                  className="text-sm text-muted"
-                >
-                  %<span className="sr-only"> de la fibra {i + 1}</span>
-                </label>
-                <input
-                  id={`${id}-percent-${r.key}`}
-                  className={input}
-                  inputMode="decimal"
-                  value={r.percent}
-                  onChange={(e) =>
-                    updateRow(r.key, { percent: e.target.value })
-                  }
-                />
-              </div>
-              <button
-                type="button"
-                className={buttonSecondary}
-                onClick={() =>
-                  setRows((current) => current.filter((x) => x.key !== r.key))
-                }
-              >
-                Quitar
-              </button>
-            </div>
-          ))}
-          <button
-            type="button"
-            className={buttonSecondary}
-            onClick={() =>
+          <legend className="sr-only">Composición</legend>
+          <AddSection
+            level="p"
+            title="Composición"
+            addLabel="Agregar fibra"
+            has={rows.length > 0}
+            hint="Si la etiqueta dice de qué está hecha, agrégalo aquí."
+            onAdd={() => {
+              const key = nextKey++
+              setAdded(key)
               setRows((current) => [
                 ...current,
                 {
-                  key: nextKey++,
+                  key,
                   fiber: 'algodón',
                   other: '',
                   percent: current.length ? '' : '100',
                 },
               ])
-            }
+            }}
           >
-            Agregar fibra
-          </button>
+            {rows.map((r, i) => (
+              <div key={r.key} className="flex flex-wrap items-end gap-2">
+                <div className="min-w-36 flex-1">
+                  <label
+                    htmlFor={`${id}-fiber-${r.key}`}
+                    className="text-sm text-muted"
+                  >
+                    Fibra {i + 1}
+                  </label>
+                  <select
+                    id={`${id}-fiber-${r.key}`}
+                    autoFocus={r.key === added}
+                    className={input}
+                    value={r.fiber}
+                    onChange={(e) =>
+                      updateRow(r.key, { fiber: e.target.value })
+                    }
+                  >
+                    {FIBERS.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {r.fiber === OTHER_FIBER && (
+                  <div className="min-w-36 flex-1">
+                    <label
+                      htmlFor={`${id}-fiber-other-${r.key}`}
+                      className="text-sm text-muted"
+                    >
+                      ¿Cuál?
+                    </label>
+                    <input
+                      id={`${id}-fiber-other-${r.key}`}
+                      className={input}
+                      value={r.other}
+                      maxLength={40}
+                      onChange={(e) =>
+                        updateRow(r.key, { other: e.target.value })
+                      }
+                    />
+                  </div>
+                )}
+                <div className="w-24">
+                  <label
+                    htmlFor={`${id}-percent-${r.key}`}
+                    className="text-sm text-muted"
+                  >
+                    %<span className="sr-only"> de la fibra {i + 1}</span>
+                  </label>
+                  <input
+                    id={`${id}-percent-${r.key}`}
+                    className={input}
+                    inputMode="decimal"
+                    value={r.percent}
+                    onChange={(e) =>
+                      updateRow(r.key, { percent: e.target.value })
+                    }
+                  />
+                </div>
+                <button
+                  type="button"
+                  className={buttonSecondary}
+                  onClick={() =>
+                    setRows((current) => current.filter((x) => x.key !== r.key))
+                  }
+                >
+                  Quitar
+                </button>
+              </div>
+            ))}
+          </AddSection>
           {composition.length > 0 && total !== 100 && (
             <p className="text-sm text-amber-700 dark:text-amber-300">
               Las fibras suman {total}%, no 100%. Puedes guardarla igual.

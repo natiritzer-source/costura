@@ -40,18 +40,17 @@ export default function PeopleListPage() {
       : []
   return (
     <Page>
-      <h1 className="text-3xl font-bold tracking-tight">Medidas</h1>
-      <p className="text-muted">
-        Tus medidas y las de quienes coses, con su historial. Cada persona
-        aparece en «Para quién» de tus proyectos.
-      </p>
-
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold tracking-tight">Medidas</h1>
         <Link to="/medidas/nueva" className={buttonPrimary}>
           <Plus className="size-5" aria-hidden />
           Agregar persona
         </Link>
       </div>
+      <p className="text-muted">
+        Tus medidas y las de quienes coses, con su historial. Cada persona
+        aparece en «Para quién» de tus proyectos.
+      </p>
 
       {state.kind === 'loading' && <p className="text-muted">Cargando…</p>}
       {state.kind === 'error' && (
@@ -67,12 +66,15 @@ export default function PeopleListPage() {
         </div>
       )}
       {state.kind === 'ok' && people.length === 0 && (
-        <div className={`${card} p-10 text-center`}>
+        <div className={`${card} space-y-3 p-10 text-center`}>
           <p className="text-lg font-medium">Todavía no hay nadie.</p>
           <p className="text-muted">
             Empieza por ti: agrega una persona, marca «Soy yo» y anota tus
             medidas.
           </p>
+          <Link to="/medidas/nueva" className={buttonPrimary}>
+            Agregar la primera
+          </Link>
         </div>
       )}
       {people.length > 0 && (

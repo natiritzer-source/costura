@@ -1,5 +1,7 @@
-import { useId, useState } from 'react'
-import { ImagePlus, Star, X } from 'lucide-react'
+import { useState } from 'react'
+import { ImagePlus, Plus, Star, X } from 'lucide-react'
+import { AddHeader } from '../AddSection.tsx'
+import { buttonSecondary } from '../classes.ts'
 import { ErrorMessage } from '../ui.tsx'
 import { fileUrl } from '../../lib/api.ts'
 import { MAX_PHOTOS, uploadPhoto } from './upload.ts'
@@ -13,7 +15,6 @@ type Props = {
 
 // Add, remove and choose the cover photo. The first photo is the cover.
 export default function PhotoPicker({ photos, onChange, onBusy }: Props) {
-  const id = useId()
   const [uploading, setUploading] = useState(0)
   const [error, setError] = useState<string | null>(null)
 
@@ -38,9 +39,39 @@ export default function PhotoPicker({ photos, onChange, onBusy }: Props) {
     onChange([...photos, ...added])
   }
 
+  const has = photos.length + uploading > 0
+  const fileInput = (
+    <input
+      type="file"
+      aria-label="Agregar foto"
+      accept="image/*"
+      multiple
+      className="sr-only"
+      onChange={(e) => {
+        void add(e.target.files)
+        e.target.value = ''
+      }}
+    />
+  )
+
   return (
     <div className="space-y-2">
-      <p className="font-medium">Fotos</p>
+      <AddHeader
+        level="p"
+        title="Fotos"
+        action={
+          has &&
+          photos.length + uploading < MAX_PHOTOS && (
+            <label
+              className={`${buttonSecondary} cursor-pointer whitespace-nowrap focus-within:outline-2 focus-within:outline-brand`}
+            >
+              <Plus className="size-4" aria-hidden />
+              Agregar foto
+              {fileInput}
+            </label>
+          )
+        }
+      />
       <ul className="flex flex-wrap gap-3">
         {photos.map((p, i) => (
           <li
@@ -86,25 +117,12 @@ export default function PhotoPicker({ photos, onChange, onBusy }: Props) {
             Subiendo…
           </li>
         ))}
-        {photos.length + uploading < MAX_PHOTOS && (
+        {!has && (
           <li>
-            <label
-              htmlFor={`${id}-file`}
-              className="flex size-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-line text-sm text-muted hover:border-brand hover:text-brand focus-within:outline-2 focus-within:outline-brand"
-            >
+            <label className="flex size-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-line text-sm text-muted focus-within:outline-2 focus-within:outline-brand hover:border-brand hover:text-brand">
               <ImagePlus className="size-6" aria-hidden />
               Agregar
-              <input
-                id={`${id}-file`}
-                type="file"
-                accept="image/*"
-                multiple
-                className="sr-only"
-                onChange={(e) => {
-                  void add(e.target.files)
-                  e.target.value = ''
-                }}
-              />
+              {fileInput}
             </label>
           </li>
         )}

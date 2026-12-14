@@ -2,9 +2,10 @@
 // the stash or still to buy, other materials, what is needed, used and missing,
 // and what the materials cost. Every change is saved right away.
 import { useId, useState, type ReactNode } from 'react'
-import { Layers, Link2, Package } from 'lucide-react'
+import { Layers, Package } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { buttonSecondary, card, input } from '../../components/classes.ts'
+import AddSection from '../../components/AddSection.tsx'
 import type { Photo } from '../../components/common.ts'
 import { parsePrice } from '../../components/commonDraft.ts'
 import { formatPrice } from '../../components/format.ts'
@@ -21,7 +22,7 @@ import type { Notion } from '../notions/types.ts'
 import PatternList from './PatternList.tsx'
 import { Remove, SavedInput } from './RowInputs.tsx'
 import { fabricRow, notionRow } from './rows.ts'
-import StashPicker, { type Choice } from './StashPicker.tsx'
+import StashPicker, { StashPanel, type Choice } from './StashPicker.tsx'
 import type { Project, ProjectInput } from './types.ts'
 import {
   materialsCost,
@@ -59,7 +60,6 @@ const amount = (text: string, apply: (n: number | null) => void) => {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className={`${card} space-y-4 p-5`} aria-label={title}>
-      <h2 className="text-lg font-semibold">{title}</h2>
       {children}
     </section>
   )
@@ -245,447 +245,460 @@ export default function Workspace({
       </Section>
 
       <Section title="Telas">
-        {project.fabrics.length === 0 && (
-          <p className="text-sm text-muted">
-            Agrega las telas que vas a usar, incluida la entretela y el forro, y
-            cuántos metros necesitas.
-          </p>
-        )}
-        <ul className="space-y-4">
-          {project.fabrics.map((row, i) => {
-            const fabric = row.fabricId
-              ? fabrics.find((f) => f.id === row.fabricId)
-              : undefined
-            const name = fabric
-              ? fabricTitle(fabric)
-              : row.fabricId
-                ? 'Tela eliminada'
-                : row.wanted
-            const left = fabric ? fabricLeft(fabric) : null
-            const set = (change: Partial<typeof row>) =>
-              save((cur) => ({
-                fabrics: replace(cur.fabrics, i, {
-                  ...cur.fabrics[i],
-                  ...change,
-                }),
-              }))
-            return (
-              <li
-                key={row.fabricId ?? `wanted-${i}`}
-                className="space-y-2 border-b border-line pb-4 last:border-0"
-              >
-                <div className="flex items-center gap-3">
-                  <Thumb photo={fabric?.photos[0]} icon={Layers} />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">
-                      {fabric ? (
-                        <Link
-                          to={`/telas/${fabric.id}`}
-                          className="text-brand underline"
-                        >
-                          {name}
-                        </Link>
-                      ) : (
-                        <span className={row.fabricId ? 'text-muted' : ''}>
-                          {name}
-                        </span>
-                      )}
-                      {row.option && (
-                        <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-xs text-sky-900 dark:bg-sky-950 dark:text-sky-200">
-                          Opción
-                        </span>
-                      )}
-                    </p>
-                    {fabric && (
-                      <p className="text-sm text-muted">
-                        {[
-                          typeLabel(fabric.type),
-                          fabric.widthCm ? `${fabric.widthCm} cm de ancho` : '',
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
+        <AddSection
+          title="Telas"
+          addLabel="Agregar tela"
+          busy={busy}
+          has={project.fabrics.length > 0}
+          canAdd={project.fabrics.length < 20}
+          hint="Agrega las telas que vas a usar, incluida la entretela y el forro, y cuántos metros necesitas."
+          form={(close) => (
+            <StashPanel
+              onClose={() => close?.()}
+              empty="No tienes telas cargadas."
+              choices={fabricChoices}
+              busy={busy}
+              onPick={(fabricId) =>
+                save((cur) => ({
+                  fabrics: [
+                    ...cur.fabrics,
+                    fabricRow({ fabricId, option: asOption }),
+                  ],
+                }))
+              }
+              onWanted={(wanted) =>
+                save((cur) => ({
+                  fabrics: [
+                    ...cur.fabrics,
+                    fabricRow({ wanted, option: asOption }),
+                  ],
+                }))
+              }
+              createTo={create('telas/nueva')}
+              createLabel="Crear tela nueva"
+            />
+          )}
+        >
+          <ul className="space-y-4">
+            {project.fabrics.map((row, i) => {
+              const fabric = row.fabricId
+                ? fabrics.find((f) => f.id === row.fabricId)
+                : undefined
+              const name = fabric
+                ? fabricTitle(fabric)
+                : row.fabricId
+                  ? 'Tela eliminada'
+                  : row.wanted
+              const left = fabric ? fabricLeft(fabric) : null
+              const set = (change: Partial<typeof row>) =>
+                save((cur) => ({
+                  fabrics: replace(cur.fabrics, i, {
+                    ...cur.fabrics[i],
+                    ...change,
+                  }),
+                }))
+              return (
+                <li
+                  key={row.fabricId ?? `wanted-${i}`}
+                  className="space-y-2 border-b border-line pb-4 last:border-0 last:pb-0"
+                >
+                  <div className="flex items-center gap-3">
+                    <Thumb photo={fabric?.photos[0]} icon={Layers} />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium">
+                        {fabric ? (
+                          <Link
+                            to={`/telas/${fabric.id}`}
+                            className="text-brand underline"
+                          >
+                            {name}
+                          </Link>
+                        ) : (
+                          <span className={row.fabricId ? 'text-muted' : ''}>
+                            {name}
+                          </span>
+                        )}
+                        {row.option && (
+                          <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-xs text-sky-900 dark:bg-sky-950 dark:text-sky-200">
+                            Opción
+                          </span>
+                        )}
                       </p>
-                    )}
-                    <Status
-                      unit="m"
-                      left={left}
-                      toBuy={
-                        row.fabricId
-                          ? null
-                          : Math.max(
-                              0,
-                              (row.neededMeters ?? 0) - (row.usedMeters ?? 0),
-                            )
-                      }
-                      missing={
-                        row.option || !fabric
-                          ? null
-                          : shortage(
-                              row.neededMeters,
-                              row.usedMeters ?? 0,
-                              left,
-                            )
-                      }
-                    />
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-start gap-2">
-                  <SavedInput
-                    label="Para qué"
-                    className="min-w-40 flex-1"
-                    value={row.use}
-                    maxLength={200}
-                    onSave={(v) => set({ use: v })}
-                  />
-                  <SavedInput
-                    label="Necesito (m)"
-                    className="w-28"
-                    inputMode="decimal"
-                    value={numberText(row.neededMeters)}
-                    onSave={(v) => amount(v, (n) => set({ neededMeters: n }))}
-                  />
-                  <SavedInput
-                    label="Usé (m)"
-                    className="w-28"
-                    inputMode="decimal"
-                    value={numberText(row.usedMeters)}
-                    onSave={(v) => amount(v, (n) => set({ usedMeters: n }))}
-                  />
-                  <OptionToggle
-                    option={row.option}
-                    busy={busy}
-                    onChange={(option) => set({ option })}
-                  />
-                  <Remove
-                    label={`Quitar ${name}`}
-                    busy={busy}
-                    onClick={() =>
-                      save((cur) => ({
-                        fabrics: cur.fabrics.filter((_, j) => j !== i),
-                      }))
-                    }
-                  />
-                </div>
-                {!row.fabricId && (
-                  <StashPicker
-                    label={
-                      <>
-                        <Link2 className="size-4" aria-hidden />
-                        Vincular a una tela tuya
-                      </>
-                    }
-                    empty="No tienes telas para vincular."
-                    choices={fabricChoices}
-                    busy={busy}
-                    onPick={(fabricId) => set({ fabricId, wanted: '' })}
-                  />
-                )}
-              </li>
-            )
-          })}
-        </ul>
-        {project.fabrics.length < 20 && (
-          <StashPicker
-            label="Agregar tela"
-            empty="No tienes telas cargadas."
-            choices={fabricChoices}
-            busy={busy}
-            onPick={(fabricId) =>
-              save((cur) => ({
-                fabrics: [
-                  ...cur.fabrics,
-                  fabricRow({ fabricId, option: asOption }),
-                ],
-              }))
-            }
-            onWanted={(wanted) =>
-              save((cur) => ({
-                fabrics: [
-                  ...cur.fabrics,
-                  fabricRow({ wanted, option: asOption }),
-                ],
-              }))
-            }
-            createTo={create('telas/nueva')}
-            createLabel="Crear tela nueva"
-          />
-        )}
-      </Section>
-
-      <Section title="Mercería">
-        {project.notions.length === 0 && (
-          <p className="text-sm text-muted">
-            Cierres, botones, hilo, elástico: agrega lo que lleva y cuánto.
-          </p>
-        )}
-        <ul className="space-y-4">
-          {project.notions.map((row, i) => {
-            const notion = row.notionId
-              ? notions.find((n) => n.id === row.notionId)
-              : undefined
-            const name = notion
-              ? notionTitle(notion)
-              : row.notionId
-                ? 'Mercería eliminada'
-                : row.wanted
-            const unit = notion ? mainUnit(notion) : null
-            const spool = unit?.key === 'fullness'
-            const left = notion ? notionLeft(notion) : null
-            const unitText = unit && !spool ? unit.unit : ''
-            const set = (change: Partial<typeof row>) =>
-              save((cur) => ({
-                notions: replace(cur.notions, i, {
-                  ...cur.notions[i],
-                  ...change,
-                }),
-              }))
-            return (
-              <li
-                key={row.notionId ?? `wanted-${i}`}
-                className="space-y-2 border-b border-line pb-4 last:border-0"
-              >
-                <div className="flex items-center gap-3">
-                  <Thumb photo={notion?.photos[0]} icon={Package} />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">
-                      {notion ? (
-                        <Link
-                          to={`/merceria/${notion.id}`}
-                          className="text-brand underline"
-                        >
-                          {name}
-                        </Link>
-                      ) : (
-                        <span className={row.notionId ? 'text-muted' : ''}>
-                          {name}
-                        </span>
+                      {fabric && (
+                        <p className="text-sm text-muted">
+                          {[
+                            typeLabel(fabric.type),
+                            fabric.widthCm
+                              ? `${fabric.widthCm} cm de ancho`
+                              : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
                       )}
-                      {row.option && (
-                        <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-xs text-sky-900 dark:bg-sky-950 dark:text-sky-200">
-                          Opción
-                        </span>
-                      )}
-                    </p>
-                    {spool ? (
-                      <p className="text-sm text-muted">
-                        {amountText(notion!)} · lo que queda se anota en el
-                        carretel
-                      </p>
-                    ) : (
                       <Status
-                        unit={unitText}
+                        unit="m"
                         left={left}
                         toBuy={
-                          row.notionId
+                          row.fabricId
                             ? null
                             : Math.max(
                                 0,
-                                (row.neededAmount ?? 0) - (row.usedAmount ?? 0),
+                                (row.neededMeters ?? 0) - (row.usedMeters ?? 0),
                               )
                         }
                         missing={
-                          row.option || !notion
+                          row.option || !fabric
                             ? null
                             : shortage(
-                                row.neededAmount,
-                                row.usedAmount ?? 0,
+                                row.neededMeters,
+                                row.usedMeters ?? 0,
                                 left,
                               )
                         }
                       />
-                    )}
+                    </div>
                   </div>
-                </div>
-                <div className="flex flex-wrap items-start gap-2">
-                  {!spool && (
-                    <>
-                      <SavedInput
-                        label={`Necesito${unitText ? ` (${unitText})` : ''}`}
-                        className="w-32"
-                        inputMode="decimal"
-                        value={numberText(row.neededAmount)}
-                        onSave={(v) =>
-                          amount(v, (n) => set({ neededAmount: n }))
-                        }
-                      />
-                      <SavedInput
-                        label={`Usé${unitText ? ` (${unitText})` : ''}`}
-                        className="w-32"
-                        inputMode="decimal"
-                        value={numberText(row.usedAmount)}
-                        onSave={(v) => amount(v, (n) => set({ usedAmount: n }))}
-                      />
-                    </>
+                  <div className="flex flex-wrap items-start gap-2">
+                    <SavedInput
+                      label="Para qué"
+                      className="min-w-40 flex-1"
+                      value={row.use}
+                      maxLength={200}
+                      onSave={(v) => set({ use: v })}
+                    />
+                    <SavedInput
+                      label="Necesito (m)"
+                      className="w-28"
+                      inputMode="decimal"
+                      value={numberText(row.neededMeters)}
+                      onSave={(v) => amount(v, (n) => set({ neededMeters: n }))}
+                    />
+                    <SavedInput
+                      label="Usé (m)"
+                      className="w-28"
+                      inputMode="decimal"
+                      value={numberText(row.usedMeters)}
+                      onSave={(v) => amount(v, (n) => set({ usedMeters: n }))}
+                    />
+                    <OptionToggle
+                      option={row.option}
+                      busy={busy}
+                      onChange={(option) => set({ option })}
+                    />
+                    <Remove
+                      label={`Quitar ${name}`}
+                      busy={busy}
+                      onClick={() =>
+                        save((cur) => ({
+                          fabrics: cur.fabrics.filter((_, j) => j !== i),
+                        }))
+                      }
+                    />
+                  </div>
+                  {!row.fabricId && (
+                    <StashPicker
+                      label="Vincular a una tela tuya"
+                      empty="No tienes telas para vincular."
+                      choices={fabricChoices}
+                      busy={busy}
+                      onPick={(fabricId) => set({ fabricId, wanted: '' })}
+                    />
                   )}
-                  <OptionToggle
-                    option={row.option}
-                    busy={busy}
-                    onChange={(option) => set({ option })}
-                  />
-                  <Remove
-                    label={`Quitar ${name}`}
-                    busy={busy}
-                    onClick={() =>
-                      save((cur) => ({
-                        notions: cur.notions.filter((_, j) => j !== i),
-                      }))
-                    }
-                  />
-                </div>
-                {!row.notionId && (
-                  <StashPicker
-                    label={
+                </li>
+              )
+            })}
+          </ul>
+        </AddSection>
+      </Section>
+
+      <Section title="Mercería">
+        <AddSection
+          title="Mercería"
+          addLabel="Agregar mercería"
+          busy={busy}
+          has={project.notions.length > 0}
+          canAdd={project.notions.length < 40}
+          hint="Cierres, botones, hilo, elástico: agrega lo que lleva y cuánto."
+          form={(close) => (
+            <StashPanel
+              onClose={() => close?.()}
+              empty="No tienes mercería cargada."
+              choices={notionChoices}
+              busy={busy}
+              onPick={(notionId) =>
+                save((cur) => ({
+                  notions: [
+                    ...cur.notions,
+                    notionRow({ notionId, option: asOption }),
+                  ],
+                }))
+              }
+              onWanted={(wanted) =>
+                save((cur) => ({
+                  notions: [
+                    ...cur.notions,
+                    notionRow({ wanted, option: asOption }),
+                  ],
+                }))
+              }
+              createTo={create('merceria/nueva')}
+              createLabel="Crear mercería nueva"
+            />
+          )}
+        >
+          <ul className="space-y-4">
+            {project.notions.map((row, i) => {
+              const notion = row.notionId
+                ? notions.find((n) => n.id === row.notionId)
+                : undefined
+              const name = notion
+                ? notionTitle(notion)
+                : row.notionId
+                  ? 'Mercería eliminada'
+                  : row.wanted
+              const unit = notion ? mainUnit(notion) : null
+              const spool = unit?.key === 'fullness'
+              const left = notion ? notionLeft(notion) : null
+              const unitText = unit && !spool ? unit.unit : ''
+              const set = (change: Partial<typeof row>) =>
+                save((cur) => ({
+                  notions: replace(cur.notions, i, {
+                    ...cur.notions[i],
+                    ...change,
+                  }),
+                }))
+              return (
+                <li
+                  key={row.notionId ?? `wanted-${i}`}
+                  className="space-y-2 border-b border-line pb-4 last:border-0 last:pb-0"
+                >
+                  <div className="flex items-center gap-3">
+                    <Thumb photo={notion?.photos[0]} icon={Package} />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium">
+                        {notion ? (
+                          <Link
+                            to={`/merceria/${notion.id}`}
+                            className="text-brand underline"
+                          >
+                            {name}
+                          </Link>
+                        ) : (
+                          <span className={row.notionId ? 'text-muted' : ''}>
+                            {name}
+                          </span>
+                        )}
+                        {row.option && (
+                          <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-xs text-sky-900 dark:bg-sky-950 dark:text-sky-200">
+                            Opción
+                          </span>
+                        )}
+                      </p>
+                      {spool ? (
+                        <p className="text-sm text-muted">
+                          {amountText(notion!)} · lo que queda se anota en el
+                          carretel
+                        </p>
+                      ) : (
+                        <Status
+                          unit={unitText}
+                          left={left}
+                          toBuy={
+                            row.notionId
+                              ? null
+                              : Math.max(
+                                  0,
+                                  (row.neededAmount ?? 0) -
+                                    (row.usedAmount ?? 0),
+                                )
+                          }
+                          missing={
+                            row.option || !notion
+                              ? null
+                              : shortage(
+                                  row.neededAmount,
+                                  row.usedAmount ?? 0,
+                                  left,
+                                )
+                          }
+                        />
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-start gap-2">
+                    {!spool && (
                       <>
-                        <Link2 className="size-4" aria-hidden />
-                        Vincular a mercería tuya
+                        <SavedInput
+                          label={`Necesito${unitText ? ` (${unitText})` : ''}`}
+                          className="w-32"
+                          inputMode="decimal"
+                          value={numberText(row.neededAmount)}
+                          onSave={(v) =>
+                            amount(v, (n) => set({ neededAmount: n }))
+                          }
+                        />
+                        <SavedInput
+                          label={`Usé${unitText ? ` (${unitText})` : ''}`}
+                          className="w-32"
+                          inputMode="decimal"
+                          value={numberText(row.usedAmount)}
+                          onSave={(v) =>
+                            amount(v, (n) => set({ usedAmount: n }))
+                          }
+                        />
                       </>
-                    }
-                    empty="No tienes mercería para vincular."
-                    choices={notionChoices}
-                    busy={busy}
-                    onPick={(notionId) => set({ notionId, wanted: '' })}
-                  />
-                )}
-              </li>
-            )
-          })}
-        </ul>
-        {project.notions.length < 40 && (
-          <StashPicker
-            label="Agregar mercería"
-            empty="No tienes mercería cargada."
-            choices={notionChoices}
-            busy={busy}
-            onPick={(notionId) =>
-              save((cur) => ({
-                notions: [
-                  ...cur.notions,
-                  notionRow({ notionId, option: asOption }),
-                ],
-              }))
-            }
-            onWanted={(wanted) =>
-              save((cur) => ({
-                notions: [
-                  ...cur.notions,
-                  notionRow({ wanted, option: asOption }),
-                ],
-              }))
-            }
-            createTo={create('merceria/nueva')}
-            createLabel="Crear mercería nueva"
-          />
-        )}
+                    )}
+                    <OptionToggle
+                      option={row.option}
+                      busy={busy}
+                      onChange={(option) => set({ option })}
+                    />
+                    <Remove
+                      label={`Quitar ${name}`}
+                      busy={busy}
+                      onClick={() =>
+                        save((cur) => ({
+                          notions: cur.notions.filter((_, j) => j !== i),
+                        }))
+                      }
+                    />
+                  </div>
+                  {!row.notionId && (
+                    <StashPicker
+                      label="Vincular a mercería tuya"
+                      empty="No tienes mercería para vincular."
+                      choices={notionChoices}
+                      busy={busy}
+                      onPick={(notionId) => set({ notionId, wanted: '' })}
+                    />
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </AddSection>
       </Section>
 
       <Section title="Otros materiales">
-        {project.others.length === 0 && (
-          <p className="text-sm text-muted">
-            Guata, relleno, pintura para tela… lo que no está en Telas ni en
-            Mercería.
-          </p>
-        )}
-        <ul className="space-y-3">
-          {project.others.map((o, i) => (
-            <li
-              key={i}
-              className="flex flex-wrap items-start gap-2 border-b border-line pb-3 last:border-0"
+        <AddSection
+          title="Otros materiales"
+          addLabel="Agregar material"
+          onCancel={() => setOtherName('')}
+          busy={busy}
+          has={project.others.length > 0}
+          canAdd={project.others.length < 30}
+          hint="Guata, relleno, pintura para tela… lo que no está en Telas ni en Mercería."
+          formWhenEmpty
+          form={(close) => (
+            <form
+              className="flex flex-wrap gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (!otherName.trim()) return
+                save((cur) => ({
+                  others: [
+                    ...cur.others,
+                    { name: otherName.trim(), amount: '', price: null },
+                  ],
+                }))
+                setOtherName('')
+                close?.()
+              }}
             >
-              <SavedInput
-                label="Material"
-                className="min-w-48 flex-[2]"
-                value={o.name}
+              <label htmlFor={otherId} className="sr-only">
+                Nombre del material
+              </label>
+              <input
+                id={otherId}
+                autoFocus={!!close}
+                className={`${input} min-w-48 flex-1`}
+                value={otherName}
                 maxLength={120}
-                onSave={(v) =>
-                  v.trim()
-                    ? save((cur) => ({
-                        others: replace(cur.others, i, {
-                          ...cur.others[i],
-                          name: v.trim(),
-                        }),
-                      }))
-                    : false
-                }
+                placeholder="Por ejemplo «Guata»"
+                onChange={(e) => setOtherName(e.target.value)}
               />
-              <SavedInput
-                label="Cantidad"
-                className="w-32"
-                value={o.amount}
-                maxLength={40}
-                onSave={(v) =>
-                  save((cur) => ({
-                    others: replace(cur.others, i, {
-                      ...cur.others[i],
-                      amount: v,
-                    }),
-                  }))
-                }
-              />
-              <SavedInput
-                label="Precio"
-                className="w-32"
-                inputMode="decimal"
-                value={
-                  o.price === null ? '' : String(o.price).replace('.', ',')
-                }
-                onSave={(v) => {
-                  const price = parsePrice(v)
-                  if (price !== null && Number.isNaN(price)) return false
-                  save((cur) => ({
-                    others: replace(cur.others, i, { ...cur.others[i], price }),
-                  }))
-                }}
-              />
-              <Remove
-                label={`Quitar ${o.name}`}
-                busy={busy}
-                onClick={() =>
-                  save((cur) => ({
-                    others: cur.others.filter((_, j) => j !== i),
-                  }))
-                }
-              />
-            </li>
-          ))}
-        </ul>
-        {project.others.length < 30 && (
-          <form
-            className="flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (!otherName.trim()) return
-              save((cur) => ({
-                others: [
-                  ...cur.others,
-                  { name: otherName.trim(), amount: '', price: null },
-                ],
-              }))
-              setOtherName('')
-            }}
-          >
-            <label htmlFor={otherId} className="sr-only">
-              Nombre del material
-            </label>
-            <input
-              id={otherId}
-              className={input}
-              value={otherName}
-              maxLength={120}
-              placeholder="Por ejemplo «Guata»"
-              onChange={(e) => setOtherName(e.target.value)}
-            />
-            <button
-              type="submit"
-              className={`${buttonSecondary} whitespace-nowrap`}
-              disabled={busy || !otherName.trim()}
-            >
-              Agregar material
-            </button>
-          </form>
-        )}
+              <button
+                type="submit"
+                className={`${buttonSecondary} whitespace-nowrap`}
+                disabled={busy || !otherName.trim()}
+              >
+                Agregar material
+              </button>
+            </form>
+          )}
+        >
+          <ul className="space-y-3">
+            {project.others.map((o, i) => (
+              <li
+                key={i}
+                className="flex flex-wrap items-start gap-2 border-b border-line pb-3 last:border-0 last:pb-0"
+              >
+                <SavedInput
+                  label="Material"
+                  className="min-w-48 flex-[2]"
+                  value={o.name}
+                  maxLength={120}
+                  onSave={(v) =>
+                    v.trim()
+                      ? save((cur) => ({
+                          others: replace(cur.others, i, {
+                            ...cur.others[i],
+                            name: v.trim(),
+                          }),
+                        }))
+                      : false
+                  }
+                />
+                <SavedInput
+                  label="Cantidad"
+                  className="w-32"
+                  value={o.amount}
+                  maxLength={40}
+                  onSave={(v) =>
+                    save((cur) => ({
+                      others: replace(cur.others, i, {
+                        ...cur.others[i],
+                        amount: v,
+                      }),
+                    }))
+                  }
+                />
+                <SavedInput
+                  label="Precio"
+                  className="w-32"
+                  inputMode="decimal"
+                  value={
+                    o.price === null ? '' : String(o.price).replace('.', ',')
+                  }
+                  onSave={(v) => {
+                    const price = parsePrice(v)
+                    if (price !== null && Number.isNaN(price)) return false
+                    save((cur) => ({
+                      others: replace(cur.others, i, {
+                        ...cur.others[i],
+                        price,
+                      }),
+                    }))
+                  }}
+                />
+                <Remove
+                  label={`Quitar ${o.name}`}
+                  busy={busy}
+                  onClick={() =>
+                    save((cur) => ({
+                      others: cur.others.filter((_, j) => j !== i),
+                    }))
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        </AddSection>
       </Section>
 
       <Section title="Costo de materiales">
+        <h2 className="text-lg font-semibold">Costo de materiales</h2>
         <p className="text-2xl font-semibold">{formatPrice(cost.total)}</p>
         <p className="text-sm text-muted">
           Lo que usaste de cada tela y mercería elegida, según lo que pagaste

@@ -1,7 +1,8 @@
-// «Agregar tela» / «Agregar mercería»: search your stash and pick one, add one
-// you still have to buy, or create a new one.
+// Search your stash and pick one, add one you still have to buy, or create a new
+// one. `StashPanel` is what «Agregar tela» opens; `StashPicker` has its button.
 import { useId, useState, type ReactNode } from 'react'
-import { Plus, X } from 'lucide-react'
+import { Link2 } from 'lucide-react'
+import { CloseAdd } from '../../components/AddSection.tsx'
 import { Link } from 'react-router-dom'
 import { buttonSecondary, card, input } from '../../components/classes.ts'
 import type { Photo } from '../../components/common.ts'
@@ -16,7 +17,6 @@ export type Choice = {
 }
 
 type Props = {
-  label: ReactNode
   empty: string
   choices: Choice[]
   onPick: (id: string) => void
@@ -26,10 +26,12 @@ type Props = {
   wantedLabel?: string
   createTo?: string
   createLabel?: string
+  onClose: () => void
+  // Its own close button, where the section's title does not have one.
+  closeButton?: boolean
 }
 
-export default function StashPicker({
-  label,
+export function StashPanel({
   empty,
   choices,
   onPick,
@@ -38,9 +40,10 @@ export default function StashPicker({
   wantedLabel,
   createTo,
   createLabel,
+  onClose,
+  closeButton = false,
 }: Props) {
   const id = useId()
-  const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const words = normalize(query).split(/\s+/).filter(Boolean)
   const shown = choices
@@ -48,23 +51,6 @@ export default function StashPicker({
       words.every((w) => normalize(`${c.title} ${c.detail}`).includes(w)),
     )
     .slice(0, 8)
-  const close = () => {
-    setOpen(false)
-    setQuery('')
-  }
-
-  if (!open)
-    return (
-      <button
-        type="button"
-        className={buttonSecondary}
-        onClick={() => setOpen(true)}
-        disabled={busy}
-      >
-        <Plus className="size-4" aria-hidden />
-        {label}
-      </button>
-    )
   return (
     <div className={`${card} space-y-3 p-3`}>
       <div className="flex gap-2">
@@ -80,14 +66,7 @@ export default function StashPicker({
           placeholder="Buscar"
           onChange={(e) => setQuery(e.target.value)}
         />
-        <button
-          type="button"
-          className={buttonSecondary}
-          aria-label="Cerrar"
-          onClick={close}
-        >
-          <X className="size-4" aria-hidden />
-        </button>
+        {closeButton && <CloseAdd onClick={onClose} />}
       </div>
       {choices.length === 0 ? (
         <p className="text-sm text-muted">{empty}</p>
@@ -103,7 +82,7 @@ export default function StashPicker({
                 className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-brand-soft"
                 onClick={() => {
                   onPick(c.id)
-                  close()
+                  onClose()
                 }}
               >
                 {c.photo ? (
@@ -142,7 +121,7 @@ export default function StashPicker({
               }
               onClick={() => {
                 onWanted(query.trim())
-                close()
+                onClose()
               }}
             >
               {query.trim()
@@ -158,5 +137,25 @@ export default function StashPicker({
         </div>
       )}
     </div>
+  )
+}
+
+export default function StashPicker({
+  label,
+  ...panel
+}: Omit<Props, 'onClose' | 'closeButton'> & { label: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  if (open)
+    return <StashPanel {...panel} closeButton onClose={() => setOpen(false)} />
+  return (
+    <button
+      type="button"
+      className={buttonSecondary}
+      onClick={() => setOpen(true)}
+      disabled={panel.busy}
+    >
+      <Link2 className="size-4" aria-hidden />
+      {label}
+    </button>
   )
 }
