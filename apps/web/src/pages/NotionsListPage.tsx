@@ -64,7 +64,14 @@ export default function NotionsListPage() {
   const archivedCount = notions.filter((n) => n.archived).length
   const pool = filters.archived ? archivedCount : notions.length - archivedCount
   const shown = sortNotions(filterNotions(notions, filters), order)
-  const noun = filters.archived ? 'archivadas' : pool === 1 ? 'cosa' : 'cosas'
+  const one = pool === 1
+  const noun = filters.archived
+    ? one
+      ? 'archivada'
+      : 'archivadas'
+    : one
+      ? 'cosa'
+      : 'cosas'
   const clear = () => setFilters({ ...NO_FILTERS, archived: filters.archived })
 
   return (

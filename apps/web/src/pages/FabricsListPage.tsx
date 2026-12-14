@@ -68,6 +68,14 @@ export default function FabricsListPage() {
   const archivedCount = fabrics.length - active.length
   const shown = sortFabrics(filterFabrics(fabrics, filters), order)
   const pool = filters.archived ? fabrics.length - active.length : active.length
+  const one = pool === 1
+  const noun = filters.archived
+    ? one
+      ? 'archivada'
+      : 'archivadas'
+    : one
+      ? 'tela'
+      : 'telas'
 
   return (
     <Page>
@@ -235,8 +243,8 @@ export default function FabricsListPage() {
             </div>
             <p className="text-sm text-muted" aria-live="polite">
               {shown.length === pool
-                ? `${pool} ${filters.archived ? 'archivadas' : 'telas'}`
-                : `${shown.length} de ${pool} ${filters.archived ? 'archivadas' : 'telas'}`}
+                ? `${pool} ${noun}`
+                : `${shown.length} de ${pool} ${noun}`}
             </p>
           </div>
 

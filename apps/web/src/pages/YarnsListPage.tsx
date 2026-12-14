@@ -63,7 +63,14 @@ export default function YarnsListPage() {
   const archivedCount = yarns.filter((n) => n.archived).length
   const pool = filters.archived ? archivedCount : yarns.length - archivedCount
   const shown = sortYarns(filterYarns(yarns, filters), order)
-  const noun = filters.archived ? 'archivadas' : pool === 1 ? 'lana' : 'lanas'
+  const one = pool === 1
+  const noun = filters.archived
+    ? one
+      ? 'archivada'
+      : 'archivadas'
+    : one
+      ? 'lana'
+      : 'lanas'
   const fibers = options(
     yarns.flatMap((y) => y.composition.map((c) => c.fiber)),
   )

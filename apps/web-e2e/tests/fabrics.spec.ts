@@ -109,6 +109,7 @@ test('photo, grid, filters, duplicate and archive', async ({ page }) => {
   await page.goto('/telas')
   await expect(page.getByText('2 telas')).toBeVisible()
   await page.getByLabel('Archivadas (1)').check()
+  await expect(page.getByText('1 archivada', { exact: true })).toBeVisible()
   await expect(
     page.getByRole('link', { name: /Lunares \(copia\)/ }),
   ).toBeVisible()
