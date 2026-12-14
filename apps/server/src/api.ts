@@ -12,6 +12,8 @@ import { validateProjectInput } from './projects/validate.ts'
 import { validateNotionInput } from './notions/validate.ts'
 import type { FabricStore } from './fabrics/store.ts'
 import { validateFabricInput } from './fabrics/validate.ts'
+import type { YarnStore } from './yarns/store.ts'
+import { validateYarnInput } from './yarns/validate.ts'
 import { extractFabric } from './import/fabric-page.ts'
 import { ReadError, decodeHtml, type PageReader } from './import/read-page.ts'
 
@@ -129,6 +131,7 @@ const sorted = (values: string[]) =>
 export function createApi({
   fabrics,
   notions,
+  yarns,
   projects,
   people,
   files,
@@ -136,6 +139,7 @@ export function createApi({
 }: {
   fabrics: FabricStore
   notions: NotionStore
+  yarns: YarnStore
   projects: ProjectStore
   people: PeopleStore
   files: FileStore
@@ -144,10 +148,12 @@ export function createApi({
   const stocked = async (): Promise<Stocked[]> => [
     ...(await fabrics.list()),
     ...(await notions.list()),
+    ...(await yarns.list()),
   ]
   const withPhotos = async (): Promise<object[]> => [
     ...(await fabrics.list()),
     ...(await notions.list()),
+    ...(await yarns.list()),
     ...(await projects.list()),
   ]
 
@@ -251,6 +257,12 @@ export function createApi({
       'Esta mercería no existe.',
     ),
     ...collection(
+      '/api/yarns',
+      yarns,
+      validateYarnInput,
+      'Esta lana no existe.',
+    ),
+    ...collection(
       '/api/projects',
       projects,
       validateProjectInput,
@@ -313,6 +325,7 @@ export function createApi({
               exportedAt: exportedAt.toISOString(),
               fabrics: await fabrics.list(),
               notions: await notions.list(),
+              yarns: await yarns.list(),
               projects: await projects.list(),
               people: await people.list(),
             },

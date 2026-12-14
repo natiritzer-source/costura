@@ -2,6 +2,7 @@
 // the web app can show as is (Spanish, like the interface).
 import {
   common,
+  composition,
   fail,
   number,
   oneOf,
@@ -30,23 +31,10 @@ function suggestable<T>(
 }
 
 export const validateFabricInput = validator<FabricInput>((b) => {
-  const rawComposition = b.composition ?? []
-  if (!Array.isArray(rawComposition)) fail('Composición: formato inválido.')
-  if ((rawComposition as unknown[]).length > 8)
-    fail('Composición: máximo 8 fibras.')
-  const composition = (rawComposition as unknown[]).map((row) => {
-    const r = (row ?? {}) as Record<string, unknown>
-    return {
-      fiber: text(r.fiber, 'Fibra', 40, true),
-      percent:
-        number(r.percent, 'Porcentaje', 0, 100, false) ??
-        fail('Porcentaje: es obligatorio.'),
-    }
-  })
   return {
     ...common(b),
     type: text(b.type, 'Tipo', 60, true),
-    composition,
+    composition: composition(b.composition),
     meters: number(b.meters, 'Metros', 0, 1000, true),
     widthCm: number(b.widthCm, 'Ancho', 0, 1000, true),
     ease: suggestable(b.ease, 'Facilidad', (v) =>

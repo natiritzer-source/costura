@@ -100,6 +100,24 @@ export function list<T>(
   )
 }
 
+// What a fabric or yarn is made of.
+export function composition(
+  value: unknown,
+): { fiber: string; percent: number }[] {
+  if (value === undefined || value === null) return []
+  if (!Array.isArray(value)) return fail('Composición: formato inválido.')
+  if (value.length > 8) return fail('Composición: máximo 8 fibras.')
+  return value.map((row) => {
+    const r = (row ?? {}) as Record<string, unknown>
+    return {
+      fiber: text(r.fiber, 'Fibra', 40, true),
+      percent:
+        number(r.percent, 'Porcentaje', 0, 100, false) ??
+        fail('Porcentaje: es obligatorio.'),
+    }
+  })
+}
+
 export function common(b: Record<string, unknown>): Common {
   const storeUrl = text(b.storeUrl, 'Link de la tienda', 500)
   if (storeUrl && !/^https?:\/\/\S+$/i.test(storeUrl))

@@ -48,9 +48,9 @@ export default function SettingsPage() {
       <section className={`${card} space-y-3 p-5`}>
         <h2 className="text-lg font-semibold">Tus datos</h2>
         <p className="text-muted">
-          Baja un archivo con todas tus telas y tu mercería. Guárdalo como copia
-          de seguridad. Las fotos no van en el archivo: quedan en la carpeta de
-          datos del server.
+          Baja un archivo con todas tus telas, tus lanas y tu mercería. Guárdalo
+          como copia de seguridad. Las fotos no van en el archivo: quedan en la
+          carpeta de datos del server.
         </p>
         <a href="/api/export" download className={buttonSecondary}>
           <Download className="size-5" aria-hidden />

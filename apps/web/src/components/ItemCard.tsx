@@ -1,4 +1,4 @@
-// A card on a stash list (fabrics, notions): photo or icon, a badge with the
+// A card on a stash list (fabrics, notions, yarns): photo or icon, a badge with the
 // amount, title and a few lines of facts. In a list or a grid.
 import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'

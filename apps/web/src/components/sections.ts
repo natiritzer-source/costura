@@ -8,6 +8,7 @@ import {
   Scroll,
   Settings,
   Shirt,
+  Spool,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -33,6 +34,7 @@ export const GROUPS: Group[] = [
     label: 'Inventario',
     sections: [
       { path: '/telas', label: 'Telas', icon: Layers },
+      { path: '/lanas', label: 'Lanas', icon: Spool },
       { path: '/merceria', label: 'Mercería', icon: Package },
     ],
   },

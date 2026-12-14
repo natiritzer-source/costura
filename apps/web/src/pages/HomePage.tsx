@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Dices, Layers, Package, Plus, Shirt } from 'lucide-react'
+import { Dices, Layers, Package, Plus, Shirt, Spool } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { buttonPrimary, buttonSecondary, card } from '../components/classes.ts'
 import { ErrorMessage, Page } from '../components/ui.tsx'
@@ -13,11 +13,20 @@ import { listProjects } from '../features/projects/api.ts'
 import type { Project } from '../features/projects/types.ts'
 import { usedAmount, usedMeters } from '../features/projects/usage.ts'
 import type { Notion } from '../features/notions/types.ts'
+import { listYarns } from '../features/yarns/api.ts'
+import type { Yarn } from '../features/yarns/types.ts'
+import YarnCard from '../features/yarns/YarnCard.tsx'
 
 type State =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
-  | { kind: 'ok'; fabrics: Fabric[]; notions: Notion[]; projects: Project[] }
+  | {
+      kind: 'ok'
+      fabrics: Fabric[]
+      notions: Notion[]
+      yarns: Yarn[]
+      projects: Project[]
+    }
 
 const num = (n: number) => n.toLocaleString('es', { maximumFractionDigits: 2 })
 
@@ -54,10 +63,10 @@ export default function HomePage() {
 
   useEffect(() => {
     let active = true
-    Promise.all([listFabrics(), listNotions(), listProjects()])
+    Promise.all([listFabrics(), listNotions(), listYarns(), listProjects()])
       .then(
-        ([fabrics, notions, projects]) =>
-          active && setState({ kind: 'ok', fabrics, notions, projects }),
+        ([fabrics, notions, yarns, projects]) =>
+          active && setState({ kind: 'ok', fabrics, notions, yarns, projects }),
       )
       .catch(
         (error: Error) =>
@@ -81,20 +90,31 @@ export default function HomePage() {
     )
   }
 
-  const totals = summary(state.fabrics, state.notions, state.projects)
-  const latest = recent(state.fabrics, state.notions, 4)
+  const totals = summary(
+    state.fabrics,
+    state.notions,
+    state.yarns,
+    state.projects,
+  )
+  const latest = recent(state.fabrics, state.notions, state.yarns, 4)
   const canSpin = totals.fabrics > 0
 
   return (
     <Page>
       <h1 className="text-3xl font-bold tracking-tight">Inicio</h1>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat
           to="/telas"
           icon={Layers}
           value={String(totals.fabrics)}
           label={`${totals.fabrics === 1 ? 'tela' : 'telas'}${totals.meters ? ` · quedan ${num(totals.meters)} m` : ''}`}
+        />
+        <Stat
+          to="/lanas"
+          icon={Spool}
+          value={String(totals.yarns)}
+          label={`${totals.yarns === 1 ? 'lana' : 'lanas'}${totals.yarnMeters ? ` · quedan ${num(totals.yarnMeters)} m` : ''}`}
         />
         <Stat
           to="/merceria"
@@ -160,6 +180,10 @@ export default function HomePage() {
                 <Plus className="size-5" aria-hidden />
                 Agregar tela
               </Link>
+              <Link to="/lanas/nueva" className={buttonSecondary}>
+                <Plus className="size-5" aria-hidden />
+                Agregar lana
+              </Link>
               <Link to="/merceria/nueva" className={buttonSecondary}>
                 <Plus className="size-5" aria-hidden />
                 Agregar mercería
@@ -176,6 +200,8 @@ export default function HomePage() {
                     view="list"
                     used={usedMeters(r.item.id, state.projects)}
                   />
+                ) : r.kind === 'yarn' ? (
+                  <YarnCard yarn={r.item} view="list" />
                 ) : (
                   <NotionCard
                     notion={r.item}

@@ -22,6 +22,10 @@ import NotionDetailPage from '../pages/NotionDetailPage.tsx'
 import NotionEditPage from '../pages/NotionEditPage.tsx'
 import NotionNewPage from '../pages/NotionNewPage.tsx'
 import NotionsListPage from '../pages/NotionsListPage.tsx'
+import YarnDetailPage from '../pages/YarnDetailPage.tsx'
+import YarnEditPage from '../pages/YarnEditPage.tsx'
+import YarnNewPage from '../pages/YarnNewPage.tsx'
+import YarnsListPage from '../pages/YarnsListPage.tsx'
 
 export const router = createBrowserRouter([
   {
@@ -35,6 +39,10 @@ export const router = createBrowserRouter([
       { path: '/telas/nueva', element: <FabricNewPage /> },
       { path: '/telas/:id', element: <FabricDetailPage /> },
       { path: '/telas/:id/editar', element: <FabricEditPage /> },
+      { path: '/lanas', element: <YarnsListPage /> },
+      { path: '/lanas/nueva', element: <YarnNewPage /> },
+      { path: '/lanas/:id', element: <YarnDetailPage /> },
+      { path: '/lanas/:id/editar', element: <YarnEditPage /> },
       { path: '/merceria', element: <NotionsListPage /> },
       { path: '/proyectos', element: <ProjectsListPage /> },
       { path: '/medidas', element: <PeopleListPage /> },

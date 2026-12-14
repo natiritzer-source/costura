@@ -1,4 +1,4 @@
-// Fields every stash item has (fabrics, notions). Copy of apps/server/src/shared/model.ts: change both together.
+// Fields every stash item has (fabrics, notions, yarns). Copy of apps/server/src/shared/model.ts: change both together.
 
 // Ids of two files in DATA_DIR/files: the photo and its small version for lists.
 export type Photo = { full: string; thumb: string }

@@ -1,4 +1,4 @@
-// Fields every stash item has (fabrics, notions). The web app keeps a copy in
+// Fields every stash item has (fabrics, notions, yarns). The web app keeps a copy in
 // apps/web/src/components/common.ts: change both together.
 
 // Ids of two files in DATA_DIR/files: the photo and its small version for lists.

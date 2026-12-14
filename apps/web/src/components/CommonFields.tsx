@@ -100,9 +100,13 @@ function Field({
 export default function CommonFields({
   value,
   onChange,
+  priceLabel = 'Precio',
+  priceHint = 'Lo que pagaste en total.',
 }: {
   value: CommonDraft
   onChange: (v: CommonDraft) => void
+  priceLabel?: string
+  priceHint?: string
 }) {
   const id = useId()
   const meta = useMeta()
@@ -110,11 +114,7 @@ export default function CommonFields({
     onChange({ ...value, ...change })
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Field
-        label="Precio"
-        htmlFor={`${id}-price`}
-        hint="Lo que pagaste en total."
-      >
+      <Field label={priceLabel} htmlFor={`${id}-price`} hint={priceHint}>
         <input
           id={`${id}-price`}
           className={input}

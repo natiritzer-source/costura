@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 
-test('the menu is grouped like Threadloop, Mercería right under Telas', async ({
+test('the menu is grouped like Threadloop, Telas, Lanas and Mercería together', async ({
   page,
 }) => {
   await page.goto('/')
@@ -11,6 +11,7 @@ test('the menu is grouped like Threadloop, Mercería right under Telas', async (
   await expect(nav.getByRole('link')).toHaveText([
     'Inicio',
     'Telas',
+    'Lanas',
     'Mercería',
     /Proyectos/,
     /Patrones/,
