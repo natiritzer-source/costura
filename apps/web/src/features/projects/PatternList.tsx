@@ -8,6 +8,7 @@ import {
   FileUp,
   Globe,
   ImagePlus,
+  LoaderCircle,
   Pencil,
   Scroll,
   X,
@@ -47,7 +48,7 @@ type Change = (current: ProjectPattern[]) => ProjectPattern[]
 
 function UploadButton({
   label,
-  text = 'Subir documento',
+  text,
   icon: Icon = FileUp,
   accept = 'application/pdf,image/*',
   uploading,
@@ -55,6 +56,7 @@ function UploadButton({
   onFile,
 }: {
   label: string
+  // Without it the button is only its icon, and says «Subir doc» on hover.
   text?: string
   icon?: LucideIcon
   accept?: string
@@ -64,10 +66,21 @@ function UploadButton({
 }) {
   return (
     <label
-      className={`${buttonSecondary} cursor-pointer whitespace-nowrap focus-within:outline-2 focus-within:outline-brand ${disabled ? 'pointer-events-none opacity-50' : ''}`}
+      className={`group relative cursor-pointer whitespace-nowrap focus-within:outline-2 focus-within:outline-brand ${text ? buttonSecondary : iconButton} ${disabled ? 'pointer-events-none opacity-50' : ''}`}
     >
-      <Icon className="size-4" aria-hidden />
-      {uploading ? 'Subiendo…' : text}
+      {uploading ? (
+        <LoaderCircle className="size-4 animate-spin" aria-hidden />
+      ) : (
+        <Icon className="size-4" aria-hidden />
+      )}
+      {text ?? (
+        <span
+          role="tooltip"
+          className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 rounded-md bg-ink px-2 py-1 text-xs font-medium text-card opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+        >
+          Subir doc
+        </span>
+      )}
       <input
         type="file"
         aria-label={label}
@@ -225,7 +238,7 @@ export default function PatternList({
               return (
                 <li key={i} className={`${itemBox} space-y-3`}>
                   <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-                    <div className="flex basis-full items-center gap-3 self-center @2xl:min-w-48 @2xl:flex-1 @2xl:basis-0">
+                    <div className="flex basis-full items-center gap-3 self-center @lg:min-w-48 @lg:flex-1 @lg:basis-0">
                       {!p.cover && p.files[0] ? (
                         <FileThumb file={p.files[0]} icon={FileText} />
                       ) : (
@@ -257,15 +270,15 @@ export default function PatternList({
                       maxLength={40}
                       onSave={(v) => edit(i, (cur) => ({ ...cur, size: v }))}
                     />
-                    {p.files.length < MAX_PATTERN_FILES && (
-                      <UploadButton
-                        label={`Subir documento de ${p.name}`}
-                        uploading={uploading === i}
-                        disabled={waiting}
-                        onFile={(file) => void attach(i, file)}
-                      />
-                    )}
                     <div className="ml-auto flex gap-3">
+                      {p.files.length < MAX_PATTERN_FILES && (
+                        <UploadButton
+                          label={`Subir documento de ${p.name}`}
+                          uploading={uploading === i}
+                          disabled={waiting}
+                          onFile={(file) => void attach(i, file)}
+                        />
+                      )}
                       <button
                         type="button"
                         className={iconButton}
