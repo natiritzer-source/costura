@@ -58,6 +58,10 @@ test('settings: the theme changes everywhere at once, and export downloads a fil
   await page.getByText('Claro', { exact: true }).click()
   await expect(page.locator('html')).not.toHaveClass(/dark/)
 
+  const copies = page.getByRole('region', { name: 'Copias de seguridad' })
+  await expect(copies.getByText('Todavía no hay copias.')).toBeVisible()
+  await expect(copies.getByText(/costura-e2e-.*-copias/)).toBeVisible()
+
   const download = page.waitForEvent('download')
   await page.getByRole('link', { name: 'Exportar tus datos' }).click()
   const file = await download

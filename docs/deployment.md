@@ -12,7 +12,15 @@ npm start            # http://127.0.0.1:4300
 
 ### Tus datos
 
-Las telas se guardan en `data/telas.json` (o en la carpeta de `DATA_DIR`). Esa carpeta **no va a git** porque el repo es público: haz copias de seguridad de ella (Time Machine alcanza si está dentro de tu carpeta de usuario).
+Todo (telas, lanas, mercería, proyectos, medidas y fotos) se guarda en la carpeta `data/` (o en la de `DATA_DIR`). **No va a git** porque el repo es público.
+
+### Copias de seguridad
+
+El server copia la carpeta entera, con fotos, al arrancar y cada hora, solo si algo cambió. Las copias van a `~/Costura-copias` (o `BACKUP_DIR`), una carpeta por copia. Quedan las 24 últimas, la última de cada día por 30 días y la última de cada mes. Ajustes muestra cuándo fue la última y tiene un botón para hacer una ahora.
+
+Están en la misma máquina: no protegen si se rompe o se pierde. Para eso, copia `~/Costura-copias` a otro lugar.
+
+Para volver a una copia: apaga el server, cambia el nombre de `data/` a `data-vieja/` y copia la carpeta de la copia como `data/`. Cada copia sirve tal cual como carpeta de datos.
 
 ## 2. En esta Mac, siempre prendida (launchd)
 
@@ -32,11 +40,11 @@ launchctl load ~/Library/LaunchAgents/com.costura.server.plist
 
 ```sh
 docker build -t costura .
-docker run -d --name costura -p 8080:8080 -v costura-data:/app/data --restart unless-stopped costura
+docker run -d --name costura -p 8080:8080 -v costura-data:/app/data -v costura-copias:/app/copias --restart unless-stopped costura
 ```
 
-Tus datos quedan en el volumen `costura-data` (`/app/data` dentro del contenedor): sobreviven a una imagen nueva. Para mudar los datos de esta Mac, copia `data/telas.json` a ese volumen.
+Tus datos quedan en el volumen `costura-data` (`/app/data` dentro del contenedor): sobreviven a una imagen nueva. Para mudar los datos de esta Mac, copia **la carpeta `data/` entera** (los `.json` y `files/`, que son las fotos) a ese volumen; tiene que poder escribirla el usuario `node`.
 
 La imagen escucha en `0.0.0.0:8080` y tiene `HEALTHCHECK` en `/healthz`. Delante conviene un proxy con HTTPS (Caddy, nginx o el del proveedor). El server no tiene dependencias de runtime, así que también corre sin Docker en cualquier máquina con Node 24: copiar el repo, `npm ci && npm run build && HOST=0.0.0.0 npm start`.
 
-Checklist antes de exponerlo a internet: HTTPS, login si hay datos privados, secretos en variables de entorno, backups de los datos cuando existan.
+Checklist antes de exponerlo a internet: HTTPS, login si hay datos privados, secretos en variables de entorno, copias de seguridad fuera de ese server.

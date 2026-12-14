@@ -15,9 +15,9 @@ COPY package.json ./
 COPY apps/server/src ./apps/server/src
 COPY --from=build /app/dist/apps/web ./dist/apps/web
 # Fabrics and other data live here. Mount a volume so they survive new images.
-ENV DATA_DIR=/app/data
-RUN mkdir -p /app/data && chown node:node /app/data
-VOLUME /app/data
+ENV DATA_DIR=/app/data BACKUP_DIR=/app/copias
+RUN mkdir -p /app/data /app/copias && chown node:node /app/data /app/copias
+VOLUME ["/app/data", "/app/copias"]
 USER node
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \

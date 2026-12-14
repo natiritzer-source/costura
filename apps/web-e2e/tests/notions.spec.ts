@@ -90,6 +90,11 @@ test('fabrics keep where they are stored and tags, and filter by them', async ({
   await page.getByLabel('Tipo de tela').selectOption('denim')
   await page.getByRole('button', { name: 'Guardar tela' }).click()
 
+  await page.goto('/ajustes')
+  await page.getByRole('button', { name: 'Hacer una copia ahora' }).click()
+  await expect(page.getByText('Todo está copiado.')).toBeVisible()
+  await expect(page.getByText(/Última copia:/)).toBeVisible()
+
   await page.goto('/telas')
   await page.getByLabel('Etiqueta').selectOption('verano')
   await expect(page.getByRole('link', { name: /Lino/ })).toBeVisible()

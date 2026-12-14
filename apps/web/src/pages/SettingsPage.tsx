@@ -1,6 +1,7 @@
 import { Download, Monitor, Moon, Sun } from 'lucide-react'
 import { buttonSecondary, card } from '../components/classes.ts'
 import { useTheme, type ThemeMode } from '../components/preferences.ts'
+import Backups from '../components/Backups.tsx'
 import { Page } from '../components/ui.tsx'
 
 const THEMES: [ThemeMode, string, typeof Sun][] = [
@@ -45,12 +46,14 @@ export default function SettingsPage() {
         </fieldset>
       </section>
 
+      <Backups />
+
       <section className={`${card} space-y-3 p-5`}>
         <h2 className="text-lg font-semibold">Tus datos</h2>
         <p className="text-muted">
-          Baja un archivo con todas tus telas, tus lanas y tu mercería. Guárdalo
-          como copia de seguridad. Las fotos no van en el archivo: quedan en la
-          carpeta de datos del server.
+          Baja un archivo con todo lo que cargaste, para guardarlo donde
+          quieras. Las fotos no van en el archivo: están en las copias de
+          seguridad.
         </p>
         <a href="/api/export" download className={buttonSecondary}>
           <Download className="size-5" aria-hidden />

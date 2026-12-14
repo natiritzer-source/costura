@@ -2,6 +2,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createReadStream, readFileSync } from 'node:fs'
 import { FILE_TYPES, typeOf, type FileStore } from './files/store.ts'
+import type { Backups } from './backups/backups.ts'
 import type { Photo } from './shared/model.ts'
 import type { NotionStore } from './notions/store.ts'
 import type { PeopleStore } from './people/store.ts'
@@ -136,6 +137,7 @@ export function createApi({
   people,
   files,
   readPage,
+  backups,
 }: {
   fabrics: FabricStore
   notions: NotionStore
@@ -144,6 +146,7 @@ export function createApi({
   people: PeopleStore
   files: FileStore
   readPage: PageReader
+  backups?: Backups
 }) {
   const stocked = async (): Promise<Stocked[]> => [
     ...(await fabrics.list()),
@@ -333,6 +336,20 @@ export function createApi({
         },
       },
     },
+    ...(backups
+      ? [
+          {
+            pattern: '/api/backups',
+            methods: {
+              GET: async () => ({ status: 200, body: await backups.status() }),
+              POST: async () => {
+                await backups.run()
+                return { status: 200, body: await backups.status() }
+              },
+            },
+          },
+        ]
+      : []),
     {
       pattern: '/api/meta',
       methods: {

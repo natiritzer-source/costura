@@ -1,5 +1,6 @@
 // Server settings come from the environment so the same code runs on this
 // machine and on a separate server. See .env.example.
+import { homedir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -13,6 +14,7 @@ export type Config = {
   port: number
   webDir: string
   dataDir: string
+  backupDir: string
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -22,6 +24,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       `PORT must be a number between 0 and 65535, got "${env.PORT}"`,
     )
   }
+  const dataDir = path.resolve(env.DATA_DIR ?? path.join(workspaceRoot, 'data'))
   return {
     // 127.0.0.1 keeps the platform private to this machine. Use 0.0.0.0 on a separate server.
     host: env.HOST ?? '127.0.0.1',
@@ -30,6 +33,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       env.WEB_DIR ?? path.join(workspaceRoot, 'dist/apps/web'),
     ),
     // Your fabrics and other data. Outside git: the repository is public.
-    dataDir: path.resolve(env.DATA_DIR ?? path.join(workspaceRoot, 'data')),
+    dataDir,
+    // Outside the repository, so losing that folder does not lose the copies.
+    // With its own DATA_DIR (tests, another server) they go next to it.
+    backupDir: path.resolve(
+      env.BACKUP_DIR ??
+        (env.DATA_DIR
+          ? `${dataDir}-copias`
+          : path.join(homedir(), 'Costura-copias')),
+    ),
   }
 }
