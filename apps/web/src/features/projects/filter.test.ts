@@ -35,7 +35,14 @@ const list = [
   project('Vestido', {
     status: 'done',
     patterns: [
-      { name: 'Wiksten Shift', url: '', size: 'M', notes: '', files: [] },
+      {
+        name: 'Wiksten Shift',
+        url: '',
+        cover: null,
+        size: 'M',
+        notes: '',
+        files: [],
+      },
     ],
     createdAt: '2026-01',
     updatedAt: '2026-09',

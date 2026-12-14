@@ -8,3 +8,6 @@ export const iconButton = `inline-flex size-10 items-center justify-center round
 export const input =
   'w-full rounded-lg border border-line bg-card px-3 py-2 text-ink placeholder:text-muted focus:border-brand focus:outline-2 focus:outline-brand/30'
 export const card = 'rounded-xl border border-line bg-card'
+// One thing added to a list, so each stands on its own. `@container` lets what is
+// inside arrange itself by the room it has.
+export const itemBox = '@container rounded-lg border border-line bg-bg/50 p-3'

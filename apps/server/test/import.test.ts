@@ -98,3 +98,17 @@ test('a photo that is not JPG, PNG or WebP is refused', async () => {
   const res = await post('image', { url: 'https://cdn.tienda.com/logo.svg' })
   assert.equal(res.status, 415)
 })
+
+test('the picture of a page: its address, or nothing if it cannot be read', async () => {
+  const cover = async (url: string) => {
+    const res = await post('cover', { url })
+    return [res.status, ((await res.json()) as { imageUrl?: string }).imageUrl]
+  }
+  assert.deepEqual(await cover('https://www.tienda.com.ar/patron'), [
+    200,
+    'https://www.tienda.com.ar/f.jpg',
+  ])
+  assert.deepEqual(await cover('http://privada.test/'), [200, ''])
+  // It may work another day.
+  assert.deepEqual(await cover('http://caida.com/'), [504, undefined])
+})

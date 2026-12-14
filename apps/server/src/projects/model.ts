@@ -21,6 +21,9 @@ export const MAX_PATTERN_FILES = 5
 export type ProjectPattern = {
   name: string
   url: string // where it comes from, or ''
+  // Small picture of the link's page, a photo in DATA_DIR/files. Null when it
+  // was not looked for yet, '' when the page has none or cannot be read.
+  cover: string | null
   size: string
   notes: string
   files: PatternFile[]
@@ -94,12 +97,12 @@ export type ProjectInput = Omit<Project, 'id' | 'createdAt' | 'updatedAt'>
 
 export const PROJECT_DEFAULTS = { others: [] } satisfies Partial<Project>
 
-const OLD_PATTERN_ROW = { url: '', files: [] }
+const OLD_PATTERN_ROW = { url: '', cover: null, files: [] }
 export function upgradeProject(p: Project): Project {
   return {
     ...p,
     patterns: p.patterns.map((old) => {
-      // Saved before patterns had a link and documents.
+      // Saved before patterns had a link, its picture and documents.
       const row = { ...OLD_PATTERN_ROW, ...old }
       return row.url ? row : { ...row, ...splitLink(row.name) }
     }),

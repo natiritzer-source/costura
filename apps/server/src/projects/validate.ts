@@ -2,6 +2,7 @@
 // checked by the API, which can read them.
 import {
   DOCUMENT_ID,
+  FILE_ID,
   date,
   fail,
   link,
@@ -50,6 +51,12 @@ export const validateProjectInput = validator<ProjectInput>((b) => {
     patterns: list(b.patterns, 'Patrones', 5, (r) => ({
       name: text(r.name, 'Patrón', 120, true),
       url: link(r.url, 'Link del patrón'),
+      cover:
+        r.cover === undefined || r.cover === null || r.cover === ''
+          ? (r.cover ?? null)
+          : typeof r.cover === 'string' && FILE_ID.test(r.cover)
+            ? r.cover
+            : fail('Miniatura: archivo inválido.'),
       size: text(r.size, 'Talle', 40),
       notes: text(r.notes, 'Ajustes', 1000),
       files: list(r.files, 'Documentos', MAX_PATTERN_FILES, (f) => ({

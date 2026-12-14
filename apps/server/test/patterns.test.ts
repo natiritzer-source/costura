@@ -80,6 +80,21 @@ test('a pattern keeps its link and documents; they go with it', async () => {
   assert.equal(onDisk(file.id), false)
 })
 
+test('a pattern keeps the picture of its link, and it goes with it', async () => {
+  const png = await upload(Buffer.from('png'), 'image/png')
+  const cover = ((await png.json()) as { id: string }).id
+  const pattern = { name: 'Bata', url: 'https://example.com/bata', cover }
+  const p = await create({ title: 'Bata', patterns: [pattern] })
+  const saved = p.patterns[0] as Pattern & { cover: string | null }
+  assert.equal(saved.cover, cover)
+  await send(`${base}/projects/${p.id}`, 'PUT', {
+    title: 'Bata',
+    patterns: [{ ...pattern, cover: '' }],
+  })
+  assert.equal(onDisk(cover), false)
+  await send(`${base}/projects/${p.id}`, 'DELETE')
+})
+
 test('refuses a bad link, a bad file, and a PDF as a photo', async () => {
   const id = await uploadId()
   const bad = [
@@ -87,6 +102,7 @@ test('refuses a bad link, a bad file, and a PDF as a photo', async () => {
     { patterns: [{ name: 'x', files: [{ id: '../telas.json', name: 'a' }] }] },
     { patterns: [{ name: 'x', files: Array(6).fill({ id, name: 'a' }) }] },
     { photos: [{ full: id, thumb: id }] },
+    { patterns: [{ name: 'x', cover: id }] },
   ]
   for (const body of bad)
     assert.equal(
@@ -140,8 +156,9 @@ test('a link typed as the name becomes the link, also in what was saved before',
       url,
       size: 'M',
       notes: 'n',
+      cover: null,
       files: [],
     },
-    { name: 'Otro', url: '', size: '', notes: '', files: [] },
+    { name: 'Otro', url: '', size: '', notes: '', cover: null, files: [] },
   ])
 })

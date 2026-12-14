@@ -130,7 +130,8 @@ async function validBody<T>(
 }
 
 type Stocked = { location: string; tags: string[] }
-// The files an item uses: its photos and the documents of its patterns.
+// The files an item uses: its photos, and the pictures and documents of its
+// patterns.
 function fileIds(item: object): string[] {
   const { photos = [], patterns = [] } = item as {
     photos?: Photo[]
@@ -138,7 +139,10 @@ function fileIds(item: object): string[] {
   }
   return [
     ...photos.flatMap((p) => [p.full, p.thumb]),
-    ...patterns.flatMap((p) => p.files.map((f) => f.id)),
+    ...patterns.flatMap((p) => [
+      ...(p.cover ? [p.cover] : []),
+      ...p.files.map((f) => f.id),
+    ]),
   ]
 }
 const sorted = (values: string[]) =>
@@ -395,6 +399,29 @@ export function createApi({
               site: new URL(page.url).hostname.replace(/^www\./, ''),
               fabric: extractFabric(decodeHtml(page), page.url),
             },
+          }
+        },
+      },
+    },
+    {
+      // The address of the picture a page shows when it is shared, or ''.
+      pattern: '/api/import/cover',
+      methods: {
+        POST: async (req) => {
+          const url = await linkFrom(req)
+          try {
+            const page = await readPage(url, {
+              accept: 'html',
+              maxBytes: MAX_PAGE,
+            })
+            const imageUrl = extractFabric(decodeHtml(page), page.url).imageUrl
+            return { status: 200, body: { imageUrl } }
+          } catch (error) {
+            if (!(error instanceof ReadError)) throw error
+            // Failures that may pass are told apart, to try again another day.
+            if (error.status >= 500)
+              throw new HttpError(error.status, error.message)
+            return { status: 200, body: { imageUrl: '' } }
           }
         },
       },

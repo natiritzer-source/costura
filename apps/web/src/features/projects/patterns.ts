@@ -1,5 +1,6 @@
 // New and renamed patterns, and their documents.
 import { resizeImage, upload } from '../../components/photos/upload.ts'
+import { request } from '../../lib/api.ts'
 import { splitLink, type PatternFile, type ProjectPattern } from './types.ts'
 
 const MAX_PDF = 50 * 1024 * 1024
@@ -19,6 +20,7 @@ export function newPattern(typed: string, file?: PatternFile): ProjectPattern {
   return {
     name: name || (file ? fileTitle(file.name) : ''),
     url,
+    cover: null,
     size: '',
     notes: '',
     files: file ? [file] : [],
@@ -27,7 +29,36 @@ export function newPattern(typed: string, file?: PatternFile): ProjectPattern {
 
 export function renamed(p: ProjectPattern, typed: string): ProjectPattern {
   const { name, url } = splitLink(typed)
-  return { ...p, name, url: url || p.url }
+  return withUrl({ ...p, name }, url || p.url)
+}
+
+// Another link has another picture.
+export const withUrl = (p: ProjectPattern, url: string): ProjectPattern =>
+  url === p.url ? p : { ...p, url, cover: null }
+
+// «https://www.tienda.com/x» → «tienda.com».
+export const siteOf = (url: string) =>
+  URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, '') : url
+
+export const uploadCover = async (image: Blob) =>
+  upload(await resizeImage(image, 400), 'la miniatura')
+
+// The picture of the link's page as a small photo, or '' if there is none.
+// Throws when it could not be checked.
+export async function findCover(url: string): Promise<string> {
+  const post = (body: object) => ({
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const { imageUrl } = await request<{ imageUrl: string }>(
+    '/api/import/cover',
+    post({ url }),
+  )
+  if (!imageUrl) return ''
+  const res = await fetch('/api/import/image', post({ url: imageUrl }))
+  if (!res.ok) return ''
+  return uploadCover(await res.blob())
 }
 
 // A PDF goes as it is; a photo is made smaller, but big enough to read.

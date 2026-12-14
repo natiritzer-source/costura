@@ -7,6 +7,7 @@ import {
   buttonSecondary,
   card,
   input,
+  itemBox,
 } from '../../components/classes.ts'
 import AddSection from '../../components/AddSection.tsx'
 import CommonFields from '../../components/CommonFields.tsx'
@@ -314,7 +315,10 @@ export default function FabricForm({
             }}
           >
             {rows.map((r, i) => (
-              <div key={r.key} className="flex flex-wrap items-end gap-2">
+              <div
+                key={r.key}
+                className={`${itemBox} flex flex-wrap items-end gap-2`}
+              >
                 <div className="min-w-36 flex-1">
                   <label
                     htmlFor={`${id}-fiber-${r.key}`}

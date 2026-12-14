@@ -2,14 +2,17 @@
 // the stash or still to buy, other materials, what is needed, used and missing,
 // and what the materials cost. Every change is saved right away.
 import { useId, useState, type ReactNode } from 'react'
-import { Layers, Package } from 'lucide-react'
+import { Layers, Package, Shapes } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { buttonSecondary, card, input } from '../../components/classes.ts'
+import {
+  buttonSecondary,
+  card,
+  input,
+  itemBox,
+} from '../../components/classes.ts'
 import AddSection from '../../components/AddSection.tsx'
-import type { Photo } from '../../components/common.ts'
 import { parsePrice } from '../../components/commonDraft.ts'
 import { formatPrice } from '../../components/format.ts'
-import { fileUrl } from '../../lib/api.ts'
 import { fabricTitle, typeLabel } from '../fabrics/format.ts'
 import type { Fabric } from '../fabrics/types.ts'
 import {
@@ -21,6 +24,7 @@ import {
 import type { Notion } from '../notions/types.ts'
 import PatternList from './PatternList.tsx'
 import { Remove, SavedInput } from './RowInputs.tsx'
+import { Thumb } from './Thumb.tsx'
 import { fabricRow, notionRow } from './rows.ts'
 import StashPicker, { StashPanel, type Choice } from './StashPicker.tsx'
 import type { Project, ProjectInput } from './types.ts'
@@ -62,29 +66,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     <section className={`${card} space-y-4 p-5`} aria-label={title}>
       {children}
     </section>
-  )
-}
-
-function Thumb({
-  photo,
-  icon: Icon,
-}: {
-  photo: Photo | undefined
-  icon: typeof Layers
-}) {
-  return photo ? (
-    <img
-      src={fileUrl(photo.thumb)}
-      alt=""
-      className="size-12 shrink-0 rounded-md object-cover"
-    />
-  ) : (
-    <span
-      className="flex size-12 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand/60"
-      aria-hidden
-    >
-      <Icon className="size-5" />
-    </span>
   )
 }
 
@@ -220,7 +201,7 @@ export default function Workspace({
             />
           )}
         >
-          <ul className="space-y-4">
+          <ul className="space-y-3">
             {project.fabrics.map((row, i) => {
               const fabric = row.fabricId
                 ? fabrics.find((f) => f.id === row.fabricId)
@@ -241,11 +222,11 @@ export default function Workspace({
               return (
                 <li
                   key={row.fabricId ?? `wanted-${i}`}
-                  className="@container space-y-2 border-b border-line pb-4 last:border-0 last:pb-0"
+                  className={`${itemBox} space-y-2`}
                 >
                   <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
                     <div className="flex basis-full items-center gap-3 self-center @2xl:min-w-36 @2xl:flex-1 @2xl:basis-0">
-                      <Thumb photo={fabric?.photos[0]} icon={Layers} />
+                      <Thumb photo={fabric?.photos[0]?.thumb} icon={Layers} />
                       <div className="min-w-0 flex-1">
                         <p className="font-medium">
                           {fabric ? (
@@ -373,7 +354,7 @@ export default function Workspace({
             />
           )}
         >
-          <ul className="space-y-4">
+          <ul className="space-y-3">
             {project.notions.map((row, i) => {
               const notion = row.notionId
                 ? notions.find((n) => n.id === row.notionId)
@@ -397,11 +378,11 @@ export default function Workspace({
               return (
                 <li
                   key={row.notionId ?? `wanted-${i}`}
-                  className="@container space-y-2 border-b border-line pb-4 last:border-0 last:pb-0"
+                  className={`${itemBox} space-y-2`}
                 >
                   <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
                     <div className="flex basis-full items-center gap-3 self-center @2xl:min-w-36 @2xl:flex-1 @2xl:basis-0">
-                      <Thumb photo={notion?.photos[0]} icon={Package} />
+                      <Thumb photo={notion?.photos[0]?.thumb} icon={Package} />
                       <div className="min-w-0 flex-1">
                         <p className="font-medium">
                           {notion ? (
@@ -548,8 +529,9 @@ export default function Workspace({
             {project.others.map((o, i) => (
               <li
                 key={i}
-                className="flex flex-wrap items-start gap-2 border-b border-line pb-3 last:border-0 last:pb-0"
+                className={`${itemBox} flex flex-wrap items-end gap-2`}
               >
+                <Thumb icon={Shapes} />
                 <SavedInput
                   label="Material"
                   className="min-w-48 flex-[2]"

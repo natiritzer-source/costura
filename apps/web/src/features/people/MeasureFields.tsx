@@ -1,7 +1,7 @@
 // The date, every measurement with its guide, and your own measures.
 import { useId, useState } from 'react'
 import { Trash2 } from 'lucide-react'
-import { card, iconButton, input } from '../../components/classes.ts'
+import { card, iconButton, input, itemBox } from '../../components/classes.ts'
 import AddSection from '../../components/AddSection.tsx'
 import { MEASURE_GROUPS } from './measures.ts'
 import type { TakeDraft } from './takeDraft.ts'
@@ -90,7 +90,10 @@ export default function MeasureFields({
           }}
         >
           {custom.map((c, i) => (
-            <div key={i} className="flex flex-wrap items-end gap-2">
+            <div
+              key={i}
+              className={`${itemBox} flex flex-wrap items-end gap-2`}
+            >
               <div className="min-w-48 flex-1 space-y-1">
                 <label htmlFor={`${id}-cn${i}`} className="text-sm text-muted">
                   Nombre de la medida

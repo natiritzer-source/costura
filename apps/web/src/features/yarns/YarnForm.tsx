@@ -10,6 +10,7 @@ import {
   card,
   iconButton,
   input,
+  itemBox,
 } from '../../components/classes.ts'
 import { fromDraft, toDraft } from '../../components/commonDraft.ts'
 import PhotoPicker from '../../components/photos/PhotoPicker.tsx'
@@ -290,7 +291,10 @@ export default function YarnForm({
             }}
           >
             {rows.map((r, i) => (
-              <div key={i} className="flex flex-wrap items-end gap-2">
+              <div
+                key={i}
+                className={`${itemBox} flex flex-wrap items-end gap-2`}
+              >
                 <div className="min-w-36 flex-1">
                   <label
                     htmlFor={`${id}-fiber-${i}`}

@@ -1,11 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fileTitle, isPdf, newPattern, renamed } from './patterns.ts'
+import { fileTitle, isPdf, newPattern, renamed, siteOf } from './patterns.ts'
 
 test('a new pattern from a name, a link or a document', () => {
   assert.deepEqual(newPattern('Wiksten Shift'), {
     name: 'Wiksten Shift',
     url: '',
+    cover: null,
     size: '',
     notes: '',
     files: [],
@@ -21,6 +22,10 @@ test('a new pattern from a name, a link or a document', () => {
 
 test('a link typed over the name moves to the link, unless there is one', () => {
   const p = newPattern('Bata')
+  const seen = { ...p, url: 'https://example.com/a', cover: 'a.webp' }
+  assert.equal(renamed(seen, 'Bata larga').cover, 'a.webp')
+  assert.equal(renamed(seen, 'https://example.com/b').cover, null)
+  assert.equal(siteOf('https://www.example.com/a'), 'example.com')
   assert.equal(
     renamed(p, 'https://example.com/otra').url,
     'https://example.com/otra',

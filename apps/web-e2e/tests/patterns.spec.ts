@@ -1,6 +1,11 @@
 // A project's patterns: link, documents and viewer. Deletes what it makes.
 import { expect, test } from '@playwright/test'
 
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGOQj48GIgYIBQAW2gNlHAKqUwAAAABJRU5ErkJggg==',
+  'base64',
+)
+
 // A one-page PDF with a line of text.
 function pdf(text: string): Buffer {
   const stream = `BT /F1 24 Tf 72 720 Td (${text}) Tj ET`
@@ -25,19 +30,23 @@ function pdf(text: string): Buffer {
 test('a new project takes the pattern link and its document, and shows it', async ({
   page,
 }) => {
+  await page.route('**/api/import/cover', (route) =>
+    route.fulfill({ json: { imageUrl: 'https://example.com/f.png' } }),
+  )
+  await page.route('**/api/import/image', (route) =>
+    route.fulfill({ contentType: 'image/png', body: PNG }),
+  )
   await page.goto('/proyectos/nuevo')
   await page.getByLabel('Título').fill('Bata de prueba')
   const patterns = page.getByRole('region', { name: 'Patrones' })
+  const rows = patterns.getByRole('button', { name: /^Quitar el patrón/ })
   await patterns
     .getByLabel('Nombre o link del patrón')
     .fill('https://example.com/bata-corta/')
   await patterns.getByRole('button', { name: 'Agregar patrón' }).click()
-  await expect(patterns.getByLabel('Patrón', { exact: true })).toHaveValue(
-    'Bata corta',
-  )
-  await expect(
-    patterns.getByLabel('Link del patrón', { exact: true }),
-  ).toHaveValue('https://example.com/bata-corta/')
+  await expect(patterns.getByText('Bata corta', { exact: true })).toBeVisible()
+  // The picture of the page, found on its own.
+  await expect(patterns.locator('img')).toHaveCount(1)
 
   await patterns.getByLabel('Subir documento de Bata corta').setInputFiles({
     name: 'notas.txt',
@@ -63,10 +72,21 @@ test('a new project takes the pattern link and its document, and shows it', asyn
   await expect(
     page.getByRole('heading', { name: 'Bata de prueba' }),
   ).toBeVisible()
-  await expect(patterns.getByLabel('Patrón', { exact: true })).toHaveCount(2)
+  await expect(rows).toHaveCount(2)
   await expect(
-    patterns.getByRole('link', { name: 'Abrir link' }),
+    patterns.getByRole('link', { name: 'Abrir el link de Bata corta' }),
   ).toHaveAttribute('href', 'https://example.com/bata-corta/')
+
+  // Name, link and picture are changed with «Editar».
+  await patterns.getByRole('button', { name: 'Editar el patrón Short' }).click()
+  await patterns
+    .getByLabel('Elegir miniatura de Short')
+    .setInputFiles({ name: 'captura.png', mimeType: 'image/png', buffer: PNG })
+  await expect(patterns.locator('img')).toHaveCount(2)
+  const name = patterns.getByLabel('Nombre del patrón', { exact: true })
+  await name.fill('Short A')
+  await name.press('Enter')
+  await expect(patterns.getByText('Short A', { exact: true })).toBeVisible()
 
   // The viewer: open, fill the window, Escape, close.
   await patterns.getByRole('button', { name: 'Ver Moldes.pdf' }).click()
@@ -97,8 +117,8 @@ test('a new project takes the pattern link and its document, and shows it', asyn
     page.getByRole('region', { name: 'Visor: Gorro_invierno.pdf' }),
   ).toBeVisible()
   await expect(
-    patterns.getByLabel('Patrón', { exact: true }).nth(2),
-  ).toHaveValue('Gorro invierno')
+    patterns.getByText('Gorro invierno', { exact: true }),
+  ).toBeVisible()
 
   // Removing one with documents asks first, and deletes the file.
   await patterns
@@ -106,17 +126,17 @@ test('a new project takes the pattern link and its document, and shows it', asyn
     .click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: 'Cancelar' }).click()
-  await expect(patterns.getByLabel('Patrón', { exact: true })).toHaveCount(3)
+  await expect(rows).toHaveCount(3)
   await patterns
     .getByRole('button', { name: 'Quitar el patrón Bata corta' })
     .click()
   await dialog.getByRole('button', { name: 'Quitar' }).click()
-  await expect(patterns.getByLabel('Patrón', { exact: true })).toHaveCount(2)
+  await expect(rows).toHaveCount(2)
   await expect
     .poll(async () => (await page.request.get(src!)).status())
     .toBe(404)
 
   await page.reload()
-  await expect(patterns.getByLabel('Patrón', { exact: true })).toHaveCount(2)
+  await expect(rows).toHaveCount(2)
   await page.request.delete(`/api/projects/${page.url().split('/').at(-1)}`)
 })
