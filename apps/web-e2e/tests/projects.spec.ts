@@ -157,6 +157,10 @@ test('project materials: needed, missing, to buy and link, create from the proje
   })
   await page.goto(`/proyectos/${idea.id}`)
   await expect(telas.getByText('Opción', { exact: true })).toBeVisible()
+  // Everything about a fabric is on one line.
+  const row = (await telas.getByRole('listitem').boundingBox())!
+  expect(row.height).toBeLessThan(100)
+  await expect(telas.getByRole('checkbox', { name: 'Opción' })).toBeChecked()
   await expect(page.getByText(/opción sin elegir/)).toHaveCount(0)
   await page.getByLabel('Estado').selectOption('ready')
   await expect(
