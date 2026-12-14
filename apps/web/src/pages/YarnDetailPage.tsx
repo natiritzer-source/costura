@@ -7,6 +7,7 @@ import {
   Minus,
   Pencil,
   Plus,
+  Spool,
   Trash2,
 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -176,7 +177,7 @@ function Details({ initial }: { initial: Yarn }) {
       {error && <ErrorMessage>{error}</ErrorMessage>}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Gallery photos={yarn.photos} title={title} />
+        <Gallery photos={yarn.photos} title={title} icon={Spool} />
         <div className="space-y-4">
           <section
             className={`${card} flex items-center justify-between gap-4 p-5`}

@@ -1,21 +1,24 @@
 import { useState } from 'react'
-import { Layers } from 'lucide-react'
+import { Layers, type LucideIcon } from 'lucide-react'
 import { fileUrl } from '../../lib/api.ts'
 import type { Photo } from '../common.ts'
 
 export default function Gallery({
   photos,
   title,
+  icon: Icon = Layers,
 }: {
   photos: Photo[]
   title: string
+  // Shown when there are no photos.
+  icon?: LucideIcon
 }) {
   const [index, setIndex] = useState(0)
   const current = photos[Math.min(index, photos.length - 1)]
   if (!current) {
     return (
       <div className="flex aspect-[4/3] items-center justify-center rounded-xl bg-brand-soft text-brand/60">
-        <Layers className="size-12" aria-hidden />
+        <Icon className="size-12" aria-hidden />
       </div>
     )
   }
