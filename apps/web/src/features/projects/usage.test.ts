@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fabricRow, notionRow } from './rows.ts'
+import { fabricRow, notionRow, otherRow } from './rows.ts'
 import {
   materialsCost,
   projectsUsing,
@@ -87,8 +87,8 @@ test('materials cost: used × price per unit bought, plus other materials', () =
     ],
     notions: [notionRow({ notionId: 'btn', usedAmount: 4 })],
     others: [
-      { name: 'Guata', amount: '1 m', price: 3500 },
-      { name: 'Relleno', amount: '', price: null },
+      { ...otherRow('Guata'), amount: '1 m', price: 3500 },
+      { ...otherRow('Relleno'), amount: '', price: null },
     ],
   }
   assert.deepEqual(materialsCost(project, fabrics, notions), {

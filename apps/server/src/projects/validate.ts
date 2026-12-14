@@ -14,9 +14,24 @@ import {
   text,
   validator,
 } from '../shared/validate.ts'
-import { MAX_PATTERN_FILES, STATUSES, type ProjectInput } from './model.ts'
+import {
+  MAX_PATTERN_FILES,
+  STATUSES,
+  type Linked,
+  type ProjectInput,
+} from './model.ts'
 
 const id = (value: unknown, field: string) => text(value, field, 60, true)
+
+const linked = (r: Record<string, unknown>, field: string): Linked => ({
+  url: link(r.url, field),
+  cover:
+    r.cover === undefined || r.cover === null || r.cover === ''
+      ? (r.cover ?? null)
+      : typeof r.cover === 'string' && FILE_ID.test(r.cover)
+        ? r.cover
+        : fail('Miniatura: archivo inválido.'),
+})
 
 // A row is either an item of the stash or something to buy, described in words.
 function stashOrWanted(rawId: unknown, rawWanted: unknown, field: string) {
@@ -50,13 +65,7 @@ export const validateProjectInput = validator<ProjectInput>((b) => {
     madeFor: [...new Set(madeFor)],
     patterns: list(b.patterns, 'Patrones', 5, (r) => ({
       name: text(r.name, 'Patrón', 120, true),
-      url: link(r.url, 'Link del patrón'),
-      cover:
-        r.cover === undefined || r.cover === null || r.cover === ''
-          ? (r.cover ?? null)
-          : typeof r.cover === 'string' && FILE_ID.test(r.cover)
-            ? r.cover
-            : fail('Miniatura: archivo inválido.'),
+      ...linked(r, 'Link del patrón'),
       size: text(r.size, 'Talle', 40),
       notes: text(r.notes, 'Ajustes', 1000),
       files: list(r.files, 'Documentos', MAX_PATTERN_FILES, (f) => ({
@@ -85,6 +94,7 @@ export const validateProjectInput = validator<ProjectInput>((b) => {
           false,
         ),
         usedMeters: number(r.usedMeters, 'Metros usados', 0, 1000, false),
+        ...linked(r, 'Link de la tela'),
       }
     }),
     notions: list(b.notions, 'Mercería', 40, (r) => {
@@ -104,12 +114,14 @@ export const validateProjectInput = validator<ProjectInput>((b) => {
           false,
         ),
         usedAmount: number(r.usedAmount, 'Cantidad usada', 0, 100_000, false),
+        ...linked(r, 'Link de la mercería'),
       }
     }),
     others: list(b.others, 'Otros materiales', 30, (r) => ({
       name: text(r.name, 'Material', 120, true),
       amount: text(r.amount, 'Cantidad', 40),
       price: number(r.price, 'Precio', 0, 1_000_000, false),
+      ...linked(r, 'Link del material'),
     })),
   }
 }, 'el proyecto')

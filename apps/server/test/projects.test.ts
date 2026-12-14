@@ -184,14 +184,20 @@ test('materials: needed, to buy and other materials', async () => {
     use: '',
     neededMeters: 1.8,
     usedMeters: null,
+    url: '',
+    cover: null,
   })
   assert.deepEqual(p.notions[0], {
     notionId: null,
     wanted: 'Botones de 2 cm',
     neededAmount: 6,
     usedAmount: null,
+    url: '',
+    cover: null,
   })
-  assert.deepEqual(p.others, [{ name: 'Guata', amount: '1 m', price: 3500 }])
+  assert.deepEqual(p.others, [
+    { name: 'Guata', amount: '1 m', price: 3500, url: '', cover: null },
+  ])
 
   const bad = [
     { title: 'x', fabrics: [{ fabricId: null, wanted: '' }] },
@@ -243,11 +249,15 @@ test('a project saved before materials existed reads with defaults', async () =>
     use: '',
     neededMeters: null,
     usedMeters: 1,
+    url: '',
+    cover: null,
   })
   assert.deepEqual(old?.notions[0], {
     notionId: 'n1',
     wanted: '',
     neededAmount: null,
     usedAmount: 2,
+    url: '',
+    cover: null,
   })
 })

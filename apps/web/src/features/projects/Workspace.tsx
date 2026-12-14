@@ -11,6 +11,7 @@ import {
   itemBox,
 } from '../../components/classes.ts'
 import AddSection from '../../components/AddSection.tsx'
+import { ErrorMessage } from '../../components/ui.tsx'
 import { parsePrice } from '../../components/commonDraft.ts'
 import { formatPrice } from '../../components/format.ts'
 import { fabricTitle, typeLabel } from '../fabrics/format.ts'
@@ -22,12 +23,19 @@ import {
   withUsed,
 } from '../notions/format.ts'
 import type { Notion } from '../notions/types.ts'
+import {
+  CoverButton,
+  EditButton,
+  NameAndLink,
+  SiteLink,
+} from './LinkedTools.tsx'
 import PatternList from './PatternList.tsx'
 import { Remove, SavedInput } from './RowInputs.tsx'
 import { Thumb } from './Thumb.tsx'
-import { fabricRow, notionRow } from './rows.ts'
+import { fabricRow, notionRow, otherRow, wantedFrom } from './rows.ts'
 import StashPicker, { StashPanel, type Choice } from './StashPicker.tsx'
-import type { Project, ProjectInput } from './types.ts'
+import type { Linked, Project, ProjectInput } from './types.ts'
+import { useCovers } from './useCovers.ts'
 import {
   materialsCost,
   remaining,
@@ -108,9 +116,75 @@ export default function Workspace({
   projects,
   fabrics,
   notions,
-  busy,
+  busy: saving,
   save,
 }: Props) {
+  const [uploading, setUploading] = useState(false)
+  // While a photo goes up, rows stay where they are.
+  const busy = saving || uploading
+  const [editing, setEditing] = useState<string | null>(null)
+  const [error, setError] = useState<{ row: string; text: string } | null>(null)
+  useCovers(project.fabrics, (change) =>
+    save((cur) => ({ fabrics: change(cur.fabrics) })),
+  )
+  useCovers(project.notions, (change) =>
+    save((cur) => ({ notions: change(cur.notions) })),
+  )
+  useCovers(project.others, (change) =>
+    save((cur) => ({ others: change(cur.others) })),
+  )
+  const closeEditing = () => {
+    setEditing(null)
+    setError(null)
+  }
+  // Picture and link of a row: two buttons for its line, and what the pencil
+  // opens, below. What is linked to the stash has its own name and photos.
+  function linkTools(
+    row: string,
+    item: Linked & { name: string },
+    set: (change: <T extends Linked & { name: string }>(cur: T) => T) => void,
+    inStash = false,
+  ) {
+    const failed = (text: string | null) =>
+      setError(text === null ? null : { row, text })
+    return {
+      buttons: (!inStash || item.url) && (
+        <>
+          {!inStash && (
+            <CoverButton
+              name={item.name}
+              disabled={busy}
+              onCover={(cover) => set((cur) => ({ ...cur, cover }))}
+              onUploading={setUploading}
+              onError={failed}
+            />
+          )}
+          <EditButton
+            label={`Editar ${item.name}`}
+            title={inStash ? 'Editar el link' : 'Editar nombre y link'}
+            open={editing === row}
+            onClick={() => setEditing(editing === row ? null : row)}
+          />
+        </>
+      ),
+      panel: (
+        <>
+          {editing === row && (
+            <div className="flex flex-wrap items-end gap-2">
+              <NameAndLink
+                item={item}
+                nameLabel={inStash ? undefined : 'Nombre'}
+                linkLabel="Link de la tienda"
+                onChange={set}
+                onError={failed}
+              />
+            </div>
+          )}
+          {error?.row === row && <ErrorMessage>{error.text}</ErrorMessage>}
+        </>
+      ),
+    }
+  }
   const [patternName, setPatternName] = useState('')
   const [otherName, setOtherName] = useState('')
   const otherId = useId()
@@ -193,7 +267,7 @@ export default function Workspace({
               }
               onWanted={(wanted) =>
                 save((cur) => ({
-                  fabrics: [...cur.fabrics, fabricRow({ wanted })],
+                  fabrics: [...cur.fabrics, fabricRow(wantedFrom(wanted))],
                 }))
               }
               createTo={create('telas/nueva')}
@@ -219,6 +293,27 @@ export default function Workspace({
                     ...change,
                   }),
                 }))
+              const tools = linkTools(
+                `fabrics-${i}`,
+                { name, url: row.url, cover: row.cover },
+                (change) =>
+                  save((cur) => {
+                    const now = cur.fabrics[i]
+                    const { name: wanted, ...rest } = change({
+                      name: now.wanted,
+                      url: now.url,
+                      cover: now.cover,
+                    })
+                    return {
+                      fabrics: replace(cur.fabrics, i, {
+                        ...now,
+                        ...rest,
+                        wanted,
+                      }),
+                    }
+                  }),
+                row.fabricId !== null,
+              )
               return (
                 <li
                   key={row.fabricId ?? `wanted-${i}`}
@@ -226,7 +321,10 @@ export default function Workspace({
                 >
                   <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
                     <div className="flex basis-full items-center gap-3 self-center @2xl:min-w-36 @2xl:flex-1 @2xl:basis-0">
-                      <Thumb photo={fabric?.photos[0]?.thumb} icon={Layers} />
+                      <Thumb
+                        photo={fabric?.photos[0]?.thumb ?? row.cover}
+                        icon={Layers}
+                      />
                       <div className="min-w-0 flex-1">
                         <p className="font-medium">
                           {fabric ? (
@@ -242,6 +340,7 @@ export default function Workspace({
                             </span>
                           )}
                         </p>
+                        <SiteLink name={name} url={row.url} />
                         {fabric && (
                           <p className="text-sm text-muted">
                             {[
@@ -299,16 +398,21 @@ export default function Workspace({
                       value={numberText(row.usedMeters)}
                       onSave={(v) => amount(v, (n) => set({ usedMeters: n }))}
                     />
-                    <Remove
-                      label={`Quitar ${name}`}
-                      busy={busy}
-                      onClick={() =>
-                        save((cur) => ({
-                          fabrics: cur.fabrics.filter((_, j) => j !== i),
-                        }))
-                      }
-                    />
+                    <div className="ml-auto flex gap-3">
+                      {tools.buttons}
+                      <Remove
+                        label={`Quitar ${name}`}
+                        busy={busy}
+                        onClick={() => {
+                          closeEditing()
+                          save((cur) => ({
+                            fabrics: cur.fabrics.filter((_, j) => j !== i),
+                          }))
+                        }}
+                      />
+                    </div>
                   </div>
+                  {tools.panel}
                   {!row.fabricId && (
                     <StashPicker
                       label="Vincular a una tela tuya"
@@ -346,7 +450,7 @@ export default function Workspace({
               }
               onWanted={(wanted) =>
                 save((cur) => ({
-                  notions: [...cur.notions, notionRow({ wanted })],
+                  notions: [...cur.notions, notionRow(wantedFrom(wanted))],
                 }))
               }
               createTo={create('merceria/nueva')}
@@ -375,6 +479,27 @@ export default function Workspace({
                     ...change,
                   }),
                 }))
+              const tools = linkTools(
+                `notions-${i}`,
+                { name, url: row.url, cover: row.cover },
+                (change) =>
+                  save((cur) => {
+                    const now = cur.notions[i]
+                    const { name: wanted, ...rest } = change({
+                      name: now.wanted,
+                      url: now.url,
+                      cover: now.cover,
+                    })
+                    return {
+                      notions: replace(cur.notions, i, {
+                        ...now,
+                        ...rest,
+                        wanted,
+                      }),
+                    }
+                  }),
+                row.notionId !== null,
+              )
               return (
                 <li
                   key={row.notionId ?? `wanted-${i}`}
@@ -382,7 +507,10 @@ export default function Workspace({
                 >
                   <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
                     <div className="flex basis-full items-center gap-3 self-center @2xl:min-w-36 @2xl:flex-1 @2xl:basis-0">
-                      <Thumb photo={notion?.photos[0]?.thumb} icon={Package} />
+                      <Thumb
+                        photo={notion?.photos[0]?.thumb ?? row.cover}
+                        icon={Package}
+                      />
                       <div className="min-w-0 flex-1">
                         <p className="font-medium">
                           {notion ? (
@@ -398,6 +526,7 @@ export default function Workspace({
                             </span>
                           )}
                         </p>
+                        <SiteLink name={name} url={row.url} />
                         {spool ? (
                           <p className="text-sm text-muted">
                             {amountText(notion!)} · lo que queda se anota en el
@@ -451,16 +580,21 @@ export default function Workspace({
                         />
                       </>
                     )}
-                    <Remove
-                      label={`Quitar ${name}`}
-                      busy={busy}
-                      onClick={() =>
-                        save((cur) => ({
-                          notions: cur.notions.filter((_, j) => j !== i),
-                        }))
-                      }
-                    />
+                    <div className="ml-auto flex gap-3">
+                      {tools.buttons}
+                      <Remove
+                        label={`Quitar ${name}`}
+                        busy={busy}
+                        onClick={() => {
+                          closeEditing()
+                          save((cur) => ({
+                            notions: cur.notions.filter((_, j) => j !== i),
+                          }))
+                        }}
+                      />
+                    </div>
                   </div>
+                  {tools.panel}
                   {!row.notionId && (
                     <StashPicker
                       label="Vincular a mercería tuya"
@@ -494,10 +628,7 @@ export default function Workspace({
                 e.preventDefault()
                 if (!otherName.trim()) return
                 save((cur) => ({
-                  others: [
-                    ...cur.others,
-                    { name: otherName.trim(), amount: '', price: null },
-                  ],
+                  others: [...cur.others, otherRow(otherName)],
                 }))
                 setOtherName('')
                 close?.()
@@ -511,8 +642,8 @@ export default function Workspace({
                 autoFocus={!!close}
                 className={`${input} min-w-48 flex-1`}
                 value={otherName}
-                maxLength={120}
-                placeholder="Por ejemplo «Guata»"
+                maxLength={500}
+                placeholder="Nombre o link, por ejemplo «Guata»"
                 onChange={(e) => setOtherName(e.target.value)}
               />
               <button
@@ -526,71 +657,74 @@ export default function Workspace({
           )}
         >
           <ul className="space-y-3">
-            {project.others.map((o, i) => (
-              <li
-                key={i}
-                className={`${itemBox} flex flex-wrap items-end gap-2`}
-              >
-                <Thumb icon={Shapes} />
-                <SavedInput
-                  label="Material"
-                  className="min-w-48 flex-[2]"
-                  value={o.name}
-                  maxLength={120}
-                  onSave={(v) =>
-                    v.trim()
-                      ? save((cur) => ({
+            {project.others.map((o, i) => {
+              const tools = linkTools(`others-${i}`, o, (change) =>
+                save((cur) => ({
+                  others: replace(cur.others, i, change(cur.others[i])),
+                })),
+              )
+              return (
+                <li key={i} className={`${itemBox} space-y-2`}>
+                  <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+                    <div className="flex basis-full items-center gap-3 self-center @lg:min-w-36 @lg:flex-1 @lg:basis-0">
+                      <Thumb photo={o.cover} icon={Shapes} />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-medium wrap-break-word">{o.name}</p>
+                        <SiteLink name={o.name} url={o.url} />
+                      </div>
+                    </div>
+                    <SavedInput
+                      label="Cantidad"
+                      className="min-w-20 flex-1 @lg:w-24 @lg:flex-none"
+                      value={o.amount}
+                      maxLength={40}
+                      onSave={(v) =>
+                        save((cur) => ({
                           others: replace(cur.others, i, {
                             ...cur.others[i],
-                            name: v.trim(),
+                            amount: v,
                           }),
                         }))
-                      : false
-                  }
-                />
-                <SavedInput
-                  label="Cantidad"
-                  className="w-32"
-                  value={o.amount}
-                  maxLength={40}
-                  onSave={(v) =>
-                    save((cur) => ({
-                      others: replace(cur.others, i, {
-                        ...cur.others[i],
-                        amount: v,
-                      }),
-                    }))
-                  }
-                />
-                <SavedInput
-                  label="Precio"
-                  className="w-32"
-                  inputMode="decimal"
-                  value={
-                    o.price === null ? '' : String(o.price).replace('.', ',')
-                  }
-                  onSave={(v) => {
-                    const price = parsePrice(v)
-                    if (price !== null && Number.isNaN(price)) return false
-                    save((cur) => ({
-                      others: replace(cur.others, i, {
-                        ...cur.others[i],
-                        price,
-                      }),
-                    }))
-                  }}
-                />
-                <Remove
-                  label={`Quitar ${o.name}`}
-                  busy={busy}
-                  onClick={() =>
-                    save((cur) => ({
-                      others: cur.others.filter((_, j) => j !== i),
-                    }))
-                  }
-                />
-              </li>
-            ))}
+                      }
+                    />
+                    <SavedInput
+                      label="Precio"
+                      className="min-w-20 flex-1 @lg:w-24 @lg:flex-none"
+                      inputMode="decimal"
+                      value={
+                        o.price === null
+                          ? ''
+                          : String(o.price).replace('.', ',')
+                      }
+                      onSave={(v) => {
+                        const price = parsePrice(v)
+                        if (price !== null && Number.isNaN(price)) return false
+                        save((cur) => ({
+                          others: replace(cur.others, i, {
+                            ...cur.others[i],
+                            price,
+                          }),
+                        }))
+                      }}
+                    />
+                    <div className="ml-auto flex gap-3">
+                      {tools.buttons}
+                      <Remove
+                        label={`Quitar ${o.name}`}
+                        busy={busy}
+                        onClick={() => {
+                          closeEditing()
+                          save((cur) => ({
+                            others: cur.others.filter((_, j) => j !== i),
+                          }))
+                        }}
+                      />
+                    </div>
+                  </div>
+                  {tools.panel}
+                </li>
+              )
+            })}
           </ul>
         </AddSection>
       </Section>

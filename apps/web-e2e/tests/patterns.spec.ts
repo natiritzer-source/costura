@@ -149,3 +149,56 @@ test('a new project takes the pattern link and its document, and shows it', asyn
   await expect(rows).toHaveCount(2)
   await page.request.delete(`/api/projects/${page.url().split('/').at(-1)}`)
 })
+
+test('what is to buy and other materials take a photo and the link of the shop', async ({
+  page,
+}) => {
+  await page.route('**/api/import/cover', (route) =>
+    route.fulfill({ json: { imageUrl: '' } }),
+  )
+  const project = (await (
+    await page.request.post('/api/projects', { data: { title: 'Compras' } })
+  ).json()) as { id: string }
+  await page.goto(`/proyectos/${project.id}`)
+  const photo = { name: 'foto.png', mimeType: 'image/png', buffer: PNG }
+
+  // A link where the name goes becomes a name and a link.
+  const fabrics = page.getByRole('region', { name: 'Telas' })
+  await fabrics.getByRole('button', { name: 'Agregar tela' }).click()
+  await fabrics
+    .getByLabel('Buscar')
+    .fill('https://www.example.com/forro-de-viscosa')
+  await fabrics.getByRole('button', { name: /por comprar$/ }).click()
+  const shop = fabrics.getByRole('link', {
+    name: 'Abrir el link de Forro de viscosa',
+  })
+  await expect(shop).toHaveText('example.com')
+  await fabrics
+    .getByLabel('Subir foto de Forro de viscosa')
+    .setInputFiles(photo)
+  await expect(fabrics.locator('img')).toHaveCount(1)
+
+  const others = page.getByRole('region', { name: 'Otros materiales' })
+  await others.getByLabel('Nombre del material').fill('Guata')
+  await others.getByRole('button', { name: 'Agregar material' }).click()
+  await others.getByRole('button', { name: 'Editar Guata' }).click()
+  const link = others.getByLabel('Link de la tienda')
+  await link.fill('tienda.com')
+  await link.press('Enter')
+  await expect(others.getByText(/tiene que empezar con/)).toBeVisible()
+  await link.fill('https://tienda.com/guata')
+  await link.press('Enter')
+  await others.getByLabel('Nombre', { exact: true }).fill('Guata fina')
+  await others.getByLabel('Nombre', { exact: true }).press('Enter')
+  await others.getByLabel('Subir foto de Guata fina').setInputFiles(photo)
+  await expect(others.locator('img')).toHaveCount(1)
+
+  await page.reload()
+  await expect(fabrics.locator('img')).toHaveCount(1)
+  await expect(shop).toBeVisible()
+  await expect(others.locator('img')).toHaveCount(1)
+  await expect(
+    others.getByRole('link', { name: 'Abrir el link de Guata fina' }),
+  ).toHaveAttribute('href', 'https://tienda.com/guata')
+  await page.request.delete(`/api/projects/${project.id}`)
+})

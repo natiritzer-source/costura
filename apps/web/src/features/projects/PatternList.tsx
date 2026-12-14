@@ -1,38 +1,20 @@
 // The patterns of a project: name, link, size, adjustments and documents, with
 // a viewer. Used on the project's page and when creating one.
 import { useId, useState } from 'react'
-import {
-  ExternalLink,
-  Eye,
-  FileText,
-  FileUp,
-  Globe,
-  ImagePlus,
-  LoaderCircle,
-  Pencil,
-  Scroll,
-  X,
-  type LucideIcon,
-} from 'lucide-react'
-import {
-  buttonSecondary,
-  iconButton,
-  input,
-  itemBox,
-} from '../../components/classes.ts'
+import { Eye, FileText, Globe, Scroll, X } from 'lucide-react'
+import { buttonSecondary, input, itemBox } from '../../components/classes.ts'
 import AddSection from '../../components/AddSection.tsx'
 import ConfirmDialog from '../../components/ConfirmDialog.tsx'
 import { ErrorMessage } from '../../components/ui.tsx'
 import DocumentViewer from './DocumentViewer.tsx'
 import {
-  isPdf,
-  newPattern,
-  renamed,
-  siteOf,
-  uploadCover,
-  uploadDocument,
-  withUrl,
-} from './patterns.ts'
+  CoverButton,
+  EditButton,
+  NameAndLink,
+  SiteLink,
+  UploadButton,
+} from './LinkedTools.tsx'
+import { isPdf, newPattern, uploadDocument } from './patterns.ts'
 import { Remove, SavedInput } from './RowInputs.tsx'
 import { FileThumb, Thumb } from './Thumb.tsx'
 import {
@@ -45,57 +27,6 @@ import { useCovers } from './useCovers.ts'
 const MAX_PATTERNS = 5
 
 type Change = (current: ProjectPattern[]) => ProjectPattern[]
-
-function UploadButton({
-  label,
-  text,
-  icon: Icon = FileUp,
-  accept = 'application/pdf,image/*',
-  uploading,
-  disabled,
-  onFile,
-}: {
-  label: string
-  // Without it the button is only its icon, and says «Subir doc» on hover.
-  text?: string
-  icon?: LucideIcon
-  accept?: string
-  uploading: boolean
-  disabled: boolean
-  onFile: (file: File) => void
-}) {
-  return (
-    <label
-      className={`group relative cursor-pointer whitespace-nowrap focus-within:outline-2 focus-within:outline-brand ${text ? buttonSecondary : iconButton} ${disabled ? 'pointer-events-none opacity-50' : ''}`}
-    >
-      {uploading ? (
-        <LoaderCircle className="size-4 animate-spin" aria-hidden />
-      ) : (
-        <Icon className="size-4" aria-hidden />
-      )}
-      {text ?? (
-        <span
-          role="tooltip"
-          className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 rounded-md bg-ink px-2 py-1 text-xs font-medium text-card opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
-        >
-          Subir doc
-        </span>
-      )}
-      <input
-        type="file"
-        aria-label={label}
-        accept={accept}
-        className="sr-only"
-        disabled={disabled}
-        onChange={(e) => {
-          const file = e.target.files?.[0]
-          e.target.value = ''
-          if (file) onFile(file)
-        }}
-      />
-    </label>
-  )
-}
 
 export default function PatternList({
   patterns,
@@ -147,21 +78,6 @@ export default function PatternList({
         close?.()
       } else edit(at, (p) => ({ ...p, files: [...p.files, saved] }))
       setViewing(saved.id)
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setUploading(null)
-      onUploading?.(false)
-    }
-  }
-
-  async function chooseCover(at: number, file: File) {
-    setUploading(at)
-    onUploading?.(true)
-    setError(null)
-    try {
-      const cover = await uploadCover(file)
-      edit(at, (p) => ({ ...p, cover }))
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -246,21 +162,7 @@ export default function PatternList({
                       )}
                       <div className="min-w-0 flex-1">
                         <p className="font-medium wrap-break-word">{p.name}</p>
-                        {p.url && (
-                          <a
-                            href={p.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`Abrir el link de ${p.name}`}
-                            className="inline-flex max-w-full items-center gap-1 text-sm text-brand underline"
-                          >
-                            <span className="truncate">{siteOf(p.url)}</span>
-                            <ExternalLink
-                              className="size-3.5 shrink-0"
-                              aria-hidden
-                            />
-                          </a>
-                        )}
+                        <SiteLink name={p.name} url={p.url} />
                       </div>
                     </div>
                     <SavedInput
@@ -279,16 +181,12 @@ export default function PatternList({
                           onFile={(file) => void attach(i, file)}
                         />
                       )}
-                      <button
-                        type="button"
-                        className={iconButton}
-                        aria-label={`Editar el patrón ${p.name}`}
-                        aria-expanded={editing === i}
+                      <EditButton
+                        label={`Editar el patrón ${p.name}`}
                         title="Editar nombre, link y miniatura"
+                        open={editing === i}
                         onClick={() => setEditing(editing === i ? null : i)}
-                      >
-                        <Pencil className="size-4" aria-hidden />
-                      </button>
+                      />
                       <Remove
                         label={`Quitar el patrón ${p.name}`}
                         busy={waiting}
@@ -307,41 +205,25 @@ export default function PatternList({
                   />
                   {editing === i && (
                     <div className="flex flex-wrap items-end gap-2">
-                      <SavedInput
-                        label="Nombre del patrón"
-                        className="min-w-48 flex-1"
-                        value={p.name}
-                        maxLength={500}
-                        onSave={(v) => {
-                          if (!v.trim()) return false
-                          edit(i, (cur) => renamed(cur, v.trim()))
-                        }}
+                      <NameAndLink
+                        item={p}
+                        nameLabel="Nombre del patrón"
+                        linkLabel="Link del patrón"
+                        onChange={(change) => edit(i, change)}
+                        onError={setError}
                       />
-                      <SavedInput
-                        label="Link del patrón"
-                        className="min-w-48 flex-1"
-                        value={p.url}
-                        maxLength={500}
-                        onSave={(v) => {
-                          const url = v.trim()
-                          if (url && !/^https?:\/\/\S+$/i.test(url)) {
-                            setError(
-                              'El link tiene que empezar con http:// o https://.',
-                            )
-                            return false
-                          }
-                          setError(null)
-                          edit(i, (cur) => withUrl(cur, url))
-                        }}
-                      />
-                      <UploadButton
-                        label={`Elegir miniatura de ${p.name}`}
+                      <CoverButton
+                        name={p.name}
                         text="Elegir miniatura"
-                        icon={ImagePlus}
-                        accept="image/*"
-                        uploading={uploading === i}
                         disabled={waiting}
-                        onFile={(file) => void chooseCover(i, file)}
+                        onCover={(cover) =>
+                          edit(i, (cur) => ({ ...cur, cover }))
+                        }
+                        onUploading={(on) => {
+                          setUploading(on ? i : null)
+                          onUploading?.(on)
+                        }}
+                        onError={setError}
                       />
                     </div>
                   )}

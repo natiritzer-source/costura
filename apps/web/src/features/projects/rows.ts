@@ -1,5 +1,10 @@
 // New workspace rows with every field filled in.
-import type { ProjectFabric, ProjectNotion } from './types.ts'
+import {
+  splitLink,
+  type ProjectFabric,
+  type ProjectNotion,
+  type ProjectOther,
+} from './types.ts'
 
 export const fabricRow = (
   change: Partial<ProjectFabric> = {},
@@ -9,6 +14,8 @@ export const fabricRow = (
   use: '',
   neededMeters: null,
   usedMeters: null,
+  url: '',
+  cover: null,
   ...change,
 })
 
@@ -19,5 +26,20 @@ export const notionRow = (
   wanted: '',
   neededAmount: null,
   usedAmount: null,
+  url: '',
+  cover: null,
   ...change,
 })
+
+export const otherRow = (typed: string): ProjectOther => ({
+  ...splitLink(typed),
+  cover: null,
+  amount: '',
+  price: null,
+})
+
+// Something to buy, from its name or the link of the shop.
+export const wantedFrom = (typed: string) => {
+  const { name, url } = splitLink(typed)
+  return { wanted: name, url }
+}

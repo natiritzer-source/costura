@@ -1,15 +1,15 @@
-// Looks once for the picture of each pattern's link that has none yet.
+// Looks once for the picture of each link that has none yet.
 import { useEffect, useRef } from 'react'
 import { findCover } from './patterns.ts'
-import type { ProjectPattern } from './types.ts'
+import type { Linked } from './types.ts'
 
-export function useCovers(
-  patterns: ProjectPattern[],
-  onChange: (change: (l: ProjectPattern[]) => ProjectPattern[]) => void,
+export function useCovers<T extends Linked>(
+  items: T[],
+  onChange: (change: (l: T[]) => T[]) => void,
 ) {
   const asked = useRef(new Set<string>())
   useEffect(() => {
-    for (const { url, cover } of patterns) {
+    for (const { url, cover } of items) {
       if (!url || cover !== null || asked.current.has(url)) continue
       asked.current.add(url)
       findCover(url)
@@ -23,5 +23,5 @@ export function useCovers(
         // No connection: it is tried again the next time the page opens.
         .catch(() => undefined)
     }
-  }, [patterns, onChange])
+  }, [items, onChange])
 }

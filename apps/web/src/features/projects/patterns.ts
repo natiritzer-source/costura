@@ -1,7 +1,12 @@
 // New and renamed patterns, and their documents.
 import { resizeImage, upload } from '../../components/photos/upload.ts'
 import { request } from '../../lib/api.ts'
-import { splitLink, type PatternFile, type ProjectPattern } from './types.ts'
+import {
+  splitLink,
+  type Linked,
+  type PatternFile,
+  type ProjectPattern,
+} from './types.ts'
 
 const MAX_PDF = 50 * 1024 * 1024
 
@@ -27,13 +32,16 @@ export function newPattern(typed: string, file?: PatternFile): ProjectPattern {
   }
 }
 
-export function renamed(p: ProjectPattern, typed: string): ProjectPattern {
+export function renamed<T extends Linked & { name: string }>(
+  p: T,
+  typed: string,
+): T {
   const { name, url } = splitLink(typed)
   return withUrl({ ...p, name }, url || p.url)
 }
 
 // Another link has another picture.
-export const withUrl = (p: ProjectPattern, url: string): ProjectPattern =>
+export const withUrl = <T extends Linked>(p: T, url: string): T =>
   url === p.url ? p : { ...p, url, cover: null }
 
 // «https://www.tienda.com/x» → «tienda.com».

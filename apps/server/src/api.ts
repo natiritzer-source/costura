@@ -13,7 +13,7 @@ import type { NotionStore } from './notions/store.ts'
 import type { PeopleStore } from './people/store.ts'
 import { validatePersonInput } from './people/validate.ts'
 import type { ProjectStore } from './projects/store.ts'
-import type { ProjectInput, ProjectPattern } from './projects/model.ts'
+import type { ProjectInput } from './projects/model.ts'
 import { validateProjectInput } from './projects/validate.ts'
 import { validateNotionInput } from './notions/validate.ts'
 import type { FabricStore } from './fabrics/store.ts'
@@ -130,19 +130,24 @@ async function validBody<T>(
 }
 
 type Stocked = { location: string; tags: string[] }
-// The files an item uses: its photos, and the pictures and documents of its
-// patterns.
+// The files an item uses: its photos, and the pictures and documents of what a
+// project has.
 function fileIds(item: object): string[] {
-  const { photos = [], patterns = [] } = item as {
-    photos?: Photo[]
-    patterns?: ProjectPattern[]
-  }
+  const {
+    photos = [],
+    patterns = [],
+    fabrics = [],
+    notions = [],
+    others = [],
+  } = item as { photos?: Photo[] } & Partial<
+    Pick<ProjectInput, 'patterns' | 'fabrics' | 'notions' | 'others'>
+  >
   return [
     ...photos.flatMap((p) => [p.full, p.thumb]),
-    ...patterns.flatMap((p) => [
-      ...(p.cover ? [p.cover] : []),
-      ...p.files.map((f) => f.id),
-    ]),
+    ...[...patterns, ...fabrics, ...notions, ...others].flatMap((r) =>
+      r.cover ? [r.cover] : [],
+    ),
+    ...patterns.flatMap((p) => p.files.map((f) => f.id)),
   ]
 }
 const sorted = (values: string[]) =>

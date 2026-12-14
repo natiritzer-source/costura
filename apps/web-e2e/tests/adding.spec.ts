@@ -52,7 +52,7 @@ test('adding one more is always at the top right', async ({ page }) => {
   await others.getByRole('button', { name: 'Agregar material' }).click()
   await others.getByLabel('Nombre del material').fill('Relleno')
   await others.getByLabel('Nombre del material').press('Enter')
-  await expect(others.getByLabel('Material', { exact: true })).toHaveCount(2)
+  await expect(others.getByRole('listitem')).toHaveCount(2)
   await expect(others.getByLabel('Nombre del material')).toBeHidden()
   await page.request.delete(`/api/projects/${project.id}`)
 

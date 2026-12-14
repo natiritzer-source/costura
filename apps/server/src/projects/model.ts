@@ -17,13 +17,17 @@ export type ProjectStatus = (typeof STATUSES)[number]
 // had when it was uploaded.
 export type PatternFile = { id: string; name: string }
 export const MAX_PATTERN_FILES = 5
-// A pattern of this project, until the pattern library exists.
-export type ProjectPattern = {
-  name: string
-  url: string // where it comes from, or ''
-  // Small picture of the link's page, a photo in DATA_DIR/files. Null when it
-  // was not looked for yet, '' when the page has none or cannot be read.
+// Where something comes from, and how it looks.
+export type Linked = {
+  url: string // its page, or ''
+  // Small picture of the link's page or a chosen one, a photo in
+  // DATA_DIR/files. Null when it was not looked for yet, '' when the page has
+  // none or cannot be read.
   cover: string | null
+}
+// A pattern of this project, until the pattern library exists.
+export type ProjectPattern = Linked & {
+  name: string
   size: string
   notes: string
   files: PatternFile[]
@@ -33,7 +37,7 @@ export type ProjectPattern = {
 export function splitLink(typed: string): { name: string; url: string } {
   const text = typed.trim()
   if (!/^https?:\/\/\S+$/i.test(text) || !URL.canParse(text))
-    return { name: text, url: '' }
+    return { name: text.slice(0, 120), url: '' }
   const { pathname, hostname } = new URL(text)
   const last = pathname.split('/').filter(Boolean).at(-1) ?? ''
   let words = last
@@ -53,7 +57,7 @@ export function splitLink(typed: string): { name: string; url: string } {
 }
 // A fabric from the stash, or one to buy (`fabricId` null, described in
 // `wanted`). `use` says what it is for («delantero», «forro»).
-export type ProjectFabric = {
+export type ProjectFabric = Linked & {
   fabricId: string | null
   wanted: string
   use: string
@@ -61,14 +65,14 @@ export type ProjectFabric = {
   usedMeters: number | null
 }
 // A notion from the stash or one to buy; amounts are in its own unit.
-export type ProjectNotion = {
+export type ProjectNotion = Linked & {
   notionId: string | null
   wanted: string
   neededAmount: number | null
   usedAmount: number | null
 }
 // Anything else: wadding, stuffing, hand-made bias… `amount` is free text.
-export type ProjectOther = {
+export type ProjectOther = Linked & {
   name: string
   amount: string
   price: number | null
@@ -97,13 +101,16 @@ export type ProjectInput = Omit<Project, 'id' | 'createdAt' | 'updatedAt'>
 
 export const PROJECT_DEFAULTS = { others: [] } satisfies Partial<Project>
 
-const OLD_PATTERN_ROW = { url: '', cover: null, files: [] }
+const linkOf = (old: Partial<Linked>): Linked => ({
+  url: old.url ?? '',
+  cover: old.cover ?? null,
+})
 export function upgradeProject(p: Project): Project {
   return {
     ...p,
     patterns: p.patterns.map((old) => {
       // Saved before patterns had a link, its picture and documents.
-      const row = { ...OLD_PATTERN_ROW, ...old }
+      const row = { ...old, ...linkOf(old), files: old.files ?? [] }
       return row.url ? row : { ...row, ...splitLink(row.name) }
     }),
     // Saved before «necesito» and «por comprar», or with the «opción» mark that
@@ -114,12 +121,15 @@ export function upgradeProject(p: Project): Project {
       use: f.use,
       neededMeters: f.neededMeters ?? null,
       usedMeters: f.usedMeters,
+      ...linkOf(f),
     })),
     notions: p.notions.map((n) => ({
       notionId: n.notionId,
       wanted: n.wanted ?? '',
       neededAmount: n.neededAmount ?? null,
       usedAmount: n.usedAmount,
+      ...linkOf(n),
     })),
+    others: p.others.map((o) => ({ ...o, ...linkOf(o) })),
   }
 }

@@ -95,6 +95,32 @@ test('a pattern keeps the picture of its link, and it goes with it', async () =>
   await send(`${base}/projects/${p.id}`, 'DELETE')
 })
 
+test('what is still to buy keeps its picture and link, and they go with it', async () => {
+  const cover = async () =>
+    (
+      (await (await upload(Buffer.from('png'), 'image/png')).json()) as {
+        id: string
+      }
+    ).id
+  const url = 'https://example.com/algo'
+  const body = {
+    title: 'Compras',
+    fabrics: [{ fabricId: null, wanted: 'Forro', url, cover: await cover() }],
+    notions: [{ notionId: null, wanted: 'Cierre', url, cover: await cover() }],
+    others: [{ name: 'Guata', url, cover: await cover() }],
+  }
+  const p = (await create(body)) as unknown as typeof body & { id: string }
+  const covers = [p.fabrics[0], p.notions[0], p.others[0]].map((r) => {
+    assert.equal(r.url, url)
+    return r.cover
+  })
+  assert.deepEqual(covers.map(onDisk), [true, true, true])
+  await send(`${base}/projects/${p.id}`, 'PUT', { ...body, others: [] })
+  assert.deepEqual(covers.map(onDisk), [true, true, false])
+  await send(`${base}/projects/${p.id}`, 'DELETE')
+  assert.deepEqual(covers.map(onDisk), [false, false, false])
+})
+
 test('refuses a bad link, a bad file, and a PDF as a photo', async () => {
   const id = await uploadId()
   const bad = [
@@ -103,6 +129,8 @@ test('refuses a bad link, a bad file, and a PDF as a photo', async () => {
     { patterns: [{ name: 'x', files: Array(6).fill({ id, name: 'a' }) }] },
     { photos: [{ full: id, thumb: id }] },
     { patterns: [{ name: 'x', cover: id }] },
+    { others: [{ name: 'x', url: 'javascript:alert(1)' }] },
+    { fabrics: [{ wanted: 'x', cover: '../telas.json' }] },
   ]
   for (const body of bad)
     assert.equal(
