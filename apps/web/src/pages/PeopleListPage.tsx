@@ -79,7 +79,7 @@ export default function PeopleListPage() {
         </div>
       )}
       {people.length > 0 && (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="grid auto-rows-fr gap-3 md:grid-cols-2">
           {people.map((p) => {
             const take = currentTake(p.takes)
             const size = sizeOf(p)

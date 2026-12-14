@@ -14,13 +14,13 @@ import CommonFields from '../../components/CommonFields.tsx'
 import { fromDraft, toDraft } from '../../components/commonDraft.ts'
 import { ErrorMessage, SourceTag } from '../../components/ui.tsx'
 import {
-  FABRIC_TYPES,
   FIBERS,
   OTHER_TYPE,
   WEIGHT_LABELS,
   findFiber,
   findType,
 } from './catalog.ts'
+import { TYPE_GROUPS } from './fabricTypes.ts'
 import PhotoPicker from '../../components/photos/PhotoPicker.tsx'
 import { EASE_LABELS, suggest } from './suggest.ts'
 import type {
@@ -262,10 +262,14 @@ export default function FabricForm({
               onChange={(e) => setTypeChoice(e.target.value)}
             >
               <option value="">Elige un tipo…</option>
-              {FABRIC_TYPES.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.label}
-                </option>
+              {TYPE_GROUPS.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.types.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
               <option value={OTHER_TYPE}>Otro…</option>
             </select>

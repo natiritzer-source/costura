@@ -191,7 +191,7 @@ export default function HomePage() {
             </div>
           </div>
         ) : (
-          <ul className="grid gap-3 md:grid-cols-2">
+          <ul className="grid auto-rows-fr gap-3 md:grid-cols-2">
             {latest.map((r) => (
               <li key={`${r.kind}-${r.item.id}`} className="flex">
                 {r.kind === 'fabric' ? (

@@ -131,3 +131,14 @@ test('an unknown fiber keeps its own word; percents that do not add up stay as t
     { fiber: 'algodón', percent: 30 },
   ])
 })
+
+test('the particular type wins over the general one', () => {
+  const typeOf = (name: string) =>
+    extractFabric(`<h1>${name}</h1>`, 'https://shop.com/x').type
+  assert.equal(typeOf('Flanell weiß'), 'franela')
+  assert.equal(typeOf('Franela blanca'), 'franela')
+  assert.equal(typeOf('Tartan Rojo'), 'tartan')
+  assert.equal(typeOf('Cotton sateen blue'), 'saten-algodon')
+  assert.equal(typeOf('Cordstoff braun'), 'pana')
+  assert.equal(typeOf('French Terry'), 'french-terry')
+})

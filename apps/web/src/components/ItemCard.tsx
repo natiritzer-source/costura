@@ -28,7 +28,8 @@ function Cover({
           src={fileUrl(photo.thumb)}
           alt=""
           loading="lazy"
-          className="size-full object-cover"
+          // Out of the flow, so the shape of the photo never sets the height of the card.
+          className="absolute inset-0 size-full object-cover"
         />
       ) : (
         <div className="flex size-full items-center justify-center text-brand/60">

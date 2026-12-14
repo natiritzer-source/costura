@@ -230,8 +230,8 @@ export default function ProjectsListPage() {
             <ul
               className={
                 view === 'grid'
-                  ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'
-                  : 'grid gap-3 md:grid-cols-2'
+                  ? 'grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'
+                  : 'grid auto-rows-fr gap-3 md:grid-cols-2'
               }
             >
               {shown.map((p) => (

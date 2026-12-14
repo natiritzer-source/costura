@@ -1,5 +1,5 @@
 // Search, filters and sort order for the fabric list. Pure functions, tested.
-import { normalize } from './catalog.ts'
+import { normalize, typeKey } from './catalog.ts'
 import { compositionText, fabricTitle, typeLabel } from './format.ts'
 import type { Ease, Fabric } from './types.ts'
 
@@ -49,7 +49,7 @@ export function filterFabrics(fabrics: Fabric[], filters: Filters): Fabric[] {
   return fabrics.filter(
     (f) =>
       f.archived === filters.archived &&
-      (!filters.type || normalize(f.type) === normalize(filters.type)) &&
+      (!filters.type || typeKey(f.type) === filters.type) &&
       (!filters.fiber ||
         normalize(mainFiber(f) ?? '') === normalize(filters.fiber)) &&
       (!filters.ease || f.ease?.value === filters.ease) &&
@@ -72,3 +72,9 @@ export function sortFabrics(fabrics: Fabric[], order: SortOrder): Fabric[] {
 
 export const isFiltered = (f: Filters) =>
   Boolean(f.query || f.type || f.fiber || f.ease || f.location || f.tag)
+
+// The types there are in the list, to choose one: only what would find something.
+export const typesIn = (fabrics: Fabric[]) =>
+  [...new Map(fabrics.map((f) => [typeKey(f.type), typeLabel(f.type)]))]
+    .map(([key, label]) => ({ key, label }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'es'))

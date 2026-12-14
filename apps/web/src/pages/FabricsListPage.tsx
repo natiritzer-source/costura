@@ -11,7 +11,7 @@ import { usePreference } from '../components/preferences.ts'
 import LocationTagFilters from '../components/LocationTagFilters.tsx'
 import { ErrorMessage, Page } from '../components/ui.tsx'
 import { listFabrics } from '../features/fabrics/api.ts'
-import { FABRIC_TYPES, FIBERS } from '../features/fabrics/catalog.ts'
+import { FIBERS } from '../features/fabrics/catalog.ts'
 import FabricCard from '../features/fabrics/FabricCard.tsx'
 import { useProjects } from '../features/projects/api.ts'
 import { usedMeters } from '../features/projects/usage.ts'
@@ -20,6 +20,7 @@ import {
   isFiltered,
   NO_FILTERS,
   sortFabrics,
+  typesIn,
   type Filters,
   type SortOrder,
 } from '../features/fabrics/filter.ts'
@@ -146,8 +147,8 @@ export default function FabricsListPage() {
                 onChange={(e) => set({ type: e.target.value })}
               >
                 <option value="">Todos los tipos</option>
-                {FABRIC_TYPES.map((t) => (
-                  <option key={t.id} value={t.id}>
+                {typesIn(fabrics).map((t) => (
+                  <option key={t.key} value={t.key}>
                     {t.label}
                   </option>
                 ))}
@@ -265,8 +266,8 @@ export default function FabricsListPage() {
             <ul
               className={
                 view === 'grid'
-                  ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'
-                  : 'grid gap-3 md:grid-cols-2'
+                  ? 'grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'
+                  : 'grid auto-rows-fr gap-3 md:grid-cols-2'
               }
             >
               {shown.map((f) => (
