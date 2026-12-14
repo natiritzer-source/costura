@@ -15,6 +15,7 @@
   --brand: #1f5f5b;
   --brand-ink: #ffffff;
   --brand-soft: #e3efed;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b645c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --hint: #fbf6ea;
   --hint-line: #eadfc4;
 }
@@ -27,6 +28,7 @@
   --brand: #5fb3aa;
   --brand-ink: #0f1f1d;
   --brand-soft: #1d3331;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a69d92' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --hint: #262118;
   --hint-line: #4a3f28;
 }
@@ -55,4 +57,17 @@
   body {
     @apply bg-bg font-sans text-ink antialiased;
   }
+}
+
+/* The browser glues its own arrow to the right border and ignores the padding.
+   This one sits as far from the border as the text on the other side. Outside
+   the layers on purpose: it wins over the padding classes of each select. */
+select {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: var(--chevron);
+  background-position: right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
+  text-overflow: ellipsis;
 }

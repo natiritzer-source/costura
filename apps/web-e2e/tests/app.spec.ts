@@ -73,3 +73,25 @@ test('settings: the theme changes everywhere at once, and export downloads a fil
   expect(body.app).toBe('costura')
   expect(body.fabrics).toEqual([])
 })
+
+test('every select has its own arrow, away from the border', async ({
+  page,
+}) => {
+  for (const path of [
+    '/telas/nueva',
+    '/lanas/nueva',
+    '/merceria/nueva',
+    '/proyectos/nuevo',
+  ]) {
+    await page.goto(path)
+    const selects = page.locator('select:visible')
+    await expect(selects.first()).toBeVisible()
+    for (const style of await selects.evaluateAll((all) =>
+      all.map((el) => {
+        const s = getComputedStyle(el)
+        return [s.appearance, s.paddingRight, s.backgroundPosition]
+      }),
+    ))
+      expect(style, path).toEqual(['none', '36px', 'calc(100% - 12px) 50%'])
+  }
+})
