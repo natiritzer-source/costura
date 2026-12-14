@@ -156,7 +156,7 @@ test('export includes projects and people', async () => {
   assert.ok(body.people.length > 0)
 })
 
-test('materials: needed, to buy, options and other materials', async () => {
+test('materials: needed, to buy and other materials', async () => {
   const body = {
     title: 'Abrigo',
     fabrics: [
@@ -165,7 +165,6 @@ test('materials: needed, to buy, options and other materials', async () => {
         use: 'exterior',
         neededMeters: 2.5,
         usedMeters: null,
-        option: true,
       },
       { fabricId: null, wanted: 'Forro de viscosa', neededMeters: 1.8 },
     ],
@@ -185,14 +184,12 @@ test('materials: needed, to buy, options and other materials', async () => {
     use: '',
     neededMeters: 1.8,
     usedMeters: null,
-    option: false,
   })
   assert.deepEqual(p.notions[0], {
     notionId: null,
     wanted: 'Botones de 2 cm',
     neededAmount: 6,
     usedAmount: null,
-    option: false,
   })
   assert.deepEqual(p.others, [{ name: 'Guata', amount: '1 m', price: 3500 }])
 
@@ -230,7 +227,7 @@ test('a project saved before materials existed reads with defaults', async () =>
           tags: [],
           madeFor: [],
           patterns: [],
-          fabrics: [{ fabricId: 'f1', use: '', usedMeters: 1 }],
+          fabrics: [{ fabricId: 'f1', use: '', usedMeters: 1, option: true }],
           notions: [{ notionId: 'n1', usedAmount: 2 }],
           createdAt: '2026-12-12',
           updatedAt: '2026-12-12',
@@ -246,13 +243,11 @@ test('a project saved before materials existed reads with defaults', async () =>
     use: '',
     neededMeters: null,
     usedMeters: 1,
-    option: false,
   })
   assert.deepEqual(old?.notions[0], {
     notionId: 'n1',
     wanted: '',
     neededAmount: null,
     usedAmount: 2,
-    option: false,
   })
 })

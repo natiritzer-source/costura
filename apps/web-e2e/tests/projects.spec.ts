@@ -149,25 +149,15 @@ test('project materials: needed, missing, to buy and link, create from the proje
   await otros.getByLabel('Precio').press('Enter')
   await expect(cost.getByText('$ 13.500')).toBeVisible()
 
-  // Options while it is an idea; once decided, the rest can go.
+  // Everything about a fabric is on one line, and it counts from the idea on.
   const idea = await post('/api/projects', {
     title: 'Vestido',
     status: 'idea',
-    fabrics: [{ fabricId: lino.id, option: true }],
+    fabrics: [{ fabricId: lino.id, neededMeters: 1000 }],
   })
   await page.goto(`/proyectos/${idea.id}`)
-  await expect(telas.getByText('Opción', { exact: true })).toBeVisible()
-  // Everything about a fabric is on one line.
   const row = (await telas.getByRole('listitem').boundingBox())!
   expect(row.height).toBeLessThan(100)
-  await expect(telas.getByRole('checkbox', { name: 'Opción' })).toBeChecked()
-  await expect(page.getByText(/opción sin elegir/)).toHaveCount(0)
-  await page.getByLabel('Estado').selectOption('ready')
-  await expect(
-    page.getByText('Queda 1 opción sin elegir.', { exact: false }),
-  ).toBeVisible()
-  await page.getByRole('button', { name: 'Quitar las opciones' }).click()
-  await expect(
-    telas.getByRole('link', { name: 'Lino · materiales' }),
-  ).toHaveCount(0)
+  await expect(telas.getByText(/Te faltan/)).toBeVisible()
+  await expect(telas.getByRole('checkbox')).toHaveCount(0)
 })

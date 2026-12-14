@@ -61,7 +61,7 @@ test('what is missing: needed minus used here, against what is left', () => {
   assert.equal(shortage(2, 0, null), null)
 })
 
-test('materials cost: used × price per unit bought, plus other materials; options do not count', () => {
+test('materials cost: used × price per unit bought, plus other materials', () => {
   const fabrics = [
     { id: 'lino', meters: 3, price: 30000 },
     { id: 'sinprecio', meters: 2, price: null },
@@ -82,7 +82,6 @@ test('materials cost: used × price per unit bought, plus other materials; optio
   const project = {
     fabrics: [
       fabricRow({ fabricId: 'lino', usedMeters: 1.5 }),
-      fabricRow({ fabricId: 'lino', usedMeters: 1, option: true }),
       fabricRow({ fabricId: 'sinprecio', usedMeters: 1 }),
       fabricRow({ fabricId: null, wanted: 'Forro', neededMeters: 2 }),
     ],

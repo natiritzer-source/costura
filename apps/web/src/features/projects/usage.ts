@@ -73,7 +73,7 @@ type PricedNotion = Pick<
   | 'price'
 >
 
-// What the materials cost: for each chosen fabric and notion, what was used ×
+// What the materials cost: for each fabric and notion, what was used ×
 // the price per unit bought; plus other materials. `missing` counts what was
 // used but has no price or amount to divide by, and other materials without a price.
 export function materialsCost(
@@ -93,12 +93,12 @@ export function materialsCost(
     else total += (used * price) / bought
   }
   for (const row of project.fabrics) {
-    if (row.option || !row.fabricId) continue
+    if (!row.fabricId) continue
     const f = fabrics.find((x) => x.id === row.fabricId)
     add(row.usedMeters, f?.price, f?.meters)
   }
   for (const row of project.notions) {
-    if (row.option || !row.notionId) continue
+    if (!row.notionId) continue
     const n = notions.find((x) => x.id === row.notionId)
     const main = n ? fieldsFor(n.category, n.format).measures[0].key : null
     add(

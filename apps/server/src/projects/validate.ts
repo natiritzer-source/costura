@@ -16,12 +16,6 @@ import {
 import { MAX_PATTERN_FILES, STATUSES, type ProjectInput } from './model.ts'
 
 const id = (value: unknown, field: string) => text(value, field, 60, true)
-const flag = (value: unknown) =>
-  value === undefined
-    ? false
-    : typeof value === 'boolean'
-      ? value
-      : fail('Opción: valor inválido.')
 
 // A row is either an item of the stash or something to buy, described in words.
 function stashOrWanted(rawId: unknown, rawWanted: unknown, field: string) {
@@ -84,7 +78,6 @@ export const validateProjectInput = validator<ProjectInput>((b) => {
           false,
         ),
         usedMeters: number(r.usedMeters, 'Metros usados', 0, 1000, false),
-        option: flag(r.option),
       }
     }),
     notions: list(b.notions, 'Mercería', 40, (r) => {
@@ -104,7 +97,6 @@ export const validateProjectInput = validator<ProjectInput>((b) => {
           false,
         ),
         usedAmount: number(r.usedAmount, 'Cantidad usada', 0, 100_000, false),
-        option: flag(r.option),
       }
     }),
     others: list(b.others, 'Otros materiales', 30, (r) => ({

@@ -48,15 +48,13 @@ export function splitLink(typed: string): { name: string; url: string } {
   return { name: name.slice(0, 120), url: text }
 }
 // A fabric from the stash, or one to buy (`fabricId` null, described in
-// `wanted`). `use` says what it is for («delantero», «forro»). An `option` is a
-// candidate while choosing: it does not count for what is missing or the cost.
+// `wanted`). `use` says what it is for («delantero», «forro»).
 export type ProjectFabric = {
   fabricId: string | null
   wanted: string
   use: string
   neededMeters: number | null
   usedMeters: number | null
-  option: boolean
 }
 // A notion from the stash or one to buy; amounts are in its own unit.
 export type ProjectNotion = {
@@ -64,7 +62,6 @@ export type ProjectNotion = {
   wanted: string
   neededAmount: number | null
   usedAmount: number | null
-  option: boolean
 }
 // Anything else: wadding, stuffing, hand-made bias… `amount` is free text.
 export type ProjectOther = {
@@ -96,10 +93,7 @@ export type ProjectInput = Omit<Project, 'id' | 'createdAt' | 'updatedAt'>
 
 export const PROJECT_DEFAULTS = { others: [] } satisfies Partial<Project>
 
-// Rows saved before «necesito», «por comprar» and options existed.
-const OLD_FABRIC_ROW = { wanted: '', neededMeters: null, option: false }
 const OLD_PATTERN_ROW = { url: '', files: [] }
-const OLD_NOTION_ROW = { wanted: '', neededAmount: null, option: false }
 export function upgradeProject(p: Project): Project {
   return {
     ...p,
@@ -108,7 +102,20 @@ export function upgradeProject(p: Project): Project {
       const row = { ...OLD_PATTERN_ROW, ...old }
       return row.url ? row : { ...row, ...splitLink(row.name) }
     }),
-    fabrics: p.fabrics.map((f) => ({ ...OLD_FABRIC_ROW, ...f })),
-    notions: p.notions.map((n) => ({ ...OLD_NOTION_ROW, ...n })),
+    // Saved before «necesito» and «por comprar», or with the «opción» mark that
+    // no longer exists: only today's fields are kept.
+    fabrics: p.fabrics.map((f) => ({
+      fabricId: f.fabricId,
+      wanted: f.wanted ?? '',
+      use: f.use,
+      neededMeters: f.neededMeters ?? null,
+      usedMeters: f.usedMeters,
+    })),
+    notions: p.notions.map((n) => ({
+      notionId: n.notionId,
+      wanted: n.wanted ?? '',
+      neededAmount: n.neededAmount ?? null,
+      usedAmount: n.usedAmount,
+    })),
   }
 }

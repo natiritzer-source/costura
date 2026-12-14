@@ -40,21 +40,14 @@ export async function addToProject(
   try {
     const project = await getProject(projectId)
     if (!project) return false
-    const option = project.status === 'idea'
     await updateProject(projectId, {
       ...toInput(project),
       ...(kind === 'fabric'
         ? {
-            fabrics: [
-              ...project.fabrics,
-              fabricRow({ fabricId: itemId, option }),
-            ],
+            fabrics: [...project.fabrics, fabricRow({ fabricId: itemId })],
           }
         : {
-            notions: [
-              ...project.notions,
-              notionRow({ notionId: itemId, option }),
-            ],
+            notions: [...project.notions, notionRow({ notionId: itemId })],
           }),
     })
     return true

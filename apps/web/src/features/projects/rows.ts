@@ -9,7 +9,6 @@ export const fabricRow = (
   use: '',
   neededMeters: null,
   usedMeters: null,
-  option: false,
   ...change,
 })
 
@@ -20,6 +19,5 @@ export const notionRow = (
   wanted: '',
   neededAmount: null,
   usedAmount: null,
-  option: false,
   ...change,
 })

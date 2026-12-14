@@ -88,37 +88,6 @@ function Thumb({
   )
 }
 
-// Whether the row is still a candidate.
-function OptionToggle({
-  option,
-  busy,
-  onChange,
-}: {
-  option: boolean
-  busy: boolean
-  onChange: (option: boolean) => void
-}) {
-  return (
-    <label
-      title="Márcala mientras no te decidas: no cuenta para lo que te falta ni para el costo."
-      className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm ${
-        option
-          ? 'bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200'
-          : 'text-muted hover:bg-brand-soft'
-      }`}
-    >
-      <input
-        type="checkbox"
-        className="size-4 accent-brand"
-        checked={option}
-        disabled={busy}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-      Opción
-    </label>
-  )
-}
-
 // What the row says about having enough: missing, to buy, or what is left.
 function Status({
   missing,
@@ -164,8 +133,6 @@ export default function Workspace({
   const [patternName, setPatternName] = useState('')
   const [otherName, setOtherName] = useState('')
   const otherId = useId()
-  // While it is an idea, what you add is a candidate.
-  const asOption = project.status === 'idea'
   const all = [...projects.filter((p) => p.id !== project.id), project]
   const fabricLeft = (f: Fabric) =>
     remaining(f.meters, usedMeters(f.id, all))?.left ?? null
@@ -206,39 +173,12 @@ export default function Workspace({
       photo: n.photos[0],
     }))
 
-  const options =
-    project.fabrics.filter((f) => f.option).length +
-    project.notions.filter((n) => n.option).length
   const cost = materialsCost(project, fabrics, notions)
   const create = (kind: 'telas/nueva' | 'merceria/nueva') =>
     `/${kind}?proyecto=${project.id}`
 
   return (
     <>
-      {options > 0 && !asOption && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950">
-          <p>
-            {options === 1
-              ? 'Queda 1 opción sin elegir.'
-              : `Quedan ${options} opciones sin elegir.`}{' '}
-            Las opciones no cuentan para lo que te falta ni para el costo.
-          </p>
-          <button
-            type="button"
-            className={buttonSecondary}
-            disabled={busy}
-            onClick={() =>
-              save((cur) => ({
-                fabrics: cur.fabrics.filter((f) => !f.option),
-                notions: cur.notions.filter((n) => !n.option),
-              }))
-            }
-          >
-            Quitar las opciones
-          </button>
-        </div>
-      )}
-
       <Section title="Patrones">
         <PatternList
           patterns={project.patterns}
@@ -267,18 +207,12 @@ export default function Workspace({
               busy={busy}
               onPick={(fabricId) =>
                 save((cur) => ({
-                  fabrics: [
-                    ...cur.fabrics,
-                    fabricRow({ fabricId, option: asOption }),
-                  ],
+                  fabrics: [...cur.fabrics, fabricRow({ fabricId })],
                 }))
               }
               onWanted={(wanted) =>
                 save((cur) => ({
-                  fabrics: [
-                    ...cur.fabrics,
-                    fabricRow({ wanted, option: asOption }),
-                  ],
+                  fabrics: [...cur.fabrics, fabricRow({ wanted })],
                 }))
               }
               createTo={create('telas/nueva')}
@@ -352,7 +286,7 @@ export default function Workspace({
                                 )
                           }
                           missing={
-                            row.option || !fabric
+                            !fabric
                               ? null
                               : shortage(
                                   row.neededMeters,
@@ -384,22 +318,15 @@ export default function Workspace({
                       value={numberText(row.usedMeters)}
                       onSave={(v) => amount(v, (n) => set({ usedMeters: n }))}
                     />
-                    <div className="ml-auto flex basis-full items-center justify-between gap-3 @lg:basis-auto">
-                      <OptionToggle
-                        option={row.option}
-                        busy={busy}
-                        onChange={(option) => set({ option })}
-                      />
-                      <Remove
-                        label={`Quitar ${name}`}
-                        busy={busy}
-                        onClick={() =>
-                          save((cur) => ({
-                            fabrics: cur.fabrics.filter((_, j) => j !== i),
-                          }))
-                        }
-                      />
-                    </div>
+                    <Remove
+                      label={`Quitar ${name}`}
+                      busy={busy}
+                      onClick={() =>
+                        save((cur) => ({
+                          fabrics: cur.fabrics.filter((_, j) => j !== i),
+                        }))
+                      }
+                    />
                   </div>
                   {!row.fabricId && (
                     <StashPicker
@@ -433,18 +360,12 @@ export default function Workspace({
               busy={busy}
               onPick={(notionId) =>
                 save((cur) => ({
-                  notions: [
-                    ...cur.notions,
-                    notionRow({ notionId, option: asOption }),
-                  ],
+                  notions: [...cur.notions, notionRow({ notionId })],
                 }))
               }
               onWanted={(wanted) =>
                 save((cur) => ({
-                  notions: [
-                    ...cur.notions,
-                    notionRow({ wanted, option: asOption }),
-                  ],
+                  notions: [...cur.notions, notionRow({ wanted })],
                 }))
               }
               createTo={create('merceria/nueva')}
@@ -515,7 +436,7 @@ export default function Workspace({
                                   )
                             }
                             missing={
-                              row.option || !notion
+                              !notion
                                 ? null
                                 : shortage(
                                     row.neededAmount,
@@ -549,22 +470,15 @@ export default function Workspace({
                         />
                       </>
                     )}
-                    <div className="ml-auto flex basis-full items-center justify-between gap-3 @lg:basis-auto">
-                      <OptionToggle
-                        option={row.option}
-                        busy={busy}
-                        onChange={(option) => set({ option })}
-                      />
-                      <Remove
-                        label={`Quitar ${name}`}
-                        busy={busy}
-                        onClick={() =>
-                          save((cur) => ({
-                            notions: cur.notions.filter((_, j) => j !== i),
-                          }))
-                        }
-                      />
-                    </div>
+                    <Remove
+                      label={`Quitar ${name}`}
+                      busy={busy}
+                      onClick={() =>
+                        save((cur) => ({
+                          notions: cur.notions.filter((_, j) => j !== i),
+                        }))
+                      }
+                    />
                   </div>
                   {!row.notionId && (
                     <StashPicker
@@ -703,8 +617,8 @@ export default function Workspace({
         <h2 className="text-lg font-semibold">Costo de materiales</h2>
         <p className="text-2xl font-semibold">{formatPrice(cost.total)}</p>
         <p className="text-sm text-muted">
-          Lo que usaste de cada tela y mercería elegida, según lo que pagaste
-          por ella, más los otros materiales.
+          Lo que usaste de cada tela y mercería, según lo que pagaste por ella,
+          más los otros materiales.
           {cost.missing > 0 &&
             ` No cuenta ${cost.missing === 1 ? '1 material' : `${cost.missing} materiales`} sin precio o sin cantidad comprada.`}
         </p>
