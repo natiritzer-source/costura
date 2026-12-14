@@ -88,6 +88,15 @@ test('a new project takes the pattern link and its document, and shows it', asyn
   await name.press('Enter')
   await expect(patterns.getByText('Short A', { exact: true })).toBeVisible()
 
+  // «Ajustes» is as wide as the box and keeps its lines.
+  const notes = patterns.getByLabel('Ajustes', { exact: true }).first()
+  const box = (await patterns.getByRole('listitem').first().boundingBox())!
+  expect(box.width - (await notes.boundingBox())!.width).toBeLessThan(30)
+  await notes.fill('Alargar 3 cm\nSin bolsillos')
+  const saved = page.waitForResponse((r) => r.request().method() === 'PUT')
+  await notes.blur()
+  expect((await saved).ok()).toBe(true)
+
   // The viewer: open, fill the window, Escape, close.
   await patterns.getByRole('button', { name: 'Ver Moldes.pdf' }).click()
   const viewer = page.getByRole('region', { name: 'Visor: Moldes.pdf' })

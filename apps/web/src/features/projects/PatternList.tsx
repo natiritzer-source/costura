@@ -257,31 +257,41 @@ export default function PatternList({
                       maxLength={40}
                       onSave={(v) => edit(i, (cur) => ({ ...cur, size: v }))}
                     />
-                    <SavedInput
-                      label="Ajustes"
-                      className="min-w-32 flex-1"
-                      value={p.notes}
-                      maxLength={1000}
-                      onSave={(v) => edit(i, (cur) => ({ ...cur, notes: v }))}
-                    />
-                    <button
-                      type="button"
-                      className={iconButton}
-                      aria-label={`Editar el patrón ${p.name}`}
-                      aria-expanded={editing === i}
-                      title="Editar nombre, link y miniatura"
-                      onClick={() => setEditing(editing === i ? null : i)}
-                    >
-                      <Pencil className="size-4" aria-hidden />
-                    </button>
-                    <Remove
-                      label={`Quitar el patrón ${p.name}`}
-                      busy={waiting}
-                      onClick={() =>
-                        p.files.length ? setRemoving({ at: i }) : remove(i)
-                      }
-                    />
+                    {p.files.length < MAX_PATTERN_FILES && (
+                      <UploadButton
+                        label={`Subir documento de ${p.name}`}
+                        uploading={uploading === i}
+                        disabled={waiting}
+                        onFile={(file) => void attach(i, file)}
+                      />
+                    )}
+                    <div className="ml-auto flex gap-3">
+                      <button
+                        type="button"
+                        className={iconButton}
+                        aria-label={`Editar el patrón ${p.name}`}
+                        aria-expanded={editing === i}
+                        title="Editar nombre, link y miniatura"
+                        onClick={() => setEditing(editing === i ? null : i)}
+                      >
+                        <Pencil className="size-4" aria-hidden />
+                      </button>
+                      <Remove
+                        label={`Quitar el patrón ${p.name}`}
+                        busy={waiting}
+                        onClick={() =>
+                          p.files.length ? setRemoving({ at: i }) : remove(i)
+                        }
+                      />
+                    </div>
                   </div>
+                  <SavedInput
+                    label="Ajustes"
+                    multiline
+                    value={p.notes}
+                    maxLength={1000}
+                    onSave={(v) => edit(i, (cur) => ({ ...cur, notes: v }))}
+                  />
                   {editing === i && (
                     <div className="flex flex-wrap items-end gap-2">
                       <SavedInput
@@ -322,57 +332,49 @@ export default function PatternList({
                       />
                     </div>
                   )}
-                  <ul className="flex flex-wrap items-center gap-2">
-                    {p.files.map((f) => (
-                      <li
-                        key={f.id}
-                        className={`flex max-w-full items-center rounded-lg border bg-card ${open === f ? 'border-brand text-brand' : 'border-line'}`}
-                      >
-                        <button
-                          type="button"
-                          aria-pressed={open === f}
-                          aria-label={`Ver ${f.name}`}
-                          className="flex min-w-0 items-center gap-3 p-2 text-left hover:text-brand"
-                          onClick={() => setViewing(open === f ? null : f.id)}
+                  {p.files.length > 0 && (
+                    <ul className="flex flex-wrap items-center gap-2">
+                      {p.files.map((f) => (
+                        <li
+                          key={f.id}
+                          className={`flex max-w-full items-center rounded-lg border bg-card ${open === f ? 'border-brand text-brand' : 'border-line'}`}
                         >
-                          <FileThumb file={f} icon={FileText} />
-                          <span className="min-w-0">
-                            <span className="block truncate font-medium">
-                              {f.name}
+                          <button
+                            type="button"
+                            aria-pressed={open === f}
+                            aria-label={`Ver ${f.name}`}
+                            className="flex min-w-0 items-center gap-3 p-2 text-left hover:text-brand"
+                            onClick={() => setViewing(open === f ? null : f.id)}
+                          >
+                            <FileThumb file={f} icon={FileText} />
+                            <span className="min-w-0">
+                              <span className="block truncate font-medium">
+                                {f.name}
+                              </span>
+                              <span className="flex items-center gap-1 text-sm text-muted">
+                                <Eye className="size-3.5" aria-hidden />
+                                {open === f
+                                  ? 'Viendo'
+                                  : isPdf(f)
+                                    ? 'Ver PDF'
+                                    : 'Ver foto'}
+                              </span>
                             </span>
-                            <span className="flex items-center gap-1 text-sm text-muted">
-                              <Eye className="size-3.5" aria-hidden />
-                              {open === f
-                                ? 'Viendo'
-                                : isPdf(f)
-                                  ? 'Ver PDF'
-                                  : 'Ver foto'}
-                            </span>
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Quitar ${f.name}`}
-                          title="Quitar"
-                          className="self-start p-2 hover:text-red-700"
-                          disabled={waiting}
-                          onClick={() => setRemoving({ at: i, file: f })}
-                        >
-                          <X className="size-4" aria-hidden />
-                        </button>
-                      </li>
-                    ))}
-                    {p.files.length < MAX_PATTERN_FILES && (
-                      <li>
-                        <UploadButton
-                          label={`Subir documento de ${p.name}`}
-                          uploading={uploading === i}
-                          disabled={waiting}
-                          onFile={(file) => void attach(i, file)}
-                        />
-                      </li>
-                    )}
-                  </ul>
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Quitar ${f.name}`}
+                            title="Quitar"
+                            className="self-start p-2 hover:text-red-700"
+                            disabled={waiting}
+                            onClick={() => setRemoving({ at: i, file: f })}
+                          >
+                            <X className="size-4" aria-hidden />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   {open && (
                     <DocumentViewer
                       key={open.id}
