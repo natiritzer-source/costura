@@ -71,3 +71,36 @@ select {
   background-size: 1rem;
   text-overflow: ellipsis;
 }
+
+/* The same arrow in the fields with suggestions, instead of a black triangle. */
+input[list]::-webkit-calendar-picker-indicator {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  padding: 0;
+  color: transparent;
+  background: var(--chevron) center / 1rem no-repeat;
+  cursor: pointer;
+}
+
+/* And in what opens and closes: it points right, and down once open. */
+summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::before {
+  content: '';
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  background: var(--chevron) center / 1rem no-repeat;
+  transform: rotate(-90deg);
+}
+details[open] > summary::before {
+  transform: none;
+}
