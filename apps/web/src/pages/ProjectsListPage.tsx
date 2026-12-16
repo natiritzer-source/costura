@@ -21,6 +21,8 @@ import {
   type SortOrder,
 } from '../features/projects/filter.ts'
 import ProjectCard from '../features/projects/ProjectCard.tsx'
+import CollectionBar from '../features/projects/CollectionBar.tsx'
+import { useCollections } from '../features/projects/collections.ts'
 import { STATUS_LABELS } from '../features/projects/statuses.ts'
 import {
   STATUSES,
@@ -39,7 +41,12 @@ const select =
 export default function ProjectsListPage() {
   const [state, setState] = useState<State>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  const [collection, setCollection] = usePreference(
+    'costura.projects.collection',
+    '',
+  )
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
+  const { collections, reload } = useCollections()
   const [order, setOrder] = usePreference<SortOrder>(
     'costura.projects.order',
     'updated',
@@ -63,14 +70,30 @@ export default function ProjectsListPage() {
   }, [attempt])
 
   const projects = state.kind === 'ok' ? state.projects : []
-  const shown = sortProjects(filterProjects(projects, filters), order)
+  // A collection that was deleted is no longer chosen.
+  const chosen =
+    collection === '' ||
+    collection === 'none' ||
+    collections.some((c) => c.id === collection)
+      ? collection
+      : ''
+  const hidden = new Set(collections.filter((c) => c.hidden).map((c) => c.id))
+  const inView = filterProjects(
+    projects,
+    { ...NO_FILTERS, collection: chosen },
+    hidden,
+  )
+  const shown = sortProjects(
+    filterProjects(projects, { ...filters, collection: chosen }, hidden),
+    order,
+  )
   const tags = [...new Set(projects.flatMap((p) => p.tags))].sort((a, b) =>
     a.localeCompare(b, 'es'),
   )
   const madeFor = people.filter((p) =>
     projects.some((x) => x.madeFor.includes(p.id)),
   )
-  const noun = projects.length === 1 ? 'proyecto' : 'proyectos'
+  const noun = inView.length === 1 ? 'proyecto' : 'proyectos'
 
   return (
     <Page>
@@ -113,6 +136,16 @@ export default function ProjectsListPage() {
 
       {state.kind === 'ok' && projects.length > 0 && (
         <>
+          <CollectionBar
+            collections={collections}
+            projects={projects}
+            value={chosen}
+            onChange={setCollection}
+            reload={async () => {
+              await reload()
+              setAttempt((n) => n + 1)
+            }}
+          />
           <div className="space-y-3">
             <div className="relative">
               <label htmlFor="search" className="sr-only">
@@ -209,9 +242,9 @@ export default function ProjectsListPage() {
               </div>
             </div>
             <p className="text-sm text-muted" aria-live="polite">
-              {shown.length === projects.length
-                ? `${projects.length} ${noun}`
-                : `${shown.length} de ${projects.length} ${noun}`}
+              {shown.length === inView.length
+                ? `${inView.length} ${noun}`
+                : `${shown.length} de ${inView.length} ${noun}`}
             </p>
           </div>
 

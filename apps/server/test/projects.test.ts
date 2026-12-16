@@ -261,3 +261,140 @@ test('a project saved before materials existed reads with defaults', async () =>
     cover: null,
   })
 })
+
+test('tasks and purchases are kept and checked', async () => {
+  const tasks = [{ id: 't1', text: 'Prelavar la tela', done: true }]
+  const purchases = [
+    {
+      id: 'c1',
+      text: 'Lino azul',
+      done: false,
+      price: 12000,
+      kind: 'fabric',
+      itemId: 'f-1',
+      meters: 1.5,
+    },
+  ]
+  const p = await json<Project>(
+    send(`${base}/projects`, 'POST', { title: 'Vestido', tasks, purchases }),
+  )
+  assert.deepEqual(p.tasks, tasks)
+  assert.deepEqual(p.purchases, purchases)
+  assert.equal(p.collectionId, null)
+  const task = tasks[0]
+  const purchase = purchases[0]
+  for (const bad of [
+    { tasks: [{ ...task, text: '' }] },
+    { tasks: [{ ...task, done: 'sí' }] },
+    { tasks: [{ ...task, id: '' }] },
+    { tasks: Array.from({ length: 101 }, (_, i) => ({ ...task, id: `${i}` })) },
+    { purchases: [{ ...purchase, kind: 'comida' }] },
+    { purchases: [{ ...purchase, price: -1 }] },
+    { purchases: [{ ...purchase, meters: 'mucho' }] },
+  ]) {
+    const res = await send(`${base}/projects`, 'POST', {
+      title: 'Malo',
+      ...bad,
+    })
+    assert.equal(res.status, 400, JSON.stringify(bad).slice(0, 80))
+  }
+})
+
+test('task templates: create, rename, list, delete and export', async () => {
+  const res = await send(`${base}/task-templates`, 'POST', {
+    name: 'Vestido',
+    tasks: [' Prelavar ', '', 'Cortar'],
+  })
+  assert.equal(res.status, 201)
+  const t = await json<{ id: string; tasks: string[] }>(res)
+  assert.deepEqual(t.tasks, ['Prelavar', 'Cortar'])
+  const renamed = await json<{ name: string }>(
+    send(`${base}/task-templates/${t.id}`, 'PUT', {
+      name: 'Vestido largo',
+      tasks: t.tasks,
+    }),
+  )
+  assert.equal(renamed.name, 'Vestido largo')
+  const exported = await json<{ taskTemplates: unknown[] }>(
+    fetch(`${base}/export`),
+  )
+  assert.equal(exported.taskTemplates.length, 1)
+  for (const bad of [
+    { name: '', tasks: ['a'] },
+    { name: 'Nada', tasks: [] },
+    { name: 'Malo', tasks: 'a' },
+  ])
+    assert.equal(
+      (await send(`${base}/task-templates`, 'POST', bad)).status,
+      400,
+    )
+  assert.equal(
+    (await send(`${base}/task-templates/${t.id}`, 'DELETE')).status,
+    204,
+  )
+})
+
+test('collections: projects move into one, and stay when it is deleted', async () => {
+  const res = await send(`${base}/collections`, 'POST', { name: 'Verano' })
+  assert.equal(res.status, 201)
+  const summer = await json<{ id: string; order: number; hidden: boolean }>(res)
+  assert.deepEqual([summer.order, summer.hidden], [0, false])
+  const p = await json<Project>(
+    send(`${base}/projects`, 'POST', {
+      title: 'Short',
+      collectionId: summer.id,
+    }),
+  )
+  assert.equal(p.collectionId, summer.id)
+  assert.equal(
+    (
+      await send(`${base}/projects`, 'POST', {
+        title: 'Malo',
+        collectionId: 'no-existe',
+      })
+    ).status,
+    400,
+  )
+  for (const bad of [{ name: '' }, { name: 'X', hidden: 'sí' }])
+    assert.equal((await send(`${base}/collections`, 'POST', bad)).status, 400)
+  const exported = await json<{ collections: unknown[] }>(
+    fetch(`${base}/export`),
+  )
+  assert.equal(exported.collections.length, 1)
+
+  assert.equal(
+    (await send(`${base}/collections/${summer.id}`, 'DELETE')).status,
+    204,
+  )
+  const after = await json<Project>(fetch(`${base}/projects/${p.id}`))
+  assert.equal(after.collectionId, null)
+  assert.equal(after.title, 'Short')
+})
+
+test('loose tasks and purchases: kept, checked and exported', async () => {
+  const res = await send(`${base}/loose`, 'POST', {
+    list: 'purchase',
+    text: 'Agujas',
+    price: 900,
+    kind: 'notion',
+  })
+  assert.equal(res.status, 201)
+  const item = await json<Record<string, unknown> & { id: string }>(res)
+  assert.deepEqual(
+    [item.list, item.text, item.done, item.price, item.kind, item.itemId],
+    ['purchase', 'Agujas', false, 900, 'notion', null],
+  )
+  const done = await json<{ done: boolean }>(
+    send(`${base}/loose/${item.id}`, 'PUT', { ...item, done: true }),
+  )
+  assert.equal(done.done, true)
+  for (const bad of [
+    { list: 'otra', text: 'x' },
+    { list: 'task', text: '' },
+    { list: 'task', text: 'x', done: 'sí' },
+  ])
+    assert.equal((await send(`${base}/loose`, 'POST', bad)).status, 400)
+  const exported = await json<{ loose: unknown[] }>(fetch(`${base}/export`))
+  assert.equal(exported.loose.length, 1)
+  assert.equal((await send(`${base}/loose/${item.id}`, 'DELETE')).status, 204)
+})

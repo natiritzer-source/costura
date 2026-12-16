@@ -7,6 +7,8 @@ export function saveQueue<T extends object>(
   let latest = initial
   let tail: Promise<unknown> = Promise.resolve()
   return {
+    // The last version the server saved.
+    saved: () => latest,
     save(change: (current: T) => Partial<T>): Promise<T> {
       const run = tail.then(async () => {
         latest = await persist({ ...latest, ...change(latest) })

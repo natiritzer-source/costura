@@ -78,6 +78,23 @@ export type ProjectOther = Linked & {
   price: number | null
 }
 
+// Something to do for the project (CO-33).
+export type Task = { id: string; text: string; done: boolean }
+export const PURCHASE_KINDS = ['fabric', 'notion', 'other'] as const
+export type PurchaseKind = (typeof PURCHASE_KINDS)[number]
+// Something to buy. `itemId` is a fabric or notion of the stash (to buy more of
+// it); `meters` is how much, for a fabric.
+export type Purchase = {
+  id: string
+  text: string
+  done: boolean
+  price: number | null
+  kind: PurchaseKind
+  itemId: string | null
+  meters: number | null
+}
+export const MAX_TASKS = 100
+
 export type Project = {
   id: string
   title: string
@@ -93,13 +110,21 @@ export type Project = {
   fabrics: ProjectFabric[]
   notions: ProjectNotion[]
   others: ProjectOther[]
+  tasks: Task[]
+  purchases: Purchase[]
+  collectionId: string | null // CO-44
   createdAt: string
   updatedAt: string
 }
 
 export type ProjectInput = Omit<Project, 'id' | 'createdAt' | 'updatedAt'>
 
-export const PROJECT_DEFAULTS = { others: [] } satisfies Partial<Project>
+export const PROJECT_DEFAULTS = {
+  others: [],
+  tasks: [],
+  purchases: [],
+  collectionId: null,
+} satisfies Partial<Project>
 
 const linkOf = (old: Partial<Linked>): Linked => ({
   url: old.url ?? '',

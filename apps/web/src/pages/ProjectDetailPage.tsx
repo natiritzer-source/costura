@@ -29,6 +29,8 @@ import {
 } from '../features/projects/types.ts'
 import { saveQueue } from '../features/projects/saveQueue.ts'
 import Workspace from '../features/projects/Workspace.tsx'
+import { useCollections } from '../features/projects/collections.ts'
+import { PurchaseList, TaskList } from '../features/projects/ProjectLists.tsx'
 
 const day = (d: string) =>
   new Date(`${d}T12:00`).toLocaleDateString('es', {
@@ -54,6 +56,7 @@ function Details({ initial }: { initial: Project }) {
     notions: [],
   })
   const { people } = usePeople()
+  const { collections } = useCollections()
   const projects = useProjects()
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -85,8 +88,19 @@ function Details({ initial }: { initial: Project }) {
   const [queue] = useState(() =>
     saveQueue(initial, (next) => updateProject(next.id, toInput(next))),
   )
-  const save = (change: (current: Project) => Partial<ProjectInput>) =>
-    run(async () => setProject(await queue.save(change)))
+  // Shown at once, so a check or a new row does not wait for the server; if
+  // saving fails, what the server has comes back.
+  const save = (change: (current: Project) => Partial<ProjectInput>) => {
+    setProject((current) => ({ ...current, ...change(current) }))
+    return run(async () => {
+      try {
+        setProject(await queue.save(change))
+      } catch (e) {
+        setProject(queue.saved())
+        throw e
+      }
+    })
+  }
   const setStatus = (change: Partial<ProjectInput>) => save(() => change)
   const duplicate = () =>
     run(async () => {
@@ -100,6 +114,12 @@ function Details({ initial }: { initial: Project }) {
         finishedAt: '',
         fabrics: project.fabrics.map((f) => ({ ...f, usedMeters: null })),
         notions: project.notions.map((n) => ({ ...n, usedAmount: null })),
+        tasks: project.tasks.map((t) => ({
+          ...t,
+          id: crypto.randomUUID(),
+          done: false,
+        })),
+        purchases: [],
       })
       navigate(`/proyectos/${copy.id}/editar`)
     })
@@ -163,6 +183,30 @@ function Details({ initial }: { initial: Project }) {
               </option>
             ))}
           </select>
+          {collections.length > 0 && (
+            <div className="flex items-center gap-2 text-sm">
+              <label htmlFor="collection" className="text-muted">
+                Colección
+              </label>
+              <select
+                id="collection"
+                className="rounded-lg border border-line bg-card px-2 py-1 text-ink"
+                value={project.collectionId ?? ''}
+                disabled={busy}
+                onChange={(e) =>
+                  setStatus({ collectionId: e.target.value || null })
+                }
+              >
+                <option value="">Sin colección</option>
+                {collections.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                    {c.hidden ? ' (oculta)' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
@@ -249,6 +293,15 @@ function Details({ initial }: { initial: Project }) {
       </div>
 
       <Workspace
+        project={project}
+        projects={projects}
+        fabrics={stash.fabrics}
+        notions={stash.notions}
+        busy={busy}
+        save={save}
+      />
+      <TaskList project={project} busy={busy} save={save} />
+      <PurchaseList
         project={project}
         projects={projects}
         fabrics={stash.fabrics}

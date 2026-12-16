@@ -11,6 +11,7 @@ import ProjectEditPage from '../pages/ProjectEditPage.tsx'
 import ProjectNewPage from '../pages/ProjectNewPage.tsx'
 import ProjectsListPage from '../pages/ProjectsListPage.tsx'
 import SettingsPage from '../pages/SettingsPage.tsx'
+import ShoppingPage from '../pages/ShoppingPage.tsx'
 import ComingSoonPage from '../pages/ComingSoonPage.tsx'
 import FabricDetailPage from '../pages/FabricDetailPage.tsx'
 import FabricEditPage from '../pages/FabricEditPage.tsx'
@@ -34,6 +35,7 @@ export const router = createBrowserRouter([
       { path: '/ajustes', element: <SettingsPage /> },
       // «Compras» became «Tareas y compras».
       { path: '/compras', element: <Navigate to="/tareas" replace /> },
+      { path: '/tareas', element: <ShoppingPage /> },
       { path: '/telas', element: <FabricsListPage /> },
       { path: '/telas/nueva', element: <FabricNewPage /> },
       { path: '/telas/:id', element: <FabricDetailPage /> },

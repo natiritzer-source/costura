@@ -14,6 +14,9 @@ import { createFabricStore } from './fabrics/store.ts'
 import { createFileStore } from './files/store.ts'
 import { createNotionStore } from './notions/store.ts'
 import { createPeopleStore } from './people/store.ts'
+import { createTemplateStore } from './templates/store.ts'
+import { createCollectionsStore } from './collections/store.ts'
+import { createLooseStore } from './loose/store.ts'
 import { createProjectStore } from './projects/store.ts'
 import { createYarnStore } from './yarns/store.ts'
 
@@ -57,6 +60,9 @@ export function createServer({
     yarns: createYarnStore(path.resolve(dataDir)),
     projects: createProjectStore(path.resolve(dataDir)),
     people: createPeopleStore(path.resolve(dataDir)),
+    templates: createTemplateStore(path.resolve(dataDir)),
+    collections: createCollectionsStore(path.resolve(dataDir)),
+    loose: createLooseStore(path.resolve(dataDir)),
     files: createFileStore(path.join(path.resolve(dataDir), 'files')),
     readPage,
     backups,

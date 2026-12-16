@@ -16,12 +16,22 @@ import {
 } from '../shared/validate.ts'
 import {
   MAX_PATTERN_FILES,
+  MAX_TASKS,
+  PURCHASE_KINDS,
   STATUSES,
+  type Purchase,
+  type Task,
   type Linked,
   type ProjectInput,
 } from './model.ts'
 
 const id = (value: unknown, field: string) => text(value, field, 60, true)
+const bool = (value: unknown, field: string) =>
+  value === undefined
+    ? false
+    : typeof value === 'boolean'
+      ? value
+      : fail(`${field}: valor inválido.`)
 
 const linked = (r: Record<string, unknown>, field: string): Linked => ({
   url: link(r.url, field),
@@ -45,6 +55,25 @@ function stashOrWanted(rawId: unknown, rawWanted: unknown, field: string) {
   }
   return { id: id(rawId, field), wanted }
 }
+
+export const task = (r: Record<string, unknown>): Task => ({
+  id: id(r.id, 'Tarea'),
+  text: text(r.text, 'Tarea', 200, true),
+  done: bool(r.done, 'Tarea'),
+})
+
+export const purchase = (r: Record<string, unknown>): Purchase => ({
+  id: id(r.id, 'Compra'),
+  text: text(r.text, 'Compra', 200, true),
+  done: bool(r.done, 'Compra'),
+  price: number(r.price, 'Precio de la compra', 0, 1_000_000, false),
+  kind: oneOf(r.kind, PURCHASE_KINDS, 'Tipo de compra') ?? 'other',
+  itemId:
+    r.itemId === undefined || r.itemId === null || r.itemId === ''
+      ? null
+      : id(r.itemId, 'Compra'),
+  meters: number(r.meters, 'Metros a comprar', 0, 1000, false),
+})
 
 export const validateProjectInput = validator<ProjectInput>((b) => {
   if (b.madeFor !== undefined && !Array.isArray(b.madeFor))
@@ -123,5 +152,13 @@ export const validateProjectInput = validator<ProjectInput>((b) => {
       price: number(r.price, 'Precio', 0, 1_000_000, false),
       ...linked(r, 'Link del material'),
     })),
+    tasks: list(b.tasks, 'Tareas', MAX_TASKS, task),
+    purchases: list(b.purchases, 'Compras', MAX_TASKS, purchase),
+    collectionId:
+      b.collectionId === undefined ||
+      b.collectionId === null ||
+      b.collectionId === ''
+        ? null
+        : id(b.collectionId, 'Colección'),
   }
 }, 'el proyecto')

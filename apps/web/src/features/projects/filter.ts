@@ -7,6 +7,8 @@ export type Filters = {
   status: ProjectStatus | ''
   tag: string
   person: string
+  // '' every visible collection, 'none' without one, or a collection's id.
+  collection: string
 }
 export type SortOrder = 'updated' | 'created' | 'deadline' | 'status'
 
@@ -15,6 +17,7 @@ export const NO_FILTERS: Filters = {
   status: '',
   tag: '',
   person: '',
+  collection: '',
 }
 
 const haystack = (p: Project) =>
@@ -27,10 +30,20 @@ const haystack = (p: Project) =>
     ].join(' '),
   )
 
-export function filterProjects(projects: Project[], f: Filters): Project[] {
+// `hidden`: ids of hidden collections, whose projects only show when chosen.
+export function filterProjects(
+  projects: Project[],
+  f: Filters,
+  hidden: ReadonlySet<string> = new Set(),
+): Project[] {
   const words = normalize(f.query).split(/\s+/).filter(Boolean)
   return projects.filter(
     (p) =>
+      (f.collection === ''
+        ? !p.collectionId || !hidden.has(p.collectionId)
+        : f.collection === 'none'
+          ? !p.collectionId
+          : p.collectionId === f.collection) &&
       (!f.status || p.status === f.status) &&
       (!f.tag || p.tags.includes(f.tag)) &&
       (!f.person || p.madeFor.includes(f.person)) &&

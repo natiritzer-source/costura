@@ -18,6 +18,12 @@ import { validateProjectInput } from './projects/validate.ts'
 import { validateNotionInput } from './notions/validate.ts'
 import type { FabricStore } from './fabrics/store.ts'
 import { validateFabricInput } from './fabrics/validate.ts'
+import type { CollectionsStore } from './collections/store.ts'
+import type { LooseStore } from './loose/store.ts'
+import { validateLooseInput } from './loose/validate.ts'
+import { validateCollectionInput } from './collections/validate.ts'
+import type { TemplateStore } from './templates/store.ts'
+import { validateTemplateInput } from './templates/validate.ts'
 import type { YarnStore } from './yarns/store.ts'
 import { validateYarnInput } from './yarns/validate.ts'
 import { extractFabric } from './import/fabric-page.ts'
@@ -154,6 +160,16 @@ function fileIds(item: object): string[] {
     ...patterns.flatMap((p) => p.files.map((f) => f.id)),
   ]
 }
+// What a client sends for an item: everything but id and dates.
+function withoutStored<
+  T extends { id: string; createdAt: string; updatedAt: string },
+>(item: T): Omit<T, 'id' | 'createdAt' | 'updatedAt'> {
+  const input: Partial<T> = { ...item }
+  delete input.id
+  delete input.createdAt
+  delete input.updatedAt
+  return input as Omit<T, 'id' | 'createdAt' | 'updatedAt'>
+}
 const sorted = (values: string[]) =>
   [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'))
 
@@ -163,6 +179,9 @@ export function createApi({
   yarns,
   projects,
   people,
+  templates,
+  collections,
+  loose,
   files,
   readPage,
   backups,
@@ -172,6 +191,9 @@ export function createApi({
   yarns: YarnStore
   projects: ProjectStore
   people: PeopleStore
+  templates: TemplateStore
+  collections: CollectionsStore
+  loose: LooseStore
   files: FileStore
   readPage: PageReader
   backups?: Backups
@@ -303,8 +325,43 @@ export function createApi({
           const known = new Set((await people.list()).map((p) => p.id))
           if (input.madeFor.some((id) => !known.has(id)))
             throw new HttpError(400, 'Para quién: esa persona no existe.')
+          if (
+            input.collectionId &&
+            !(await collections.get(input.collectionId))
+          )
+            throw new HttpError(400, 'Colección: esa colección no existe.')
         },
       },
+    ),
+    ...collection(
+      '/api/collections',
+      collections,
+      validateCollectionInput,
+      'Esta colección no existe.',
+      {
+        // Its projects stay, without a collection.
+        async afterRemove(removed) {
+          for (const project of await projects.list()) {
+            if (project.collectionId !== removed.id) continue
+            await projects.update(project.id, {
+              ...withoutStored(project),
+              collectionId: null,
+            })
+          }
+        },
+      },
+    ),
+    ...collection(
+      '/api/loose',
+      loose,
+      validateLooseInput,
+      'Esta tarea o compra no existe.',
+    ),
+    ...collection(
+      '/api/task-templates',
+      templates,
+      validateTemplateInput,
+      'Estas tareas preestablecidas no existen.',
     ),
     ...collection(
       '/api/people',
@@ -361,6 +418,9 @@ export function createApi({
               yarns: await yarns.list(),
               projects: await projects.list(),
               people: await people.list(),
+              taskTemplates: await templates.list(),
+              collections: await collections.list(),
+              loose: await loose.list(),
             },
           }
         },

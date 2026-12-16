@@ -37,15 +37,13 @@ test('empty home invites to add and the roulette waits', async ({ page }) => {
   ).toBeVisible()
 })
 
-test('old /compras goes to Tareas y compras, which is coming soon', async ({
-  page,
-}) => {
+test('old /compras goes to Tareas y compras', async ({ page }) => {
   await page.goto('/compras')
   await expect(page).toHaveURL(/\/tareas$/)
   await expect(
     page.getByRole('heading', { name: 'Tareas y compras' }),
   ).toBeVisible()
-  await expect(page.getByText('Próximamente')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sueltas' })).toBeVisible()
 })
 
 test('settings: the theme changes everywhere at once, and export downloads a file', async ({

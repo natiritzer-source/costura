@@ -56,7 +56,6 @@ export const GROUPS: Group[] = [
         path: '/tareas',
         label: 'Tareas y compras',
         icon: ListChecks,
-        soon: 'Las tareas y las compras de todos tus proyectos en una lista, para tener a mano en la tienda y marcar lo que ya compraste.',
       },
     ],
   },

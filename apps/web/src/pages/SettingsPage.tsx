@@ -2,6 +2,7 @@ import { Download, Monitor, Moon, Sun } from 'lucide-react'
 import { buttonSecondary, card } from '../components/classes.ts'
 import { useTheme, type ThemeMode } from '../components/preferences.ts'
 import Backups from '../components/Backups.tsx'
+import TemplateSettings from '../features/projects/TemplateSettings.tsx'
 import { Page } from '../components/ui.tsx'
 
 const THEMES: [ThemeMode, string, typeof Sun][] = [
@@ -45,6 +46,8 @@ export default function SettingsPage() {
           </div>
         </fieldset>
       </section>
+
+      <TemplateSettings />
 
       <Backups />
 
