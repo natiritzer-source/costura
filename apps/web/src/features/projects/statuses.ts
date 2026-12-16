@@ -1,5 +1,5 @@
 // How each project status reads and looks.
-import type { ProjectStatus } from './types.ts'
+import type { Craft, ProjectStatus } from './types.ts'
 
 export const STATUS_LABELS: Record<ProjectStatus, string> = {
   idea: 'Idea',
@@ -10,6 +10,16 @@ export const STATUS_LABELS: Record<ProjectStatus, string> = {
   abandoned: 'Abandonado',
   done: 'Terminado',
 }
+
+// «Listo para coser» says otherwise for each kind of project.
+export const statusLabel = (s: ProjectStatus, craft: Craft) =>
+  s !== 'ready'
+    ? STATUS_LABELS[s]
+    : craft === 'print3d'
+      ? 'Listo para imprimir'
+      : craft === 'knitting'
+        ? 'Listo para tejer'
+        : STATUS_LABELS[s]
 
 export const STATUS_CLASSES: Record<ProjectStatus, string> = {
   idea: 'bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200',

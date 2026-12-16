@@ -17,6 +17,7 @@ import type { Filament, GramEntry } from './types.ts'
 
 type Props = {
   filament: Filament
+  used: number // grams used in projects
   busy: boolean
   onSave: (log: GramEntry[]) => Promise<void>
 }
@@ -146,10 +147,12 @@ function EntryForm({
 
 function WeighForm({
   filament,
+  used,
   busy,
   onSave,
 }: {
   filament: Filament
+  used: number
   busy: boolean
   onSave: (entry: Omit<GramEntry, 'id'>) => Promise<void>
 }) {
@@ -171,7 +174,7 @@ function WeighForm({
     if (!scale.trim() || Number.isNaN(grams) || grams < 0)
       return setError('Escribe lo que marca la balanza, en gramos.')
     setError(null)
-    const entry = weighEntry(filament, grams, today())
+    const entry = weighEntry(filament, grams, today(), used)
     if (!entry) return setMessage('No cambió nada: ya tenía ese peso.')
     try {
       await onSave(entry)
@@ -216,11 +219,11 @@ function WeighForm({
   )
 }
 
-export default function GramLog({ filament, busy, onSave }: Props) {
+export default function GramLog({ filament, used, busy, onSave }: Props) {
   const titleId = useId()
   const [editing, setEditing] = useState<string | null>(null)
   const [resetting, setResetting] = useState(false)
-  const left = gramsLeft(filament)
+  const left = gramsLeft(filament, used)
   const log = sortedLog(filament.log)
   const add = (entry: Omit<GramEntry, 'id'>) =>
     onSave([...filament.log, { ...entry, id: crypto.randomUUID() }])
@@ -235,10 +238,12 @@ export default function GramLog({ filament, busy, onSave }: Props) {
           {left === null
             ? 'Sin gramos cargados.'
             : `Quedan ${weightText(left)}.`}
+          {used > 0 &&
+            ` Ya descuenta ${weightText(used)} usados en proyectos; lo que usas en un proyecto se anota en el proyecto.`}
         </p>
       </div>
 
-      <WeighForm filament={filament} busy={busy} onSave={add} />
+      <WeighForm filament={filament} used={used} busy={busy} onSave={add} />
 
       {log.length > 0 && (
         <ul className="divide-y divide-line" aria-label="Registro de gramos">

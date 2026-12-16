@@ -14,6 +14,8 @@ export const IMAGE_TYPES: Record<string, string> = {
 export const FILE_TYPES: Record<string, string> = {
   ...IMAGE_TYPES,
   'application/pdf': 'pdf',
+  'model/stl': 'stl',
+  'model/3mf': '3mf',
 }
 export const typeOf = (id: string) =>
   Object.keys(FILE_TYPES).find((t) => id.endsWith('.' + FILE_TYPES[t])) ??

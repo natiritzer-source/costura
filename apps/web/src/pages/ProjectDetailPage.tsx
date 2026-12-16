@@ -20,7 +20,7 @@ import {
   useProject,
   useProjects,
 } from '../features/projects/api.ts'
-import { STATUS_CLASSES, STATUS_LABELS } from '../features/projects/statuses.ts'
+import { STATUS_CLASSES, statusLabel } from '../features/projects/statuses.ts'
 import {
   STATUSES,
   type Project,
@@ -29,6 +29,9 @@ import {
 } from '../features/projects/types.ts'
 import { saveQueue } from '../features/projects/saveQueue.ts'
 import Workspace from '../features/projects/Workspace.tsx'
+import PrintWorkspace from '../features/projects/PrintWorkspace.tsx'
+import { listFilaments } from '../features/filaments/api.ts'
+import type { Filament } from '../features/filaments/types.ts'
 import { useCollections } from '../features/projects/collections.ts'
 import { PurchaseList, TaskList } from '../features/projects/ProjectLists.tsx'
 
@@ -51,9 +54,14 @@ function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
 function Details({ initial }: { initial: Project }) {
   const navigate = useNavigate()
   const [project, setProject] = useState(initial)
-  const [stash, setStash] = useState<{ fabrics: Fabric[]; notions: Notion[] }>({
+  const [stash, setStash] = useState<{
+    fabrics: Fabric[]
+    notions: Notion[]
+    filaments: Filament[]
+  }>({
     fabrics: [],
     notions: [],
+    filaments: [],
   })
   const { people } = usePeople()
   const { collections } = useCollections()
@@ -65,8 +73,11 @@ function Details({ initial }: { initial: Project }) {
 
   useEffect(() => {
     let active = true
-    Promise.all([listFabrics(), listNotions()])
-      .then(([fabrics, notions]) => active && setStash({ fabrics, notions }))
+    Promise.all([listFabrics(), listNotions(), listFilaments()])
+      .then(
+        ([fabrics, notions, filaments]) =>
+          active && setStash({ fabrics, notions, filaments }),
+      )
       .catch((e: Error) => active && setError(e.message))
     return () => {
       active = false
@@ -114,6 +125,12 @@ function Details({ initial }: { initial: Project }) {
         finishedAt: '',
         fabrics: project.fabrics.map((f) => ({ ...f, usedMeters: null })),
         notions: project.notions.map((n) => ({ ...n, usedAmount: null })),
+        filaments: project.filaments.map((f) => ({ ...f, usedGrams: null })),
+        pieces: project.pieces.map((p) => ({
+          ...p,
+          id: crypto.randomUUID(),
+          state: 'todo',
+        })),
         tasks: project.tasks.map((t) => ({
           ...t,
           id: crypto.randomUUID(),
@@ -179,7 +196,7 @@ function Details({ initial }: { initial: Project }) {
           >
             {STATUSES.map((s) => (
               <option key={s} value={s}>
-                {STATUS_LABELS[s]}
+                {statusLabel(s, project.craft)}
               </option>
             ))}
           </select>
@@ -292,14 +309,24 @@ function Details({ initial }: { initial: Project }) {
         </section>
       </div>
 
-      <Workspace
-        project={project}
-        projects={projects}
-        fabrics={stash.fabrics}
-        notions={stash.notions}
-        busy={busy}
-        save={save}
-      />
+      {project.craft === 'print3d' ? (
+        <PrintWorkspace
+          project={project}
+          projects={projects}
+          filaments={stash.filaments}
+          busy={busy}
+          save={save}
+        />
+      ) : (
+        <Workspace
+          project={project}
+          projects={projects}
+          fabrics={stash.fabrics}
+          notions={stash.notions}
+          busy={busy}
+          save={save}
+        />
+      )}
       <TaskList project={project} busy={busy} save={save} />
       <PurchaseList
         project={project}
@@ -313,7 +340,7 @@ function Details({ initial }: { initial: Project }) {
       <ConfirmDialog
         open={confirming}
         title={`¿Eliminar ${project.title}?`}
-        message="Se borra el proyecto con sus fotos y los documentos de sus patrones. Lo que anotaste como usado vuelve a contar en tus telas y tu mercería."
+        message="Se borra el proyecto con sus fotos y los documentos de sus patrones. Lo que anotaste como usado vuelve a contar en tu inventario."
         confirmLabel="Eliminar"
         busy={busy}
         error={dialogError}

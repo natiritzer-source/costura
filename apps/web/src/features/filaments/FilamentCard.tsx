@@ -7,12 +7,15 @@ import type { Filament } from './types.ts'
 
 export default function FilamentCard({
   filament: f,
+  used = 0,
   view,
 }: {
   filament: Filament
+  // Grams used in projects.
+  used?: number
   view: 'list' | 'grid'
 }) {
-  const left = gramsLeft(f)
+  const left = gramsLeft(f, used)
   return (
     <ItemCard
       to={`/filamentos/${f.id}`}
@@ -26,7 +29,7 @@ export default function FilamentCard({
           .filter(Boolean)
           .join(' · '),
         diameterText(f.diameter),
-        isLow(f) ? 'Queda poco' : '',
+        isLow(f, used) ? 'Queda poco' : '',
       ]}
       badge={left === null ? null : weightText(left)}
       photo={f.photos[0]}

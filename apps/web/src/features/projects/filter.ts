@@ -1,10 +1,16 @@
 // Search, filters and sort order for the project list.
 import { normalize } from '../fabrics/catalog.ts'
-import { STATUSES, type Project, type ProjectStatus } from './types.ts'
+import {
+  STATUSES,
+  type Craft,
+  type Project,
+  type ProjectStatus,
+} from './types.ts'
 
 export type Filters = {
   query: string
   status: ProjectStatus | ''
+  craft: Craft | ''
   tag: string
   person: string
   // '' every visible collection, 'none' without one, or a collection's id.
@@ -15,6 +21,7 @@ export type SortOrder = 'updated' | 'created' | 'deadline' | 'status'
 export const NO_FILTERS: Filters = {
   query: '',
   status: '',
+  craft: '',
   tag: '',
   person: '',
   collection: '',
@@ -27,6 +34,8 @@ const haystack = (p: Project) =>
       p.description,
       ...p.tags,
       ...p.patterns.flatMap((x) => [x.name, x.size]),
+      ...p.models.map((x) => x.name),
+      ...p.pieces.map((x) => x.name),
     ].join(' '),
   )
 
@@ -45,6 +54,7 @@ export function filterProjects(
           ? !p.collectionId
           : p.collectionId === f.collection) &&
       (!f.status || p.status === f.status) &&
+      (!f.craft || p.craft === f.craft) &&
       (!f.tag || p.tags.includes(f.tag)) &&
       (!f.person || p.madeFor.includes(f.person)) &&
       words.every((w) => haystack(p).includes(w)),
@@ -73,4 +83,4 @@ export function sortProjects(projects: Project[], order: SortOrder): Project[] {
 }
 
 export const isFiltered = (f: Filters) =>
-  Boolean(f.query || f.status || f.tag || f.person)
+  Boolean(f.query || f.status || f.craft || f.tag || f.person)

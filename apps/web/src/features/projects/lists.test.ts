@@ -75,8 +75,10 @@ test('pending total counts what is not bought and has a price', () => {
       newPurchase({ text: 'a', price: 100 }),
       newPurchase({ text: 'b', price: 50, done: true }),
       newPurchase({ text: 'c' }),
+      // A fabric's price is per meter.
+      newPurchase({ text: 'd', kind: 'fabric', price: 2000, meters: 1.5 }),
     ]),
-    100,
+    100 + 3000,
   )
 })
 

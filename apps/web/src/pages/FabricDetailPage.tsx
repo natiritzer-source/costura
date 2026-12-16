@@ -273,7 +273,7 @@ function Details({ initial }: { initial: Fabric }) {
                 </>
               )}
             </Row>
-            {commonFacts(fabric).map(([label, value]) => (
+            {commonFacts(fabric, 'Precio por metro').map(([label, value]) => (
               <Row key={label} label={label}>
                 {value}
               </Row>

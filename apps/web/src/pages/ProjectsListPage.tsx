@@ -24,9 +24,12 @@ import ProjectCard from '../features/projects/ProjectCard.tsx'
 import CollectionBar from '../features/projects/CollectionBar.tsx'
 import { useCollections } from '../features/projects/collections.ts'
 import { STATUS_LABELS } from '../features/projects/statuses.ts'
+import { CRAFT_LABELS } from '../features/projects/crafts.ts'
 import {
   STATUSES,
   type Project,
+  CRAFTS,
+  type Craft,
   type ProjectStatus,
 } from '../features/projects/types.ts'
 
@@ -90,6 +93,7 @@ export default function ProjectsListPage() {
   const tags = [...new Set(projects.flatMap((p) => p.tags))].sort((a, b) =>
     a.localeCompare(b, 'es'),
   )
+  const crafts = CRAFTS.filter((c) => projects.some((p) => p.craft === c))
   const madeFor = people.filter((p) =>
     projects.some((x) => x.madeFor.includes(p.id)),
   )
@@ -183,6 +187,28 @@ export default function ProjectsListPage() {
                   </option>
                 ))}
               </select>
+              {crafts.length > 1 && (
+                <>
+                  <label className="sr-only" htmlFor="filter-craft">
+                    Tipo
+                  </label>
+                  <select
+                    id="filter-craft"
+                    className={select}
+                    value={filters.craft}
+                    onChange={(e) =>
+                      set({ craft: e.target.value as Craft | '' })
+                    }
+                  >
+                    <option value="">Todos los tipos</option>
+                    {crafts.map((c) => (
+                      <option key={c} value={c}>
+                        {CRAFT_LABELS[c]}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
               {madeFor.length > 0 && (
                 <>
                   <label className="sr-only" htmlFor="filter-person">

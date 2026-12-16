@@ -605,7 +605,12 @@ export default function FabricForm({
             onChange={(e) => setNotes(e.target.value)}
           />
         </Field>
-        <CommonFields value={commonDraft} onChange={setCommonDraft} />
+        <CommonFields
+          value={commonDraft}
+          onChange={setCommonDraft}
+          priceLabel="Precio por metro"
+          priceHint="Lo que cuesta un metro."
+        />
       </section>
 
       <section

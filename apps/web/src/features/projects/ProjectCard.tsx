@@ -1,8 +1,8 @@
-import { Shirt } from 'lucide-react'
 import ItemCard from '../../components/ItemCard.tsx'
 import { peopleText } from '../people/format.ts'
 import type { Person } from '../people/types.ts'
-import { STATUS_LABELS } from './statuses.ts'
+import { CRAFT_ICONS } from './crafts.ts'
+import { statusLabel } from './statuses.ts'
 import type { Project } from './types.ts'
 
 const day = (d: string) =>
@@ -28,14 +28,14 @@ export default function ProjectCard({
       title={project.title}
       lines={[
         forWhom ? `Para ${forWhom}` : '',
-        project.patterns.map((p) => p.name).join(', '),
+        [...project.patterns, ...project.models].map((p) => p.name).join(', '),
         project.deadline && project.status !== 'done'
           ? `Para el ${day(project.deadline)}`
           : '',
       ]}
-      badge={STATUS_LABELS[project.status]}
+      badge={statusLabel(project.status, project.craft)}
       photo={project.photos[0]}
-      icon={Shirt}
+      icon={CRAFT_ICONS[project.craft]}
       view={view}
     />
   )

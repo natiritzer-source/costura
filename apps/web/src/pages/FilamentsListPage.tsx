@@ -26,6 +26,8 @@ import { weightText } from '../features/filaments/format.ts'
 import { isLow, totalsByMaterial } from '../features/filaments/stock.ts'
 import type { Filament } from '../features/filaments/types.ts'
 import { options } from '../features/yarns/filter.ts'
+import { useProjects } from '../features/projects/api.ts'
+import { usedGrams } from '../features/projects/usage.ts'
 
 type State =
   | { kind: 'loading' }
@@ -61,11 +63,17 @@ export default function FilamentsListPage() {
   }, [attempt])
 
   const filaments = state.kind === 'ok' ? state.filaments : []
+  const projects = useProjects()
+  const usedOf = (id: string) => usedGrams(id, projects)
   const archivedCount = filaments.filter((n) => n.archived).length
   const pool = filters.archived
     ? archivedCount
     : filaments.length - archivedCount
-  const shown = sortFilaments(filterFilaments(filaments, filters), order)
+  const shown = sortFilaments(
+    filterFilaments(filaments, filters),
+    order,
+    usedOf,
+  )
   const one = pool === 1
   const noun = filters.archived
     ? one
@@ -78,8 +86,10 @@ export default function FilamentsListPage() {
     filaments.some((f) => f.material === m.id),
   )
   const colors = options(filaments.map((f) => f.color))
-  const totals = totalsByMaterial(filaments)
-  const low = filaments.filter((f) => !f.archived && isLow(f)).length
+  const totals = totalsByMaterial(filaments, usedOf)
+  const low = filaments.filter(
+    (f) => !f.archived && isLow(f, usedOf(f.id)),
+  ).length
   const clear = () => setFilters({ ...NO_FILTERS, archived: filters.archived })
 
   return (
@@ -267,7 +277,7 @@ export default function FilamentsListPage() {
             >
               {shown.map((n) => (
                 <li key={n.id} className="flex">
-                  <FilamentCard filament={n} view={view} />
+                  <FilamentCard filament={n} used={usedOf(n.id)} view={view} />
                 </li>
               ))}
             </ul>

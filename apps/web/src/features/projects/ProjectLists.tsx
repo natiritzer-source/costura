@@ -171,7 +171,10 @@ export function TaskList({
       </div>
       {project.tasks.length === 0 && (
         <p className="text-sm text-muted">
-          Los pasos para terminarlo: prelavar, cortar, coser, terminar.
+          Los pasos para terminarlo:{' '}
+          {project.craft === 'print3d'
+            ? 'laminar, imprimir, quitar soportes, lijar, pintar.'
+            : 'prelavar, cortar, coser, terminar.'}
         </p>
       )}
       <ul className="space-y-2">
@@ -476,7 +479,7 @@ export function PurchaseList({
                 />
               )}
               <SavedInput
-                label="Precio"
+                label={p.kind === 'fabric' ? 'Precio por metro' : 'Precio'}
                 className="w-28"
                 inputMode="decimal"
                 value={

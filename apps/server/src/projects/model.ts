@@ -95,6 +95,33 @@ export type Purchase = {
 }
 export const MAX_TASKS = 100
 
+// What kind of project it is (CO-74). Saved before: sewing.
+export const CRAFTS = ['sewing', 'knitting', 'print3d'] as const
+export type Craft = (typeof CRAFTS)[number]
+// A 3D model to print: its page and its files (STL, 3MF or PDF).
+export type PrintModel = Linked & {
+  name: string
+  files: PatternFile[]
+}
+export const PIECE_STATES = ['todo', 'printed', 'failed'] as const
+export type PieceState = (typeof PIECE_STATES)[number]
+// A part to print, and how many.
+export type Piece = {
+  id: string
+  name: string
+  quantity: number
+  state: PieceState
+}
+// A filament spool from the stash or one to buy, in grams.
+export type ProjectFilament = Linked & {
+  filamentId: string | null
+  wanted: string
+  use: string
+  neededGrams: number | null
+  usedGrams: number | null
+}
+export const DEFAULT_PRINTER = 'Bambu Lab X1'
+
 export type Project = {
   id: string
   title: string
@@ -113,6 +140,14 @@ export type Project = {
   tasks: Task[]
   purchases: Purchase[]
   collectionId: string | null // CO-44
+  craft: Craft
+  // Only for 3D printing (CO-74); empty in the others.
+  models: PrintModel[]
+  pieces: Piece[]
+  filaments: ProjectFilament[]
+  printer: string
+  printSettings: string // layer, infill, supports… as the user writes it
+  printHours: number | null
   createdAt: string
   updatedAt: string
 }
@@ -124,6 +159,13 @@ export const PROJECT_DEFAULTS = {
   tasks: [],
   purchases: [],
   collectionId: null,
+  craft: 'sewing',
+  models: [],
+  pieces: [],
+  filaments: [],
+  printer: '',
+  printSettings: '',
+  printHours: null,
 } satisfies Partial<Project>
 
 const linkOf = (old: Partial<Linked>): Linked => ({

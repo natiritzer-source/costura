@@ -15,8 +15,10 @@ import {
   validator,
 } from '../shared/validate.ts'
 import {
+  CRAFTS,
   MAX_PATTERN_FILES,
   MAX_TASKS,
+  PIECE_STATES,
   PURCHASE_KINDS,
   STATUSES,
   type Purchase,
@@ -75,6 +77,15 @@ export const purchase = (r: Record<string, unknown>): Purchase => ({
   meters: number(r.meters, 'Metros a comprar', 0, 1000, false),
 })
 
+const documents = (value: unknown) =>
+  list(value, 'Documentos', MAX_PATTERN_FILES, (f) => ({
+    id:
+      typeof f.id === 'string' && DOCUMENT_ID.test(f.id)
+        ? f.id
+        : fail('Documento: archivo inválido.'),
+    name: text(f.name, 'Nombre del documento', 200, true),
+  }))
+
 export const validateProjectInput = validator<ProjectInput>((b) => {
   if (b.madeFor !== undefined && !Array.isArray(b.madeFor))
     fail('Para quién: formato inválido.')
@@ -97,13 +108,7 @@ export const validateProjectInput = validator<ProjectInput>((b) => {
       ...linked(r, 'Link del patrón'),
       size: text(r.size, 'Talle', 40),
       notes: text(r.notes, 'Ajustes', 1000),
-      files: list(r.files, 'Documentos', MAX_PATTERN_FILES, (f) => ({
-        id:
-          typeof f.id === 'string' && DOCUMENT_ID.test(f.id)
-            ? f.id
-            : fail('Documento: archivo inválido.'),
-        name: text(f.name, 'Nombre del documento', 200, true),
-      })),
+      files: documents(r.files),
     })),
     fabrics: list(b.fabrics, 'Telas', 20, (r) => {
       const { id: fabricId, wanted } = stashOrWanted(
@@ -152,6 +157,44 @@ export const validateProjectInput = validator<ProjectInput>((b) => {
       price: number(r.price, 'Precio', 0, 1_000_000, false),
       ...linked(r, 'Link del material'),
     })),
+    craft: oneOf(b.craft, CRAFTS, 'Tipo de proyecto') ?? 'sewing',
+    models: list(b.models, 'Modelos', 10, (r) => ({
+      name: text(r.name, 'Modelo', 120, true),
+      ...linked(r, 'Link del modelo'),
+      files: documents(r.files),
+    })),
+    pieces: list(b.pieces, 'Piezas', MAX_TASKS, (r) => ({
+      id: id(r.id, 'Pieza'),
+      name: text(r.name, 'Pieza', 120, true),
+      quantity:
+        number(r.quantity, 'Cantidad de piezas', 0, 1000, true) ??
+        fail('Cantidad de piezas: es obligatoria.'),
+      state: oneOf(r.state, PIECE_STATES, 'Estado de la pieza') ?? 'todo',
+    })),
+    filaments: list(b.filaments, 'Filamentos', 20, (r) => {
+      const { id: filamentId, wanted } = stashOrWanted(
+        r.filamentId,
+        r.wanted,
+        'Filamento',
+      )
+      return {
+        filamentId,
+        wanted,
+        use: text(r.use, 'Uso', 200),
+        neededGrams: number(
+          r.neededGrams,
+          'Gramos que necesitas',
+          0,
+          100_000,
+          false,
+        ),
+        usedGrams: number(r.usedGrams, 'Gramos usados', 0, 100_000, false),
+        ...linked(r, 'Link del filamento'),
+      }
+    }),
+    printer: text(b.printer, 'Impresora', 80),
+    printSettings: text(b.printSettings, 'Ajustes de impresión', 1000),
+    printHours: number(b.printHours, 'Horas de impresión', 0, 10_000, false),
     tasks: list(b.tasks, 'Tareas', MAX_TASKS, task),
     purchases: list(b.purchases, 'Compras', MAX_TASKS, purchase),
     collectionId:

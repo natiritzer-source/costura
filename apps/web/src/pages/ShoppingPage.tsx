@@ -17,7 +17,7 @@ import { notionTitle } from '../features/notions/format.ts'
 import type { Notion } from '../features/notions/types.ts'
 import { listProjects, updateProject } from '../features/projects/api.ts'
 import { useCollections } from '../features/projects/collections.ts'
-import { pendingTotal } from '../features/projects/lists.ts'
+import { pendingTotal, purchaseCost } from '../features/projects/lists.ts'
 import {
   AddLine,
   Check,
@@ -299,7 +299,11 @@ export default function ShoppingPage() {
       p.kind === 'fabric' ? 'Tela' : p.kind === 'notion' ? 'Mercería' : '',
       itemName(p),
       p.meters !== null ? `${num(p.meters)} m` : '',
-      p.price !== null ? formatPrice(p.price) : '',
+      p.price === null
+        ? ''
+        : p.kind === 'fabric'
+          ? `${formatPrice(p.price)} el metro${p.meters !== null ? ` (${formatPrice(purchaseCost(p) ?? 0)})` : ''}`
+          : formatPrice(p.price),
     ]
       .filter(Boolean)
       .join(' · ')
@@ -452,7 +456,9 @@ export default function ShoppingPage() {
                         />
                       )}
                       <SavedInput
-                        label="Precio"
+                        label={
+                          i.kind === 'fabric' ? 'Precio por metro' : 'Precio'
+                        }
                         className="w-28"
                         inputMode="decimal"
                         value={

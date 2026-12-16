@@ -147,8 +147,13 @@ function fileIds(item: object): string[] {
     fabrics = [],
     notions = [],
     others = [],
+    models = [],
+    filaments = [],
   } = item as { photos?: Photo[] } & Partial<
-    Pick<ProjectInput, 'patterns' | 'fabrics' | 'notions' | 'others'>
+    Pick<
+      ProjectInput,
+      'patterns' | 'fabrics' | 'notions' | 'others' | 'models' | 'filaments'
+    >
   >
   return [
     ...photos.flatMap((p) => [
@@ -156,10 +161,15 @@ function fileIds(item: object): string[] {
       p.thumb,
       ...(p.original ? [p.original] : []),
     ]),
-    ...[...patterns, ...fabrics, ...notions, ...others].flatMap((r) =>
-      r.cover ? [r.cover] : [],
-    ),
-    ...patterns.flatMap((p) => p.files.map((f) => f.id)),
+    ...[
+      ...patterns,
+      ...fabrics,
+      ...notions,
+      ...others,
+      ...models,
+      ...filaments,
+    ].flatMap((r) => (r.cover ? [r.cover] : [])),
+    ...[...patterns, ...models].flatMap((p) => p.files.map((f) => f.id)),
   ]
 }
 // What a client sends for an item: everything but id and dates.
@@ -534,10 +544,20 @@ export function createApi({
             .trim()
             .toLowerCase()
           if (!FILE_TYPES[type])
-            throw new HttpError(415, 'Solo fotos JPG, PNG o WebP, o un PDF.')
+            throw new HttpError(
+              415,
+              'Solo fotos JPG, PNG o WebP, un PDF, o un modelo STL o 3MF.',
+            )
           const isPdf = type === 'application/pdf'
-          const data = await readBody(req, isPdf ? MAX_PDF : MAX_FILE)
+          const isModel = type.startsWith('model/')
+          const data = await readBody(
+            req,
+            isPdf || isModel ? MAX_PDF : MAX_FILE,
+          )
           if (!data.length) throw new HttpError(400, 'El archivo está vacío.')
+          // A 3MF is a zip file.
+          if (type === 'model/3mf' && data.subarray(0, 2).toString() !== 'PK')
+            throw new HttpError(415, 'El archivo no es un 3MF.')
           // Some PDFs have a few bytes before their mark.
           if (isPdf && !data.subarray(0, 1024).includes('%PDF-'))
             throw new HttpError(415, 'El archivo no es un PDF.')

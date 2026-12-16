@@ -100,3 +100,12 @@ test('filters and sorts', () => {
   )
   assert.deepEqual(ids(sortFilaments(list, 'grams')), ['b', 'a'])
 })
+
+test('what projects used is taken off, never below zero', () => {
+  const f = { grams: 1000, log: [], spoolGrams: 200 }
+  assert.equal(gramsLeft(f, 150), 850)
+  assert.equal(gramsLeft(f, 5000), 0)
+  assert.equal(isLow(f, 950), true)
+  // On the scale: 1000 − 200 = 800; 150 were already used in projects.
+  assert.equal(weighEntry(f, 1000, 'd', 150)?.grams, 50)
+})

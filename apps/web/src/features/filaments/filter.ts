@@ -51,14 +51,21 @@ export function filterFilaments(list: Filament[], f: Filters): Filament[] {
   )
 }
 
-export function sortFilaments(list: Filament[], order: SortOrder): Filament[] {
+export function sortFilaments(
+  list: Filament[],
+  order: SortOrder,
+  usedOf: (id: string) => number = () => 0,
+): Filament[] {
   const copy = [...list]
   if (order === 'name')
     return copy.sort((a, b) =>
       filamentTitle(a).localeCompare(filamentTitle(b), 'es'),
     )
   if (order === 'grams')
-    return copy.sort((a, b) => (gramsLeft(b) ?? -1) - (gramsLeft(a) ?? -1))
+    return copy.sort(
+      (a, b) =>
+        (gramsLeft(b, usedOf(b.id)) ?? -1) - (gramsLeft(a, usedOf(a.id)) ?? -1),
+    )
   return copy.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 }
 

@@ -90,7 +90,7 @@ test('project materials: needed, missing, to buy and link, create from the proje
     color: 'materiales',
     meters: 2,
     widthCm: 150,
-    price: 20000,
+    price: 10000, // per meter: 1 m used costs 10000
   })
   await post('/api/fabrics', { type: 'forro', color: 'gris' })
   const project = await post('/api/projects', {

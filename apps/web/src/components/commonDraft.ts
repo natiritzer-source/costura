@@ -41,9 +41,12 @@ export function fromDraft(d: CommonDraft): CommonValues | null {
 }
 
 // Rows for the detail page; returns only the ones with data.
-export function commonFacts(c: CommonValues): [string, string][] {
+export function commonFacts(
+  c: CommonValues,
+  priceLabel = 'Precio',
+): [string, string][] {
   const rows: [string, string][] = []
-  if (c.price !== null) rows.push(['Precio', formatPrice(c.price)])
+  if (c.price !== null) rows.push([priceLabel, formatPrice(c.price)])
   if (c.purchasedAt)
     rows.push([
       'Fecha de compra',

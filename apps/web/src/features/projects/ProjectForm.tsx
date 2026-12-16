@@ -18,9 +18,13 @@ import { usePeople } from '../people/api.ts'
 import PeoplePicker from '../people/PeoplePicker.tsx'
 import PatternList from './PatternList.tsx'
 import { newPattern } from './patterns.ts'
-import { STATUS_LABELS } from './statuses.ts'
+import { statusLabel } from './statuses.ts'
+import { CRAFT_ICONS, CRAFT_LABELS } from './crafts.ts'
 import {
+  CRAFTS,
+  DEFAULT_PRINTER,
   STATUSES,
+  type Craft,
   type Project,
   type ProjectInput,
   type ProjectStatus,
@@ -65,6 +69,7 @@ export default function ProjectForm({
   const meta = useMeta()
   const { people, add } = usePeople()
   const [title, setTitle] = useState(initial?.title ?? '')
+  const [craft, setCraft] = useState<Craft>(initial?.craft ?? 'sewing')
   const [status, setStatus] = useState<ProjectStatus>(initial?.status ?? 'idea')
   const [description, setDescription] = useState(initial?.description ?? '')
   const [photos, setPhotos] = useState<Photo[]>(initial?.photos ?? [])
@@ -101,7 +106,7 @@ export default function ProjectForm({
         madeFor,
         // A name or link typed but not added yet counts too.
         patterns:
-          patternDraft.trim() && patterns.length < 5
+          craft !== 'print3d' && patternDraft.trim() && patterns.length < 5
             ? [...patterns, newPattern(patternDraft)]
             : patterns,
         fabrics: initial?.fabrics ?? [],
@@ -110,6 +115,15 @@ export default function ProjectForm({
         tasks: initial?.tasks ?? [],
         purchases: initial?.purchases ?? [],
         collectionId: initial?.collectionId ?? null,
+        craft,
+        models: initial?.models ?? [],
+        pieces: initial?.pieces ?? [],
+        filaments: initial?.filaments ?? [],
+        // A new 3D project prints on the usual printer.
+        printer:
+          initial?.printer || (craft === 'print3d' ? DEFAULT_PRINTER : ''),
+        printSettings: initial?.printSettings ?? '',
+        printHours: initial?.printHours ?? null,
       })
     } catch (e) {
       setError((e as Error).message)
@@ -143,12 +157,37 @@ export default function ProjectForm({
             >
               {STATUSES.map((s) => (
                 <option key={s} value={s}>
-                  {STATUS_LABELS[s]}
+                  {statusLabel(s, craft)}
                 </option>
               ))}
             </select>
           </Field>
         </div>
+        <fieldset>
+          <legend className="font-medium">Tipo de proyecto</legend>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {CRAFTS.map((c) => {
+              const Icon = CRAFT_ICONS[c]
+              return (
+                <label
+                  key={c}
+                  className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 ${craft === c ? 'border-brand bg-brand-soft' : 'border-line'}`}
+                >
+                  <input
+                    type="radio"
+                    name={`${id}-craft`}
+                    value={c}
+                    checked={craft === c}
+                    onChange={() => setCraft(c)}
+                    className="accent-brand"
+                  />
+                  <Icon className="size-4" aria-hidden />
+                  {CRAFT_LABELS[c]}
+                </label>
+              )
+            })}
+          </div>
+        </fieldset>
         <Field
           label="Descripción"
           htmlFor={`${id}-description`}
@@ -170,7 +209,7 @@ export default function ProjectForm({
       </section>
 
       {/* On a saved project they are edited on its page. */}
-      {!initial && (
+      {!initial && craft !== 'print3d' && (
         <section className={`${card} space-y-4 p-5`} aria-label="Patrones">
           <PatternList
             patterns={patterns}

@@ -10,9 +10,9 @@ export const fail = (message: string): never => {
 export const FILE_ID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/
 
-// Any file in DATA_DIR/files: a photo or a PDF.
+// Any file in DATA_DIR/files: a photo, a PDF or a 3D model (STL, 3MF).
 export const DOCUMENT_ID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|pdf)$/
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|pdf|stl|3mf)$/
 
 export function text(
   value: unknown,

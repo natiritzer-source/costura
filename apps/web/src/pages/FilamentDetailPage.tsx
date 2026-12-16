@@ -42,6 +42,9 @@ import {
   LOW_GRAMS,
 } from '../features/filaments/stock.ts'
 import type { Filament } from '../features/filaments/types.ts'
+import { useProjects } from '../features/projects/api.ts'
+import { UsedInList } from '../features/projects/UsedIn.tsx'
+import { projectsUsing, usedGrams } from '../features/projects/usage.ts'
 
 function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
@@ -67,8 +70,11 @@ function Details({ initial }: { initial: Filament }) {
   const [error, setError] = useState<string | null>(null)
   const [dialogError, setDialogError] = useState<string | null>(null)
   const title = filamentTitle(filament)
-  const left = gramsLeft(filament)
-  const share = fullness(filament)
+  const projects = useProjects()
+  const used = usedGrams(filament.id, projects)
+  const usedIn = projectsUsing(filament.id, 'filament', projects)
+  const left = gramsLeft(filament, used)
+  const share = fullness(filament, used)
   const info = findMaterial(filament.material)
 
   // Throws, so the form that asked shows the error.
@@ -196,12 +202,17 @@ function Details({ initial }: { initial: Filament }) {
                 aria-label={`${Math.round(share * 100)} % de una bobina nueva`}
               >
                 <div
-                  className={`h-full rounded-full ${isLow(filament) ? 'bg-amber-600' : 'bg-brand'}`}
+                  className={`h-full rounded-full ${isLow(filament, used) ? 'bg-amber-600' : 'bg-brand'}`}
                   style={{ width: `${share * 100}%` }}
                 />
               </div>
             )}
-            {isLow(filament) && (
+            {used > 0 && (
+              <p className="text-sm text-muted">
+                Ya descuenta {weightText(used)} usados en proyectos.
+              </p>
+            )}
+            {isLow(filament, used) && (
               <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
                 Queda poco: menos de {LOW_GRAMS} g. Mira si alcanza antes de
                 imprimir.
@@ -211,6 +222,11 @@ function Details({ initial }: { initial: Filament }) {
           <section className={`${card} px-5 py-2`}>
             <h2 className="sr-only">Datos</h2>
             <dl className="divide-y divide-line">
+              {usedIn.length > 0 && (
+                <Row label="Usado en">
+                  <UsedInList projects={usedIn} />
+                </Row>
+              )}
               {info && <Row label="Material">{info.label}</Row>}
               {filament.brand && <Row label="Marca">{filament.brand}</Row>}
               {filament.color && <Row label="Color">{filament.color}</Row>}
@@ -290,6 +306,7 @@ function Details({ initial }: { initial: Filament }) {
 
       <GramLog
         filament={filament}
+        used={used}
         busy={busy}
         onSave={(log) => save({ ...toInput(filament), log })}
       />

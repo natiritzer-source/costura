@@ -108,11 +108,22 @@ export function missingPurchases(
   return found.filter((p) => !has(p))
 }
 
+// What a purchase costs: a fabric's price is per meter (CO-76), so it is
+// times the meters; without meters, the price once.
+export const purchaseCost = (p: Pick<Purchase, 'kind' | 'price' | 'meters'>) =>
+  p.price === null
+    ? null
+    : Math.round(
+        (p.kind === 'fabric' && p.meters !== null
+          ? p.price * p.meters
+          : p.price) * 100,
+      ) / 100
+
 // What is still to buy, in money: the purchases not done that have a price.
 export const pendingTotal = (purchases: Purchase[]) =>
   purchases
-    .filter((p) => !p.done && p.price !== null)
-    .reduce((sum, p) => sum + (p.price ?? 0), 0)
+    .filter((p) => !p.done)
+    .reduce((sum, p) => sum + (purchaseCost(p) ?? 0), 0)
 
 // The tasks of a template, after those there are, without repeating any.
 export function withTemplate(tasks: Task[], template: string[]): Task[] {

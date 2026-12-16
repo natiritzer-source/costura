@@ -398,3 +398,79 @@ test('loose tasks and purchases: kept, checked and exported', async () => {
   assert.equal(exported.loose.length, 1)
   assert.equal((await send(`${base}/loose/${item.id}`, 'DELETE')).status, 204)
 })
+
+test('3D projects: models with files, pieces, filaments and printing', async () => {
+  const upload = async (type: string, body: Uint8Array) =>
+    fetch(`${base}/files`, {
+      method: 'POST',
+      headers: { 'Content-Type': type },
+      body,
+    })
+  const stl = await json<{ id: string }>(
+    upload('model/stl', new TextEncoder().encode('solid caja\nendsolid caja')),
+  )
+  assert.match(stl.id, /\.stl$/)
+  const threeMf = await upload('model/3mf', new Uint8Array([80, 75, 3, 4]))
+  assert.equal(threeMf.status, 201)
+  const notZip = await upload('model/3mf', new Uint8Array([1, 2, 3]))
+  assert.equal(notZip.status, 415)
+
+  const spool = await json<{ id: string }>(
+    send(`${base}/filaments`, 'POST', { material: 'pla', grams: 1000 }),
+  )
+  const res = await send(`${base}/projects`, 'POST', {
+    title: 'Organizador',
+    craft: 'print3d',
+    models: [
+      {
+        name: 'Caja',
+        url: 'https://makerworld.com/x',
+        cover: null,
+        files: [{ id: stl.id, name: 'caja.stl' }],
+      },
+    ],
+    pieces: [{ id: 'p1', name: 'Tapa', quantity: 2, state: 'printed' }],
+    filaments: [
+      { filamentId: spool.id, use: 'Todo', neededGrams: 120, usedGrams: 80 },
+      { filamentId: null, wanted: 'PETG negro', neededGrams: 50 },
+    ],
+    printer: 'Bambu Lab X1',
+    printSettings: 'Capa 0,2 · relleno 15 %',
+    printHours: 3.5,
+  })
+  assert.equal(res.status, 201)
+  const p = await json<Project>(res)
+  assert.equal(p.craft, 'print3d')
+  assert.equal((p.filaments as unknown[]).length, 2)
+  assert.equal(p.printHours, 3.5)
+  // The model file is kept while the project uses it.
+  assert.equal((await fetch(`${base}/files/${stl.id}`)).status, 200)
+  await send(`${base}/projects/${p.id}`, 'DELETE')
+  assert.equal((await fetch(`${base}/files/${stl.id}`)).status, 404)
+
+  const sewing = await json<Project>(
+    send(`${base}/projects`, 'POST', { title: 'Falda' }),
+  )
+  assert.equal(sewing.craft, 'sewing')
+  assert.deepEqual(
+    [sewing.models, sewing.pieces, sewing.filaments],
+    [[], [], []],
+  )
+  for (const [body, message] of [
+    [{ craft: 'pintura' }, /^Tipo de proyecto/],
+    [{ pieces: [{ id: 'a', name: 'Tapa', quantity: 0 }] }, /^Cantidad/],
+    [
+      { pieces: [{ id: 'a', name: 'Tapa', quantity: 1, state: 'x' }] },
+      /^Estado de la pieza/,
+    ],
+    [{ filaments: [{ filamentId: null, wanted: '' }] }, /^Filamento/],
+    [
+      { models: [{ name: 'X', files: [{ id: 'a.exe', name: 'a' }] }] },
+      /^Documento/,
+    ],
+  ] as [Record<string, unknown>, RegExp][]) {
+    const bad = await send(`${base}/projects`, 'POST', { title: 'X', ...body })
+    assert.equal(bad.status, 400, JSON.stringify(body))
+    assert.match((await json<{ error: string }>(bad)).error, message)
+  }
+})

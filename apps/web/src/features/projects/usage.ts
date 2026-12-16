@@ -6,7 +6,8 @@ import { fieldsFor } from '../notions/catalog.ts'
 import type { Notion } from '../notions/types.ts'
 import type { Project } from './types.ts'
 
-type Using = Pick<Project, 'id' | 'title' | 'fabrics' | 'notions'>
+type Using = Pick<Project, 'id' | 'title' | 'fabrics' | 'notions'> &
+  Partial<Pick<Project, 'filaments'>>
 
 const round = (n: number) => Math.round(n * 100) / 100
 
@@ -26,6 +27,14 @@ export const usedAmount = (notionId: string, projects: Using[]) =>
       .reduce((sum, n) => sum + (n.usedAmount ?? 0), 0),
   )
 
+export const usedGrams = (filamentId: string, projects: Using[]) =>
+  round(
+    projects
+      .flatMap((p) => p.filaments ?? [])
+      .filter((f) => f.filamentId === filamentId)
+      .reduce((sum, f) => sum + (f.usedGrams ?? 0), 0),
+  )
+
 // What is left of `total` after `used`; `over` is how much more than bought was used.
 export function remaining(total: number | null, used: number) {
   if (total === null) return null
@@ -37,13 +46,15 @@ export function remaining(total: number | null, used: number) {
 
 export function projectsUsing<P extends Using>(
   id: string,
-  kind: 'fabric' | 'notion',
+  kind: 'fabric' | 'notion' | 'filament',
   projects: P[],
 ): P[] {
   return projects.filter((p) =>
     kind === 'fabric'
       ? p.fabrics.some((f) => f.fabricId === id)
-      : p.notions.some((n) => n.notionId === id),
+      : kind === 'notion'
+        ? p.notions.some((n) => n.notionId === id)
+        : (p.filaments ?? []).some((f) => f.filamentId === id),
   )
 }
 
@@ -74,7 +85,7 @@ type PricedNotion = Pick<
 >
 
 // What the materials cost: for each fabric and notion, what was used ×
-// the price per unit bought; plus other materials. `missing` counts what was
+// its price per meter (fabrics) or per unit bought (notions); plus other materials. `missing` counts what was
 // used but has no price or amount to divide by, and other materials without a price.
 export function materialsCost(
   project: Pick<Project, 'fabrics' | 'notions' | 'others'>,
@@ -95,7 +106,8 @@ export function materialsCost(
   for (const row of project.fabrics) {
     if (!row.fabricId) continue
     const f = fabrics.find((x) => x.id === row.fabricId)
-    add(row.usedMeters, f?.price, f?.meters)
+    // A fabric's price is per meter (CO-76).
+    add(row.usedMeters, f?.price, f ? 1 : null)
   }
   for (const row of project.notions) {
     if (!row.notionId) continue

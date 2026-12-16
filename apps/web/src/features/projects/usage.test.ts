@@ -61,9 +61,10 @@ test('what is missing: needed minus used here, against what is left', () => {
   assert.equal(shortage(2, 0, null), null)
 })
 
-test('materials cost: used × price per unit bought, plus other materials', () => {
+test('materials cost: used × price per meter or per unit bought, plus other materials', () => {
   const fabrics = [
-    { id: 'lino', meters: 3, price: 30000 },
+    // Per meter: 1,5 m cost 15000.
+    { id: 'lino', meters: 3, price: 10000 },
     { id: 'sinprecio', meters: 2, price: null },
   ]
   const notions = [
