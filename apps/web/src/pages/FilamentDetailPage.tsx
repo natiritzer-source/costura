@@ -4,7 +4,7 @@ import {
   ArchiveRestore,
   ArrowLeft,
   Copy,
-  Disc3,
+  ExternalLink,
   Pencil,
   Trash2,
 } from 'lucide-react'
@@ -12,13 +12,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { buttonDanger, buttonSecondary, card } from '../components/classes.ts'
 import { commonFacts } from '../components/commonDraft.ts'
 import ConfirmDialog from '../components/ConfirmDialog.tsx'
-import Gallery from '../components/photos/Gallery.tsx'
-import {
-  ErrorMessage,
-  MissingItem,
-  Page,
-  SourceTag,
-} from '../components/ui.tsx'
+import SpoolArt from '../features/filaments/SpoolArt.tsx'
+import { ErrorMessage, MissingItem, Page } from '../components/ui.tsx'
 import { toInput } from '../lib/api.ts'
 import {
   createFilament,
@@ -54,13 +49,6 @@ function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
     </div>
   )
 }
-
-const longDay = (d: string) =>
-  new Date(`${d}T12:00`).toLocaleDateString('es', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
 
 function Details({ initial }: { initial: Filament }) {
   const navigate = useNavigate()
@@ -136,6 +124,17 @@ function Details({ initial }: { initial: Filament }) {
           {filament.archived && (
             <p className="mt-1 text-sm font-medium text-muted">Archivado</p>
           )}
+          {filament.storeUrl && (
+            <a
+              href={filament.storeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-1 inline-flex items-center gap-1 text-brand underline"
+            >
+              Ver el producto
+              <ExternalLink className="size-4" aria-hidden />
+            </a>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
@@ -185,7 +184,9 @@ function Details({ initial }: { initial: Filament }) {
       {error && <ErrorMessage>{error}</ErrorMessage>}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Gallery photos={filament.photos} title={title} icon={Disc3} />
+        <div className="aspect-[4/3] overflow-hidden rounded-xl">
+          <SpoolArt hex={filament.colorHex} />
+        </div>
         <div className="space-y-4">
           <section
             className={`${card} space-y-2 p-5`}
@@ -247,44 +248,11 @@ function Details({ initial }: { initial: Filament }) {
                     .join(' · ')}
                 </Row>
               )}
-              {(filament.nozzleTemp || info?.nozzle) && (
-                <Row label="Boquilla">
-                  {filament.nozzleTemp || info?.nozzle} °C{' '}
-                  {!filament.nozzleTemp && <SourceTag source="suggested" />}
-                </Row>
-              )}
-              {(filament.bedTemp || info?.bed) && (
-                <Row label="Cama">
-                  {filament.bedTemp || info?.bed} °C{' '}
-                  {!filament.bedTemp && <SourceTag source="suggested" />}
-                </Row>
-              )}
               {info?.note && (
                 <Row label="Para tener en cuenta">{info.note}</Row>
               )}
-              {filament.openedAt && (
-                <Row label="La abriste el">{longDay(filament.openedAt)}</Row>
-              )}
-              {filament.driedAt && (
-                <Row label="La secaste el">{longDay(filament.driedAt)}</Row>
-              )}
-              {(filament.store || filament.storeUrl) && (
-                <Row label="Dónde la compraste">
-                  {filament.store}
-                  {filament.storeUrl && (
-                    <>
-                      {filament.store && ' · '}
-                      <a
-                        href={filament.storeUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-brand underline"
-                      >
-                        Ver el producto
-                      </a>
-                    </>
-                  )}
-                </Row>
+              {filament.store && (
+                <Row label="Dónde la compraste">{filament.store}</Row>
               )}
               {commonFacts(filament).map(([key, value]) => (
                 <Row

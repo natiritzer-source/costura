@@ -87,6 +87,7 @@ export default function FilamentsListPage() {
   )
   const colors = options(filaments.map((f) => f.color))
   const totals = totalsByMaterial(filaments, usedOf)
+  const spools = totals.reduce((s, t) => s + t.spools, 0)
   const low = filaments.filter(
     (f) => !f.archived && isLow(f, usedOf(f.id)),
   ).length
@@ -140,6 +141,17 @@ export default function FilamentsListPage() {
               aria-label="Lo que tienes"
               className="flex flex-wrap gap-2"
             >
+              {totals.length > 1 && (
+                <div className={`${card} bg-brand-soft px-4 py-2`}>
+                  <p className="text-sm text-muted">Total</p>
+                  <p className="font-semibold">
+                    {weightText(totals.reduce((s, t) => s + t.grams, 0))}{' '}
+                    <span className="text-sm font-normal text-muted">
+                      · {spools} {spools === 1 ? 'bobina' : 'bobinas'}
+                    </span>
+                  </p>
+                </div>
+              )}
               {totals.map((t) => (
                 <div key={t.label} className={`${card} px-4 py-2`}>
                   <p className="text-sm text-muted">{t.label}</p>

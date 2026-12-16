@@ -1,5 +1,6 @@
 import { Disc3 } from 'lucide-react'
 import ItemCard from '../../components/ItemCard.tsx'
+import SpoolArt from './SpoolArt.tsx'
 import { materialLabel } from './catalog.ts'
 import { diameterText, filamentTitle, weightText } from './format.ts'
 import { gramsLeft, isLow } from './stock.ts'
@@ -32,8 +33,9 @@ export default function FilamentCard({
         isLow(f, used) ? 'Queda poco' : '',
       ]}
       badge={left === null ? null : weightText(left)}
-      photo={f.photos[0]}
+      photo={undefined}
       icon={Disc3}
+      art={<SpoolArt hex={f.colorHex} />}
       view={view}
     />
   )

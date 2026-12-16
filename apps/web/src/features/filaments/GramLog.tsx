@@ -161,12 +161,8 @@ function WeighForm({
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  if (filament.spoolGrams === null)
-    return (
-      <p className="text-sm text-muted">
-        Para pesarla, carga cuánto pesa la bobina vacía en «Editar».
-      </p>
-    )
+  // Weighing needs the empty spool's weight; the form no longer asks it.
+  if (filament.spoolGrams === null) return null
 
   async function submit(event: FormEvent) {
     event.preventDefault()

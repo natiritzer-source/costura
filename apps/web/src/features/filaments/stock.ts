@@ -3,24 +3,30 @@
 import { materialLabel } from './catalog.ts'
 import type { Filament, GramEntry } from './types.ts'
 
-type Stocked = Pick<Filament, 'grams' | 'log'>
+type Stocked = Pick<Filament, 'grams' | 'log'> &
+  Partial<Pick<Filament, 'netGrams'>>
 
 // Below this, the spool is about to run out.
 export const LOW_GRAMS = 100
 
 const round = (n: number) => Math.round(n * 10) / 10
 
-// Null when nothing is known: no grams and no log. `used` is what projects
-// used (usage.ts): it is never written into the spool, so fixing a project
-// fixes what is left too.
+// What the spool had when it was loaded: the grams written then, or else its
+// net weight, since a spool is loaded new (CO-81).
+const startGrams = (f: Stocked) => f.grams ?? f.netGrams ?? null
+
+// Null when nothing is known: no grams, no net weight and no log. `used` is
+// what projects used (usage.ts): it is never written into the spool, so
+// fixing a project fixes what is left too.
 export function gramsLeft(f: Stocked, used = 0): number | null {
-  if (f.grams === null && f.log.length === 0) return null
+  const start = startGrams(f)
+  if (start === null && f.log.length === 0) return null
   return round(
     Math.max(
       0,
       f.log.reduce(
         (sum, e) => sum + (e.kind === 'added' ? e.grams : -e.grams),
-        f.grams ?? 0,
+        start ?? 0,
       ) - used,
     ),
   )
@@ -69,7 +75,7 @@ export const sortedLog = (log: GramEntry[]) =>
 
 // Kilos left of each material, most first; archived spools left out.
 export function totalsByMaterial(
-  filaments: Pick<Filament, 'id' | 'material' | 'grams' | 'log' | 'archived'>[],
+  filaments: (Pick<Filament, 'id' | 'material' | 'archived'> & Stocked)[],
   usedOf: (id: string) => number = () => 0,
 ): { label: string; grams: number; spools: number }[] {
   const totals = new Map<string, { grams: number; spools: number }>()

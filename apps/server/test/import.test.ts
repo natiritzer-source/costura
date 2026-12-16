@@ -112,3 +112,24 @@ test('the picture of a page: its address, or nothing if it cannot be read', asyn
   // It may work another day.
   assert.deepEqual(await cover('http://caida.com/'), [504, undefined])
 })
+
+test('import a filament: the page is read and what it says comes back', async () => {
+  const res = await fetch(`${base}/import/filament`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url: 'http://tienda.com/pla' }),
+  })
+  assert.equal(res.status, 200)
+  const body = (await res.json()) as {
+    site: string
+    filament: { name: string; storeUrl: string }
+  }
+  assert.equal(body.site, 'tienda.com')
+  assert.equal(body.filament.storeUrl, 'https://tienda.com/pla')
+  const bad = await fetch(`${base}/import/filament`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url: 'http://privada.local/x' }),
+  })
+  assert.equal(bad.status, 400)
+})

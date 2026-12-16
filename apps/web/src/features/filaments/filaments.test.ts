@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { colorFor } from './catalog.ts'
 import { filterFilaments, NO_FILTERS, sortFilaments } from './filter.ts'
 import { filamentTitle, weightText } from './format.ts'
 import {
@@ -108,4 +109,19 @@ test('what projects used is taken off, never below zero', () => {
   assert.equal(isLow(f, 950), true)
   // On the scale: 1000 − 200 = 800; 150 were already used in projects.
   assert.equal(weighEntry(f, 1000, 'd', 150)?.grams, 50)
+})
+
+test('a known colour name gives its swatch', () => {
+  assert.equal(colorFor('Azul cielo'), '#1e63c6')
+  assert.equal(colorFor('marrón'), '#6d4c41')
+  assert.equal(colorFor('Negros'), '#1a1a1a')
+  assert.equal(colorFor('Galaxy'), null)
+})
+
+test('a spool with no grams written starts full: its net weight', () => {
+  const f = { grams: null, netGrams: 1000, log: [] }
+  assert.equal(gramsLeft(f), 1000)
+  assert.equal(gramsLeft(f, 150), 850)
+  assert.equal(gramsLeft({ grams: null, netGrams: null, log: [] }), null)
+  assert.equal(gramsLeft({ grams: 400, netGrams: 1000, log: [] }), 400)
 })

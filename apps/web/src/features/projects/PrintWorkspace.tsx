@@ -17,6 +17,7 @@ import { ErrorMessage } from '../../components/ui.tsx'
 import { fileUrl } from '../../lib/api.ts'
 import { materialLabel } from '../filaments/catalog.ts'
 import { Swatch } from '../filaments/FilamentCard.tsx'
+import SpoolArt from '../filaments/SpoolArt.tsx'
 import { filamentTitle, weightText } from '../filaments/format.ts'
 import { gramsLeft } from '../filaments/stock.ts'
 import type { Filament } from '../filaments/types.ts'
@@ -480,10 +481,16 @@ export default function PrintWorkspace({
                 >
                   <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
                     <div className="flex basis-full items-center gap-3 self-center @2xl:min-w-36 @2xl:flex-1 @2xl:basis-0">
-                      <Thumb
-                        photo={spool?.photos[0]?.thumb ?? row.cover}
-                        icon={Disc3}
-                      />
+                      {spool ? (
+                        <span className="size-14 shrink-0 overflow-hidden rounded-md border border-line">
+                          <SpoolArt
+                            hex={spool.colorHex}
+                            className="size-full"
+                          />
+                        </span>
+                      ) : (
+                        <Thumb photo={row.cover} icon={Disc3} />
+                      )}
                       <div className="min-w-0 flex-1">
                         <p className="flex items-center gap-2 font-medium">
                           {spool && (

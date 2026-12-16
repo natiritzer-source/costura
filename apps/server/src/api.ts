@@ -29,6 +29,7 @@ import { validateFilamentInput } from './filaments/validate.ts'
 import type { YarnStore } from './yarns/store.ts'
 import { validateYarnInput } from './yarns/validate.ts'
 import { extractFabric } from './import/fabric-page.ts'
+import { extractFilament } from './import/filament-page.ts'
 import { ReadError, decodeHtml, type PageReader } from './import/read-page.ts'
 
 const { version } = JSON.parse(
@@ -492,6 +493,25 @@ export function createApi({
             body: {
               site: new URL(page.url).hostname.replace(/^www\./, ''),
               fabric: extractFabric(decodeHtml(page), page.url),
+            },
+          }
+        },
+      },
+    },
+    {
+      // Fills a filament spool from a store's product page (CO-75).
+      pattern: '/api/import/filament',
+      methods: {
+        POST: async (req) => {
+          const url = await linkFrom(req)
+          const page = await reading(() =>
+            readPage(url, { accept: 'html', maxBytes: MAX_PAGE }),
+          )
+          return {
+            status: 200,
+            body: {
+              site: new URL(page.url).hostname.replace(/^www\./, ''),
+              filament: extractFilament(decodeHtml(page), page.url),
             },
           }
         },

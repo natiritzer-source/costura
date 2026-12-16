@@ -58,7 +58,7 @@ export function decodeEntities(text: string): string {
   )
 }
 
-const clean = (s: unknown) =>
+export const clean = (s: unknown) =>
   typeof s === 'string' ? decodeEntities(s).replace(/\s+/g, ' ').trim() : ''
 
 // Words, case-insensitive and whole: a word inside another word does not count.
@@ -230,7 +230,7 @@ const LABELS = {
   ],
 }
 
-function metaContent(html: string, key: string): string {
+export function metaContent(html: string, key: string): string {
   const k = key.replace(/[.*+?^${}()|[\]\\:]/g, '\\$&')
   const re = new RegExp(
     `<meta[^>]+(?:property|name|itemprop)=["']${k}["'][^>]*content=["']([^"']*)["']|<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name|itemprop)=["']${k}["']`,
@@ -240,8 +240,8 @@ function metaContent(html: string, key: string): string {
   return clean(m?.[1] ?? m?.[2] ?? '')
 }
 
-type Json = Record<string, unknown>
-function jsonLdProduct(html: string): Json | null {
+export type Json = Record<string, unknown>
+export function jsonLdProduct(html: string): Json | null {
   for (const m of html.matchAll(
     /<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi,
   )) {
@@ -262,7 +262,7 @@ function jsonLdProduct(html: string): Json | null {
 }
 
 // The page as lines of text; table and list cells become «Label: value».
-function textLines(html: string, extra: string): string[] {
+export function textLines(html: string, extra: string): string[] {
   const body = (/<body[^>]*>([\s\S]*)<\/body>/i.exec(html)?.[1] ?? html)
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(
@@ -296,7 +296,7 @@ function textLines(html: string, extra: string): string[] {
   )
 }
 
-function labelled(lines: string[]): Map<string, string> {
+export function labelled(lines: string[]): Map<string, string> {
   const map = new Map<string, string>()
   for (const line of lines) {
     const m = /^([^:]{2,30}):\s*(.+)$/.exec(line)
@@ -306,7 +306,7 @@ function labelled(lines: string[]): Map<string, string> {
   }
   return map
 }
-const find = (map: Map<string, string>, labels: string[]) => {
+export const find = (map: Map<string, string>, labels: string[]) => {
   for (const l of labels) if (map.has(l)) return map.get(l)!
   return ''
 }
@@ -330,7 +330,7 @@ export function parseAmount(raw: unknown): number | null {
   return Number.isFinite(n) ? n : null
 }
 
-function priceOf(product: Json | null, html: string): number | null {
+export function priceOf(product: Json | null, html: string): number | null {
   const offers = [product?.offers].flat()[0] as Json | undefined
   for (const raw of [
     offers?.price,
@@ -345,7 +345,11 @@ function priceOf(product: Json | null, html: string): number | null {
   return null
 }
 
-function imageOf(product: Json | null, html: string, base: string): string {
+export function imageOf(
+  product: Json | null,
+  html: string,
+  base: string,
+): string {
   const first = [product?.image].flat()[0] as string | Json | undefined
   const raw =
     (typeof first === 'string' ? first : (first?.url as string)) ||
@@ -359,7 +363,7 @@ function imageOf(product: Json | null, html: string, base: string): string {
   }
 }
 
-function storeOf(html: string, pageUrl: string): string {
+export function storeOf(html: string, pageUrl: string): string {
   const site = metaContent(html, 'og:site_name')
   if (site) return site
   const labels = new URL(pageUrl).hostname.split('.').filter((l) => l !== 'www')

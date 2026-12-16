@@ -1,5 +1,6 @@
 // Add or edit a filament spool: what it is, how much it has, how to print it.
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import CommonFields from '../../components/CommonFields.tsx'
 import {
@@ -9,9 +10,9 @@ import {
   input,
 } from '../../components/classes.ts'
 import { fromDraft, toDraft } from '../../components/commonDraft.ts'
-import PhotoPicker from '../../components/photos/PhotoPicker.tsx'
+import { foundText, importFilament } from './importFilament.ts'
 import { ErrorMessage } from '../../components/ui.tsx'
-import { findMaterial, MATERIAL_INFO } from './catalog.ts'
+import { colorFor, findMaterial, MATERIAL_INFO } from './catalog.ts'
 import { diameterText } from './format.ts'
 import {
   DIAMETERS,
@@ -32,6 +33,7 @@ const TEXT_KEYS = [
   'name',
   'brand',
   'color',
+  // Not in the form any more (CO-77); kept as they were saved.
   'nozzleTemp',
   'bedTemp',
   'openedAt',
@@ -42,10 +44,12 @@ const TEXT_KEYS = [
 ] as const
 type TextKey = (typeof TEXT_KEYS)[number]
 
+// Only the grams are asked (CO-82). Net weight and empty spool are kept as
+// they were saved, or come from «Importar».
 const NUMBER_LABELS = {
-  netGrams: 'Peso neto de filamento (g)',
+  netGrams: 'Peso neto (g)',
   spoolGrams: 'Bobina vacía (g)',
-  grams: 'Gramos al cargarla',
+  grams: 'Gramos',
 }
 type NumberKey = keyof typeof NUMBER_LABELS
 const NUMBER_KEYS = Object.keys(NUMBER_LABELS) as NumberKey[]
@@ -95,14 +99,24 @@ export default function FilamentForm({
   const [numbers, setNumbers] = useState(
     () =>
       Object.fromEntries(
-        NUMBER_KEYS.map((k) => [k, numberText(seed[k])]),
+        NUMBER_KEYS.map((k) => [
+          k,
+          numberText(k === 'grams' ? (seed.grams ?? seed.netGrams) : seed[k]),
+        ]),
       ) as Record<NumberKey, string>,
   )
   const [material, setMaterial] = useState(seed.material)
   const [diameter, setDiameter] = useState(seed.diameter)
   const [colorHex, setColorHex] = useState(seed.colorHex)
-  const [photos, setPhotos] = useState(seed.photos)
-  const [uploading, setUploading] = useState(false)
+  // Chosen by hand: the name no longer changes it.
+  const [picked, setPicked] = useState(Boolean(seed.colorHex))
+  // Spools have no photos (CO-79): their picture is drawn from the colour.
+  const photos = seed.photos
+  const [importing, setImporting] = useState(false)
+  const [imported, setImported] = useState<{
+    ok: boolean
+    text: string
+  } | null>(null)
   const [shared, setShared] = useState(() => toDraft(initial))
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -126,8 +140,12 @@ export default function FilamentForm({
       onChange={(e) => setTexts((t) => ({ ...t, [key]: e.target.value }))}
     />
   )
-  const numberField = (key: NumberKey, hint?: string) => (
-    <Field label={NUMBER_LABELS[key]} htmlFor={`${id}-${key}`} hint={hint}>
+  const numberField = (key: NumberKey, hint?: string, label?: string) => (
+    <Field
+      label={label ?? NUMBER_LABELS[key]}
+      htmlFor={`${id}-${key}`}
+      hint={hint}
+    >
       <input
         id={`${id}-${key}`}
         className={input}
@@ -138,6 +156,55 @@ export default function FilamentForm({
     </Field>
   )
 
+  // Fills the form with what the product page says; revised before saving.
+  async function fromLink() {
+    setImporting(true)
+    setImported(null)
+    try {
+      const { site, filament: f } = await importFilament(texts.storeUrl.trim())
+      const found = foundText(f)
+      if (!found) {
+        setImported({
+          ok: false,
+          text: `La página de ${site} no dice nada que se pueda leer. Completa los datos a mano; el link queda guardado.`,
+        })
+        return
+      }
+      setTexts((t) => ({
+        ...t,
+        name: f.name || t.name,
+        brand: f.brand || t.brand,
+        color: f.color || t.color,
+        store: f.store || t.store,
+        storeUrl: f.storeUrl || t.storeUrl,
+      }))
+      if (f.color && !picked) setColorHex(colorFor(f.color) ?? '')
+      if (f.material) setMaterial(f.material)
+      if (f.diameter !== null) setDiameter(f.diameter)
+      if (f.netGrams !== null) {
+        const grams = numberText(f.netGrams)
+        setNumbers((n) => ({
+          ...n,
+          netGrams: grams,
+          grams,
+        }))
+      }
+      if (f.price !== null)
+        setShared((d) => ({ ...d, price: numberText(f.price) }))
+      setImported({
+        ok: true,
+        text: `Traje de ${site}: ${found}. Revisa antes de guardar.`,
+      })
+    } catch (e) {
+      setImported({
+        ok: false,
+        text: `${(e as Error).message} El link queda guardado; completa el resto a mano.`,
+      })
+    } finally {
+      setImporting(false)
+    }
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
@@ -146,7 +213,6 @@ export default function FilamentForm({
       !material
     )
       return setError('Escribe el nombre, la marca, el material o el color.')
-    if (uploading) return setError('Espera a que terminen de subir las fotos.')
     const wrong = NUMBER_KEYS.find((k) => Number.isNaN(parsed[k]))
     if (wrong)
       return setError(
@@ -161,6 +227,8 @@ export default function FilamentForm({
         ...common,
         ...texts,
         ...parsed,
+        // The fullness bar measures against a new spool: by default, these grams.
+        netGrams: parsed.netGrams ?? parsed.grams,
         material,
         diameter,
         colorHex,
@@ -178,6 +246,38 @@ export default function FilamentForm({
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
       <section className={`${card} space-y-5 p-5`}>
         <h2 className="text-lg font-semibold">Qué es</h2>
+        <Field
+          label="Link del producto"
+          htmlFor={`${id}-storeUrl`}
+          hint="Opcional. De cualquier tienda: Amazon, Bambu Lab, Mercado Libre…"
+        >
+          <div className="flex flex-wrap gap-2">
+            <div className="min-w-56 flex-1">
+              {textInput('storeUrl', 500, {
+                placeholder: 'https://…',
+                type: 'url',
+              })}
+            </div>
+            <button
+              type="button"
+              className={buttonSecondary}
+              disabled={
+                importing || !/^https?:\/\/\S+$/i.test(texts.storeUrl.trim())
+              }
+              onClick={fromLink}
+            >
+              {importing ? 'Importando…' : 'Importar'}
+            </button>
+          </div>
+        </Field>
+        {imported && (
+          <p
+            role="status"
+            className={`rounded-lg border p-3 text-sm ${imported.ok ? 'border-line bg-brand-soft' : 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200'}`}
+          >
+            {imported.text}
+          </p>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
             label="Material"
@@ -212,35 +312,59 @@ export default function FilamentForm({
           {textInput('name', 80)}
         </Field>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Color" htmlFor={`${id}-color`}>
-            {textInput('color', 60, {
-              placeholder: 'Por ejemplo «azul cielo»',
-            })}
-          </Field>
-          <div className="space-y-1">
-            <label htmlFor={`${id}-hex`} className="font-medium">
-              Muestra del color
+          <div className="space-y-1 sm:col-span-2">
+            <label htmlFor={`${id}-color`} className="font-medium">
+              Color
             </label>
-            <div className="flex items-center gap-2">
-              <input
-                id={`${id}-hex`}
-                type="color"
-                className="h-10 w-14 cursor-pointer rounded-lg border border-line bg-card"
-                value={colorHex || '#888888'}
-                onChange={(e) => setColorHex(e.target.value)}
+            <div className="relative">
+              {/* The swatch is the colour picker: the native one, invisible, on top. */}
+              <span
+                className={`pointer-events-none absolute top-1/2 left-2.5 size-6 -translate-y-1/2 rounded-full border ${colorHex ? 'border-line' : 'border-dashed border-muted'}`}
+                style={colorHex ? { backgroundColor: colorHex } : undefined}
+                aria-hidden
               />
-              {colorHex ? (
+              <input
+                type="color"
+                aria-label="Elegir la muestra del color"
+                title="Elegir la muestra del color"
+                className="absolute top-1/2 left-2 size-7 -translate-y-1/2 cursor-pointer opacity-0"
+                value={colorHex || '#888888'}
+                onChange={(e) => {
+                  setColorHex(e.target.value)
+                  setPicked(true)
+                }}
+              />
+              <input
+                id={`${id}-color`}
+                className={`${input} pl-11 ${colorHex ? 'pr-10' : ''}`}
+                value={texts.color}
+                maxLength={60}
+                placeholder="Por ejemplo «azul cielo»"
+                onChange={(e) => {
+                  const color = e.target.value
+                  setTexts((t) => ({ ...t, color }))
+                  // A known name fills the swatch, until you choose one.
+                  if (!picked) setColorHex(colorFor(color) ?? '')
+                }}
+              />
+              {colorHex && (
                 <button
                   type="button"
-                  className="text-sm text-brand underline"
-                  onClick={() => setColorHex('')}
+                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted hover:text-ink"
+                  aria-label="Quitar la muestra del color"
+                  title="Quitar la muestra"
+                  onClick={() => {
+                    setColorHex('')
+                    setPicked(true)
+                  }}
                 >
-                  Quitar muestra
+                  <X className="size-4" aria-hidden />
                 </button>
-              ) : (
-                <span className="text-sm text-muted">Sin muestra</span>
               )}
             </div>
+            <p className="text-sm text-muted">
+              Toca el círculo para elegir la muestra.
+            </p>
           </div>
           <Field label="Diámetro" htmlFor={`${id}-diameter`}>
             <select
@@ -260,66 +384,21 @@ export default function FilamentForm({
             </select>
           </Field>
         </div>
-        <PhotoPicker
-          photos={photos}
-          onChange={setPhotos}
-          onBusy={setUploading}
-        />
-      </section>
-
-      <section className={`${card} space-y-5 p-5`}>
-        <h2 className="text-lg font-semibold">Cuánto tiene</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {numberField('netGrams', 'Lo dice la etiqueta, por ejemplo 1000.')}
-          {numberField(
-            'spoolGrams',
-            'Pesa una bobina vacía de la misma marca. Sirve para pesar lo que queda.',
-          )}
-          {numberField(
-            'grams',
-            initial
-              ? 'Lo que tenía cuando la cargaste. Lo que usas se anota en su página.'
-              : 'Si es nueva, el peso neto. Si está empezada, pésala.',
-          )}
-        </div>
-      </section>
-
-      <section className={`${card} space-y-5 p-5`}>
-        <h2 className="text-lg font-semibold">Para imprimir</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Boquilla (°C)" htmlFor={`${id}-nozzleTemp`}>
-            {textInput('nozzleTemp', 20, { placeholder: info?.nozzle })}
-          </Field>
-          <Field label="Cama (°C)" htmlFor={`${id}-bedTemp`}>
-            {textInput('bedTemp', 20, { placeholder: info?.bed })}
-          </Field>
-          <Field label="La abriste el" htmlFor={`${id}-openedAt`}>
-            {textInput('openedAt', 10, { type: 'date' })}
-          </Field>
-          <Field
-            label="La secaste el"
-            htmlFor={`${id}-driedAt`}
-            hint="Con humedad hace hilos y burbujas."
-          >
-            {textInput('driedAt', 10, { type: 'date' })}
-          </Field>
-        </div>
       </section>
 
       <section className={`${card} space-y-5 p-5`}>
         <h2 className="text-lg font-semibold">Compra y orden</h2>
         <div className="grid gap-4 sm:grid-cols-2">
+          {numberField(
+            'grams',
+            initial
+              ? 'Lo que tenía cuando la cargaste. Lo que usas se anota en su página.'
+              : 'Cuánto filamento tiene. Una bobina nueva de 1 kg: 1000.',
+          )}
           <Field label="Dónde la compraste" htmlFor={`${id}-store`}>
             {textInput('store', 120, {
               placeholder: 'Por ejemplo «Bambu Lab»',
             })}
-          </Field>
-          <Field
-            label="Link del producto"
-            htmlFor={`${id}-storeUrl`}
-            hint="De cualquier tienda: Amazon, Bambu Lab, Mercado Libre… Empieza con https://"
-          >
-            {textInput('storeUrl', 500)}
           </Field>
         </div>
         <CommonFields
