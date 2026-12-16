@@ -22,6 +22,10 @@ import NotionDetailPage from '../pages/NotionDetailPage.tsx'
 import NotionEditPage from '../pages/NotionEditPage.tsx'
 import NotionNewPage from '../pages/NotionNewPage.tsx'
 import NotionsListPage from '../pages/NotionsListPage.tsx'
+import FilamentDetailPage from '../pages/FilamentDetailPage.tsx'
+import FilamentEditPage from '../pages/FilamentEditPage.tsx'
+import FilamentNewPage from '../pages/FilamentNewPage.tsx'
+import FilamentsListPage from '../pages/FilamentsListPage.tsx'
 import YarnDetailPage from '../pages/YarnDetailPage.tsx'
 import YarnEditPage from '../pages/YarnEditPage.tsx'
 import YarnNewPage from '../pages/YarnNewPage.tsx'
@@ -44,6 +48,10 @@ export const router = createBrowserRouter([
       { path: '/lanas/nueva', element: <YarnNewPage /> },
       { path: '/lanas/:id', element: <YarnDetailPage /> },
       { path: '/lanas/:id/editar', element: <YarnEditPage /> },
+      { path: '/filamentos', element: <FilamentsListPage /> },
+      { path: '/filamentos/nuevo', element: <FilamentNewPage /> },
+      { path: '/filamentos/:id', element: <FilamentDetailPage /> },
+      { path: '/filamentos/:id/editar', element: <FilamentEditPage /> },
       { path: '/merceria', element: <NotionsListPage /> },
       { path: '/proyectos', element: <ProjectsListPage /> },
       { path: '/medidas', element: <PeopleListPage /> },

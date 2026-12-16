@@ -19,6 +19,7 @@ import { createCollectionsStore } from './collections/store.ts'
 import { createLooseStore } from './loose/store.ts'
 import { createProjectStore } from './projects/store.ts'
 import { createYarnStore } from './yarns/store.ts'
+import { createFilamentStore } from './filaments/store.ts'
 
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -58,6 +59,7 @@ export function createServer({
     fabrics: createFabricStore(path.resolve(dataDir)),
     notions: createNotionStore(path.resolve(dataDir)),
     yarns: createYarnStore(path.resolve(dataDir)),
+    filaments: createFilamentStore(path.resolve(dataDir)),
     projects: createProjectStore(path.resolve(dataDir)),
     people: createPeopleStore(path.resolve(dataDir)),
     templates: createTemplateStore(path.resolve(dataDir)),

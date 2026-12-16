@@ -24,6 +24,8 @@ import { validateLooseInput } from './loose/validate.ts'
 import { validateCollectionInput } from './collections/validate.ts'
 import type { TemplateStore } from './templates/store.ts'
 import { validateTemplateInput } from './templates/validate.ts'
+import type { FilamentStore } from './filaments/store.ts'
+import { validateFilamentInput } from './filaments/validate.ts'
 import type { YarnStore } from './yarns/store.ts'
 import { validateYarnInput } from './yarns/validate.ts'
 import { extractFabric } from './import/fabric-page.ts'
@@ -177,6 +179,7 @@ export function createApi({
   fabrics,
   notions,
   yarns,
+  filaments,
   projects,
   people,
   templates,
@@ -189,6 +192,7 @@ export function createApi({
   fabrics: FabricStore
   notions: NotionStore
   yarns: YarnStore
+  filaments: FilamentStore
   projects: ProjectStore
   people: PeopleStore
   templates: TemplateStore
@@ -202,11 +206,13 @@ export function createApi({
     ...(await fabrics.list()),
     ...(await notions.list()),
     ...(await yarns.list()),
+    ...(await filaments.list()),
   ]
   const withPhotos = async (): Promise<object[]> => [
     ...(await fabrics.list()),
     ...(await notions.list()),
     ...(await yarns.list()),
+    ...(await filaments.list()),
     ...(await projects.list()),
   ]
 
@@ -316,6 +322,12 @@ export function createApi({
       'Esta lana no existe.',
     ),
     ...collection(
+      '/api/filaments',
+      filaments,
+      validateFilamentInput,
+      'Este filamento no existe.',
+    ),
+    ...collection(
       '/api/projects',
       projects,
       validateProjectInput,
@@ -416,6 +428,7 @@ export function createApi({
               fabrics: await fabrics.list(),
               notions: await notions.list(),
               yarns: await yarns.list(),
+              filaments: await filaments.list(),
               projects: await projects.list(),
               people: await people.list(),
               taskTemplates: await templates.list(),

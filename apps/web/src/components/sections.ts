@@ -1,5 +1,6 @@
 import {
   ChartColumn,
+  Disc3,
   House,
   Layers,
   ListChecks,
@@ -36,6 +37,7 @@ export const GROUPS: Group[] = [
       { path: '/telas', label: 'Telas', icon: Layers },
       { path: '/lanas', label: 'Lanas', icon: Spool },
       { path: '/merceria', label: 'Mercería', icon: Package },
+      { path: '/filamentos', label: 'Filamentos', icon: Disc3 },
     ],
   },
   {
