@@ -1,4 +1,6 @@
 // What the home screen shows: totals, the latest items and the roulette.
+import { stockMeters } from '../fabrics/stock.ts'
+import type { Fabric } from '../fabrics/types.ts'
 import type { Project } from '../projects/types.ts'
 import { remaining, usedMeters } from '../projects/usage.ts'
 import { metersLeft } from '../yarns/format.ts'
@@ -7,7 +9,9 @@ import type { Yarn } from '../yarns/types.ts'
 type Item = { id: string; updatedAt: string; archived: boolean }
 
 export function summary(
-  fabrics: (Item & { meters: number | null })[],
+  fabrics: (Item &
+    Pick<Fabric, 'meters'> &
+    Partial<Pick<Fabric, 'log' | 'scrap'>>)[],
   notions: Item[],
   yarns: (Item &
     Pick<Yarn, 'balls' | 'looseGrams' | 'ballGrams' | 'ballMeters'>)[],
@@ -21,7 +25,14 @@ export function summary(
       Math.round(
         active.reduce(
           (sum, f) =>
-            sum + (remaining(f.meters, usedMeters(f.id, projects))?.left ?? 0),
+            sum +
+            // Scraps are not counted in meters.
+            (f.scrap
+              ? 0
+              : (remaining(
+                  stockMeters({ meters: f.meters, log: f.log ?? [] }),
+                  usedMeters(f.id, projects),
+                )?.left ?? 0)),
           0,
         ) * 100,
       ) / 100,

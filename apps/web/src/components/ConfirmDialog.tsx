@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { buttonDanger, buttonSecondary } from './classes.ts'
 import { ErrorMessage } from './ui.tsx'
 
@@ -25,6 +25,8 @@ export default function ConfirmDialog({
   onCancel,
 }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
+  // A page may have more than one dialog: each needs its own title id.
+  const titleId = useId()
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
@@ -35,14 +37,14 @@ export default function ConfirmDialog({
   return (
     <dialog
       ref={ref}
-      aria-labelledby="confirm-title"
+      aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault()
         if (!busy) onCancel()
       }}
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl bg-card p-6 text-ink backdrop:bg-black/50"
     >
-      <h2 id="confirm-title" className="text-lg font-semibold">
+      <h2 id={titleId} className="text-lg font-semibold">
         {title}
       </h2>
       <p className="mt-2 text-muted">{message}</p>

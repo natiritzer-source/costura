@@ -14,8 +14,12 @@ import CommonFields from '../../components/CommonFields.tsx'
 import { fromDraft, toDraft } from '../../components/commonDraft.ts'
 import { ErrorMessage, SourceTag } from '../../components/ui.tsx'
 import {
+  DRAPE_LABELS,
   FIBERS,
   OTHER_TYPE,
+  PRINT_LABELS,
+  SHEERNESS_LABELS,
+  STRUCTURE_LABELS,
   WEIGHT_LABELS,
   findFiber,
   findType,
@@ -24,10 +28,14 @@ import { TYPE_GROUPS } from './fabricTypes.ts'
 import PhotoPicker from '../../components/photos/PhotoPicker.tsx'
 import { EASE_LABELS, suggest } from './suggest.ts'
 import type {
+  Drape,
   Ease,
   Fabric,
   FabricInput,
   Photo,
+  Print,
+  Sheerness,
+  Structure,
   Suggestable,
   Weight,
 } from './types.ts'
@@ -95,6 +103,39 @@ function Field({
   )
 }
 
+// A select of a fixed list, with «Sin dato» first.
+function Choice<T extends string>({
+  label,
+  id,
+  value,
+  labels,
+  onChange,
+}: {
+  label: string
+  id: string
+  value: T | ''
+  labels: Record<T, string>
+  onChange: (value: T | '') => void
+}) {
+  return (
+    <Field label={label} htmlFor={id}>
+      <select
+        id={id}
+        className={input}
+        value={value}
+        onChange={(e) => onChange(e.target.value as T | '')}
+      >
+        <option value="">Sin dato</option>
+        {(Object.keys(labels) as T[]).map((k) => (
+          <option key={k} value={k}>
+            {labels[k]}
+          </option>
+        ))}
+      </select>
+    </Field>
+  )
+}
+
 function UseSuggestion({
   show,
   onClick,
@@ -142,6 +183,18 @@ export default function FabricForm({
   const [widthCm, setWidthCm] = useState(numberText(seed?.widthCm ?? null))
   const [weight, setWeight] = useState<Weight | ''>(seed?.weight ?? '')
   const [gsm, setGsm] = useState(numberText(seed?.gsm ?? null))
+  const [wish, setWish] = useState(seed?.wish ?? false)
+  const [structure, setStructure] = useState<Structure | ''>(
+    seed?.structure ?? '',
+  )
+  const [print, setPrint] = useState<Print | ''>(seed?.print ?? '')
+  const [stretch, setStretch] = useState(
+    numberText(seed?.stretchPercent ?? null),
+  )
+  const [drape, setDrape] = useState<Drape | ''>(seed?.drape ?? '')
+  const [sheerness, setSheerness] = useState<Sheerness | ''>(
+    seed?.sheerness ?? '',
+  )
   const [notes, setNotes] = useState(seed?.notes ?? '')
   const [commonDraft, setCommonDraft] = useState(() => toDraft(seed))
   const [measured, setMeasured] = useState(
@@ -181,7 +234,8 @@ export default function FabricForm({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
-    if (!type) return setError('Elige el tipo de tela.')
+    if (!type && !name.trim())
+      return setError('Escribe el nombre o elige el tipo de tela.')
     if (uploading) return setError('Espera a que terminen de subir las fotos.')
     if (
       rows.some(
@@ -197,10 +251,11 @@ export default function FabricForm({
       widthCm: parseNumber(widthCm),
       gsm: parseNumber(gsm),
       measuredShrinkage: parseNumber(measured),
+      stretchPercent: parseNumber(stretch),
     }
     if (Object.values(numbers).some((n) => n !== null && Number.isNaN(n))) {
       return setError(
-        'Metros, ancho, gramos y encogimiento medido tienen que ser números (por ejemplo 2,5).',
+        'Metros, ancho, gramos, elasticidad y encogimiento medido tienen que ser números (por ejemplo 2,5).',
       )
     }
     const shared = fromDraft(commonDraft)
@@ -219,7 +274,14 @@ export default function FabricForm({
         storeUrl,
         notes,
         weight: weight || null,
+        structure: structure || null,
+        print: print || null,
+        drape: drape || null,
+        sheerness: sheerness || null,
         archived: initial?.archived ?? false,
+        wish,
+        log: initial?.log ?? [],
+        scrap: initial?.scrap ?? null,
         ...numbers,
         ease: pick(easeMine, suggestion.ease?.value),
         care: pick(careMine, suggestion.care),
@@ -401,6 +463,21 @@ export default function FabricForm({
           )}
         </fieldset>
 
+        <label className="flex items-start gap-2">
+          <input
+            type="checkbox"
+            className="mt-1 size-4 accent-brand"
+            checked={wish}
+            onChange={(e) => setWish(e.target.checked)}
+          />
+          <span>
+            <span className="font-medium">Es un deseo</span>
+            <span className="block text-sm text-muted">
+              Todavía no la tienes: va a tu lista de deseos y no cuenta en tu
+              inventario.
+            </span>
+          </span>
+        </label>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Metros (largo)" htmlFor={`${id}-meters`}>
             <input
@@ -448,6 +525,52 @@ export default function FabricForm({
               onChange={(e) => setGsm(e.target.value)}
             />
           </Field>
+        </div>
+        <fieldset className="grid gap-4 sm:grid-cols-2">
+          <legend className="mb-2 font-semibold">Cómo es</legend>
+          <Choice
+            label="Tejido"
+            id={`${id}-structure`}
+            value={structure}
+            labels={STRUCTURE_LABELS}
+            onChange={setStructure}
+          />
+          <Choice
+            label="Estampado"
+            id={`${id}-print`}
+            value={print}
+            labels={PRINT_LABELS}
+            onChange={setPrint}
+          />
+          <Field
+            label="Elasticidad (%)"
+            htmlFor={`${id}-stretch`}
+            hint="0 si no estira. Si 10 cm llegan a 12 cm sin forzar, es 20%."
+          >
+            <input
+              id={`${id}-stretch`}
+              className={input}
+              inputMode="decimal"
+              value={stretch}
+              onChange={(e) => setStretch(e.target.value)}
+            />
+          </Field>
+          <Choice
+            label="Caída"
+            id={`${id}-drape`}
+            value={drape}
+            labels={DRAPE_LABELS}
+            onChange={setDrape}
+          />
+          <Choice
+            label="Transparencia"
+            id={`${id}-sheer`}
+            value={sheerness}
+            labels={SHEERNESS_LABELS}
+            onChange={setSheerness}
+          />
+        </fieldset>
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Dónde la compraste" htmlFor={`${id}-store`}>
             <input
               id={`${id}-store`}

@@ -90,13 +90,10 @@ export default function HomePage() {
     )
   }
 
-  const totals = summary(
-    state.fabrics,
-    state.notions,
-    state.yarns,
-    state.projects,
-  )
-  const latest = recent(state.fabrics, state.notions, state.yarns, 4)
+  // The wish list is not what you have.
+  const owned = state.fabrics.filter((f) => !f.wish)
+  const totals = summary(owned, state.notions, state.yarns, state.projects)
+  const latest = recent(owned, state.notions, state.yarns, 4)
   const canSpin = totals.fabrics > 0
 
   return (
@@ -146,7 +143,7 @@ export default function HomePage() {
             type="button"
             className={buttonSecondary}
             disabled={!canSpin}
-            onClick={() => setChosen(pick(state.fabrics))}
+            onClick={() => setChosen(pick(owned))}
           >
             <Dices className="size-5" aria-hidden />
             {chosen ? 'Elegir otra' : 'Elegir una tela'}

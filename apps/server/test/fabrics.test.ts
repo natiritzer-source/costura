@@ -25,6 +25,14 @@ const input = (over: Partial<FabricInput> = {}): FabricInput => ({
   photos: [],
   weight: null,
   gsm: null,
+  structure: null,
+  print: null,
+  stretchPercent: null,
+  drape: null,
+  sheerness: null,
+  log: [],
+  scrap: null,
+  wish: false,
   archived: false,
   price: null,
   purchasedAt: '',
@@ -200,6 +208,8 @@ test('old records get defaults', async () => {
   assert.deepEqual(f.photos, [])
   assert.equal(f.weight, null)
   assert.equal(f.gsm, null)
+  assert.equal(f.structure, null)
+  assert.equal(f.stretchPercent, null)
   assert.equal(f.archived, false)
   assert.equal(f.price, null)
   assert.equal(f.purchasedAt, '')
@@ -261,4 +271,79 @@ test('fabrics keep price, date, location and tags', async () => {
   ]) {
     assert.equal((await send(base, 'POST', bad)).status, 400)
   }
+})
+
+test('weave, print, stretch, drape and sheerness are kept and checked', async () => {
+  const res = await send(
+    base,
+    'POST',
+    input({
+      structure: 'sarga',
+      print: 'lunares',
+      stretchPercent: 20,
+      drape: 'fluid',
+      sheerness: 'semi',
+    }),
+  )
+  assert.equal(res.status, 201)
+  const f = (await res.json()) as FabricInput
+  assert.equal(f.structure, 'sarga')
+  assert.equal(f.print, 'lunares')
+  assert.equal(f.stretchPercent, 20)
+  assert.equal(f.drape, 'fluid')
+  assert.equal(f.sheerness, 'semi')
+  for (const bad of [
+    { ...input(), structure: 'trenzado' },
+    { ...input(), print: 'cebra' },
+    input({ stretchPercent: -1 }),
+    input({ stretchPercent: 301 }),
+    { ...input(), drape: 'mucha' },
+    { ...input(), sheerness: 'nada' },
+  ]) {
+    assert.equal((await send(base, 'POST', bad)).status, 400)
+  }
+})
+
+test('the meter log and the scrap are kept and checked', async () => {
+  const log = [
+    { id: 'a', date: '2026-12-01', kind: 'added', meters: 1.5, note: 'Saldo' },
+    { id: 'b', date: '2026-12-02', kind: 'used', meters: 0.5, note: '' },
+  ] as const
+  const res = await send(base, 'POST', input({ log: [...log], scrap: 'small' }))
+  assert.equal(res.status, 201)
+  const f = (await res.json()) as FabricInput
+  assert.deepEqual(f.log, log)
+  assert.equal(f.scrap, 'small')
+  const entry = log[0]
+  for (const bad of [
+    { ...input(), log: [{ ...entry, kind: 'regalé' }] },
+    { ...input(), log: [{ ...entry, meters: 0 }] },
+    { ...input(), log: [{ ...entry, date: '' }] },
+    { ...input(), log: [{ ...entry, id: '' }] },
+    { ...input(), scrap: 'enorme' },
+  ]) {
+    assert.equal((await send(base, 'POST', bad)).status, 400)
+  }
+})
+
+test('a quick fabric needs only a name or a type, and can be a wish', async () => {
+  const named = await send(
+    base,
+    'POST',
+    input({ type: '', name: 'Seda de la feria', wish: true, meters: null }),
+  )
+  assert.equal(named.status, 201)
+  const f = (await named.json()) as FabricInput
+  assert.equal(f.type, '')
+  assert.equal(f.wish, true)
+  const res = await send(base, 'POST', input({ type: '', name: '' }))
+  assert.equal(res.status, 400)
+  assert.match(
+    ((await res.json()) as { error: string }).error,
+    /nombre o elige el tipo/,
+  )
+  assert.equal(
+    (await send(base, 'POST', { ...input(), wish: 'sí' })).status,
+    400,
+  )
 })

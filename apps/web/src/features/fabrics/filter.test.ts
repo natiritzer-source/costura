@@ -1,6 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { filterFabrics, mainFiber, sortFabrics, NO_FILTERS } from './filter.ts'
+import {
+  filterFabrics,
+  isFiltered,
+  mainFiber,
+  sortFabrics,
+  NO_FILTERS,
+} from './filter.ts'
 import { FABRIC_DEFAULTS, type Fabric } from './types.ts'
 
 let n = 0
@@ -120,4 +126,26 @@ test('location and tag filters, and tags are searchable', () => {
     ids(filterFabrics(all, { ...NO_FILTERS, query: 'verano' })),
     [viscosa.id],
   )
+})
+
+test('weave, print, stretch, drape and sheerness filters', () => {
+  const knit = fabric({
+    structure: 'punto',
+    print: 'rayas',
+    stretchPercent: 30,
+    drape: 'fluid',
+    sheerness: 'opaque',
+  })
+  const twill = fabric({ structure: 'sarga', stretchPercent: 0 })
+  const list = [knit, twill, popelina]
+  const only = (over: Partial<typeof NO_FILTERS>) =>
+    ids(filterFabrics(list, { ...NO_FILTERS, ...over }))
+  assert.deepEqual(only({ structure: 'punto' }), [knit.id])
+  assert.deepEqual(only({ print: 'rayas' }), [knit.id])
+  assert.deepEqual(only({ stretch: 'yes' }), [knit.id])
+  // Unknown stretch is neither «estira» nor «no estira».
+  assert.deepEqual(only({ stretch: 'no' }), [twill.id])
+  assert.deepEqual(only({ drape: 'fluid' }), [knit.id])
+  assert.deepEqual(only({ sheerness: 'opaque' }), [knit.id])
+  assert.ok(isFiltered({ ...NO_FILTERS, drape: 'fluid' }))
 })

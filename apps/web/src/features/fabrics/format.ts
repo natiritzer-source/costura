@@ -1,5 +1,6 @@
 // How a fabric reads in the interface.
 import { findType } from './catalog.ts'
+import { SCRAP_LABELS, stockMeters } from './stock.ts'
 import type { Fabric } from './types.ts'
 
 const number = (n: number) =>
@@ -22,9 +23,15 @@ export function compositionText(composition: Fabric['composition']): string {
   return composition.map((c) => `${number(c.percent)}% ${c.fiber}`).join(', ')
 }
 
-export function sizeText(f: Pick<Fabric, 'meters' | 'widthCm'>): string {
+// What there is: meters with the log, or the size of the scrap; and the width.
+export function sizeText(
+  f: Pick<Fabric, 'meters' | 'widthCm'> &
+    Partial<Pick<Fabric, 'log' | 'scrap'>>,
+): string {
   const parts = []
-  if (f.meters !== null) parts.push(`${number(f.meters)} m`)
+  const meters = stockMeters({ meters: f.meters, log: f.log ?? [] })
+  if (f.scrap) parts.push(SCRAP_LABELS[f.scrap])
+  else if (meters !== null) parts.push(`${number(meters)} m`)
   if (f.widthCm !== null) parts.push(`${number(f.widthCm)} cm`)
   return parts.join(' × ')
 }

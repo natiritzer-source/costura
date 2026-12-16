@@ -1,7 +1,7 @@
 // What the app knows about fibers, and how to find a fabric type (the weave; they
 // are all in fabricTypes.ts). The suggestions are general rules of thumb for beginners, always shown as suggestions.
 import { FABRIC_TYPES } from './fabricTypes.ts'
-import type { Weight } from './types.ts'
+import type { Drape, Print, Sheerness, Structure, Weight } from './types.ts'
 
 export type Fiber = {
   id: string
@@ -88,3 +88,49 @@ export const WEIGHT_LABELS: Record<Weight, string> = {
   medium: 'Media',
   heavy: 'Pesada',
 }
+
+export const STRUCTURE_LABELS: Record<Structure, string> = {
+  tafetan: 'Tafetán (plano)',
+  sarga: 'Sarga',
+  raso: 'Raso o satén',
+  punto: 'Punto (jersey)',
+  'punto-doble': 'Punto doble (interlock)',
+  rib: 'Rib o acanalado',
+  felpa: 'Felpa o rizo',
+  jacquard: 'Jacquard',
+  red: 'Red o tul',
+  'no-tejida': 'No tejida (fieltro, entretela)',
+}
+
+export const PRINT_LABELS: Record<Print, string> = {
+  liso: 'Liso',
+  rayas: 'Rayas',
+  cuadros: 'Cuadros',
+  lunares: 'Lunares',
+  flores: 'Flores',
+  geometrico: 'Geométrico',
+  animal: 'Animal print',
+  abstracto: 'Abstracto',
+  infantil: 'Infantil',
+  otro: 'Otro estampado',
+}
+
+export const DRAPE_LABELS: Record<Drape, string> = {
+  stiff: 'Poca caída (firme)',
+  medium: 'Caída media',
+  fluid: 'Mucha caída (fluida)',
+}
+
+export const SHEERNESS_LABELS: Record<Sheerness, string> = {
+  opaque: 'Opaca',
+  semi: 'Semitransparente',
+  sheer: 'Transparente',
+}
+
+// «Estira 20%», or «No estira».
+export const stretchText = (percent: number | null) =>
+  percent === null
+    ? ''
+    : percent === 0
+      ? 'No estira'
+      : `Estira ${percent.toLocaleString('es', { maximumFractionDigits: 1 })}%`

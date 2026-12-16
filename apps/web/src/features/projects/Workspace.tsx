@@ -15,6 +15,7 @@ import { ErrorMessage } from '../../components/ui.tsx'
 import { parsePrice } from '../../components/commonDraft.ts'
 import { formatPrice } from '../../components/format.ts'
 import { fabricTitle, typeLabel } from '../fabrics/format.ts'
+import { stockMeters } from '../fabrics/stock.ts'
 import type { Fabric } from '../fabrics/types.ts'
 import {
   amountText,
@@ -194,7 +195,7 @@ export default function Workspace({
   const otherId = useId()
   const all = [...projects.filter((p) => p.id !== project.id), project]
   const fabricLeft = (f: Fabric) =>
-    remaining(f.meters, usedMeters(f.id, all))?.left ?? null
+    remaining(stockMeters(f), usedMeters(f.id, all))?.left ?? null
   const notionLeft = (n: Notion) => {
     const main = mainUnit(n).key
     return main === 'fullness' || n[main] === null
@@ -204,7 +205,10 @@ export default function Workspace({
 
   const fabricChoices: Choice[] = fabrics
     .filter(
-      (f) => !f.archived && !project.fabrics.some((x) => x.fabricId === f.id),
+      (f) =>
+        !f.archived &&
+        !f.wish &&
+        !project.fabrics.some((x) => x.fabricId === f.id),
     )
     .map((f) => {
       const left = fabricLeft(f)

@@ -3,13 +3,26 @@
 import {
   common,
   composition,
+  date,
   fail,
+  list,
   number,
   oneOf,
   text,
   validator,
 } from '../shared/validate.ts'
-import type { Ease, FabricInput, Source, Suggestable, Weight } from './model.ts'
+import {
+  DRAPES,
+  PRINTS,
+  SCRAPS,
+  SHEERNESS,
+  STRUCTURES,
+  type Ease,
+  type FabricInput,
+  type Source,
+  type Suggestable,
+  type Weight,
+} from './model.ts'
 
 export { FILE_ID } from '../shared/validate.ts'
 
@@ -31,9 +44,13 @@ function suggestable<T>(
 }
 
 export const validateFabricInput = validator<FabricInput>((b) => {
+  const shared = common(b)
+  const type = text(b.type, 'Tipo', 60)
+  // A quick fabric (CO-43) may have only its name.
+  if (!type && !shared.name) fail('Escribe el nombre o elige el tipo.')
   return {
-    ...common(b),
-    type: text(b.type, 'Tipo', 60, true),
+    ...shared,
+    type,
     composition: composition(b.composition),
     meters: number(b.meters, 'Metros', 0, 1000, true),
     widthCm: number(b.widthCm, 'Ancho', 0, 1000, true),
@@ -55,5 +72,29 @@ export const validateFabricInput = validator<FabricInput>((b) => {
     ),
     weight: oneOf(b.weight, WEIGHTS, 'Peso'),
     gsm: number(b.gsm, 'Gramos por m²', 0, 1000, true),
+    structure: oneOf(b.structure, STRUCTURES, 'Tejido'),
+    print: oneOf(b.print, PRINTS, 'Estampado'),
+    stretchPercent: number(b.stretchPercent, 'Elasticidad', 0, 300, false),
+    drape: oneOf(b.drape, DRAPES, 'Caída'),
+    sheerness: oneOf(b.sheerness, SHEERNESS, 'Transparencia'),
+    log: list(b.log, 'Registro de metros', 500, (r) => ({
+      id: text(r.id, 'Entrada', 60, true),
+      date: date(r.date, 'Fecha') || fail('Fecha: es obligatoria.'),
+      kind:
+        r.kind === 'added' || r.kind === 'used'
+          ? r.kind
+          : fail('Entrada: tipo inválido.'),
+      meters:
+        number(r.meters, 'Metros de la entrada', 0, 1000, true) ??
+        fail('Metros de la entrada: es obligatorio.'),
+      note: text(r.note, 'Nota de la entrada', 200),
+    })),
+    scrap: oneOf(b.scrap, SCRAPS, 'Retazo'),
+    wish:
+      b.wish === undefined
+        ? false
+        : typeof b.wish === 'boolean'
+          ? b.wish
+          : fail('Lista de deseos: valor inválido.'),
   }
 }, 'la tela')

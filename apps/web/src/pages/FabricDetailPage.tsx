@@ -5,10 +5,16 @@ import {
   ArrowLeft,
   Copy,
   Pencil,
+  ShoppingBag,
   Trash2,
 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { buttonDanger, buttonSecondary, card } from '../components/classes.ts'
+import {
+  buttonDanger,
+  buttonPrimary,
+  buttonSecondary,
+  card,
+} from '../components/classes.ts'
 import { commonFacts } from '../components/commonDraft.ts'
 import ConfirmDialog from '../components/ConfirmDialog.tsx'
 import {
@@ -23,7 +29,14 @@ import {
   toInput,
   updateFabric,
 } from '../features/fabrics/api.ts'
-import { WEIGHT_LABELS } from '../features/fabrics/catalog.ts'
+import {
+  DRAPE_LABELS,
+  PRINT_LABELS,
+  SHEERNESS_LABELS,
+  STRUCTURE_LABELS,
+  WEIGHT_LABELS,
+  stretchText,
+} from '../features/fabrics/catalog.ts'
 import {
   compositionText,
   fabricTitle,
@@ -31,6 +44,8 @@ import {
   typeLabel,
 } from '../features/fabrics/format.ts'
 import Gallery from '../components/photos/Gallery.tsx'
+import MeterLog from '../features/fabrics/MeterLog.tsx'
+import { stockMeters } from '../features/fabrics/stock.ts'
 import { useProjects } from '../features/projects/api.ts'
 import { LeftText, UsedInList } from '../features/projects/UsedIn.tsx'
 import { projectsUsing, usedMeters } from '../features/projects/usage.ts'
@@ -70,6 +85,23 @@ function Details({ initial }: { initial: Fabric }) {
   ]
     .filter(Boolean)
     .join(' · ')
+  // How it is (CO-41): only what is known.
+  const looks = (
+    [
+      ['Tejido', fabric.structure && STRUCTURE_LABELS[fabric.structure]],
+      ['Estampado', fabric.print && PRINT_LABELS[fabric.print]],
+      ['Elasticidad', stretchText(fabric.stretchPercent)],
+      [
+        'Caída y transparencia',
+        [
+          fabric.drape ? DRAPE_LABELS[fabric.drape] : '',
+          fabric.sheerness ? SHEERNESS_LABELS[fabric.sheerness] : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      ],
+    ] as [string, string | null][]
+  ).filter((row): row is [string, string] => Boolean(row[1]))
 
   async function run(action: () => Promise<void>) {
     setBusy(true)
@@ -100,6 +132,7 @@ function Details({ initial }: { initial: Fabric }) {
         ...toInput(fabric),
         name: `${title} (copia)`,
         photos: [],
+        log: [],
         archived: false,
       })
       navigate(`/telas/${copy.id}/editar`)
@@ -132,8 +165,32 @@ function Details({ initial }: { initial: Fabric }) {
           {fabric.archived && (
             <p className="mt-1 text-sm font-medium text-muted">Archivada</p>
           )}
+          {fabric.wish && (
+            <p className="mt-1 text-sm font-medium text-brand">
+              En tu lista de deseos
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
+          {fabric.wish && (
+            <button
+              type="button"
+              className={buttonPrimary}
+              disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  await updateFabric(fabric.id, {
+                    ...toInput(fabric),
+                    wish: false,
+                  })
+                  navigate(`/telas/${fabric.id}/editar`)
+                })
+              }
+            >
+              <ShoppingBag className="size-4" aria-hidden />
+              Ya la compré
+            </button>
+          )}
           <Link to={`/telas/${fabric.id}/editar`} className={buttonSecondary}>
             <Pencil className="size-4" aria-hidden />
             Editar
@@ -187,7 +244,7 @@ function Details({ initial }: { initial: Fabric }) {
             <Row label="Color">{fabric.color || empty}</Row>
             <Row label="Cantidad">
               {sizeText(fabric) || empty}
-              <LeftText total={fabric.meters} used={used} unit="m" />
+              <LeftText total={stockMeters(fabric)} used={used} unit="m" />
             </Row>
             {usedIn.length > 0 && (
               <Row label="Usada en">
@@ -195,6 +252,11 @@ function Details({ initial }: { initial: Fabric }) {
               </Row>
             )}
             <Row label="Peso">{weight || empty}</Row>
+            {looks.map(([label, value]) => (
+              <Row key={label} label={label}>
+                {value}
+              </Row>
+            ))}
             <Row label="Dónde la compraste">
               {fabric.store || (!fabric.storeUrl && empty)}
               {fabric.storeUrl && (
@@ -224,6 +286,26 @@ function Details({ initial }: { initial: Fabric }) {
           </dl>
         </section>
       </div>
+
+      {!fabric.wish && (
+        <MeterLog
+          fabric={fabric}
+          busy={busy}
+          onSave={async (change) => {
+            setBusy(true)
+            try {
+              setFabric(
+                await updateFabric(fabric.id, {
+                  ...toInput(fabric),
+                  ...change,
+                }),
+              )
+            } finally {
+              setBusy(false)
+            }
+          }}
+        />
+      )}
 
       <section className="rounded-xl border border-hint-line bg-hint px-5 py-3">
         <h2 className="pt-2 text-lg font-semibold">Para trabajarla</h2>

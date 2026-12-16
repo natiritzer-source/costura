@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { LayoutGrid, List, Plus, Search } from 'lucide-react'
+import { LayoutGrid, List, Plus, Search, SlidersHorizontal } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import {
   buttonPrimary,
@@ -11,13 +11,20 @@ import { usePreference } from '../components/preferences.ts'
 import LocationTagFilters from '../components/LocationTagFilters.tsx'
 import { ErrorMessage, Page } from '../components/ui.tsx'
 import { listFabrics } from '../features/fabrics/api.ts'
-import { FIBERS } from '../features/fabrics/catalog.ts'
+import {
+  DRAPE_LABELS,
+  FIBERS,
+  PRINT_LABELS,
+  SHEERNESS_LABELS,
+  STRUCTURE_LABELS,
+} from '../features/fabrics/catalog.ts'
 import FabricCard from '../features/fabrics/FabricCard.tsx'
 import { useProjects } from '../features/projects/api.ts'
 import { usedMeters } from '../features/projects/usage.ts'
 import {
   filterFabrics,
   isFiltered,
+  moreFiltered,
   NO_FILTERS,
   sortFabrics,
   typesIn,
@@ -35,6 +42,44 @@ type State =
 const select =
   'rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink'
 
+// A filter select: «all» first, then every value of a fixed list.
+function FilterSelect<T extends string>({
+  id,
+  label,
+  all,
+  value,
+  labels,
+  onChange,
+}: {
+  id: string
+  label: string
+  all: string
+  value: T | ''
+  labels: Record<T, string>
+  onChange: (value: T | '') => void
+}) {
+  return (
+    <>
+      <label className="sr-only" htmlFor={id}>
+        {label}
+      </label>
+      <select
+        id={id}
+        className={select}
+        value={value}
+        onChange={(e) => onChange(e.target.value as T | '')}
+      >
+        <option value="">{all}</option>
+        {(Object.keys(labels) as T[]).map((k) => (
+          <option key={k} value={k}>
+            {labels[k]}
+          </option>
+        ))}
+      </select>
+    </>
+  )
+}
+
 export default function FabricsListPage() {
   const [state, setState] = useState<State>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -49,6 +94,7 @@ export default function FabricsListPage() {
   )
   const set = (change: Partial<Filters>) =>
     setFilters((f) => ({ ...f, ...change }))
+  const [more, setMore] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -67,16 +113,23 @@ export default function FabricsListPage() {
   const projects = useProjects()
   const active = fabrics.filter((f) => !f.archived)
   const archivedCount = fabrics.length - active.length
+  const wishCount = active.filter((f) => f.wish).length
   const shown = sortFabrics(filterFabrics(fabrics, filters), order)
-  const pool = filters.archived ? fabrics.length - active.length : active.length
+  const pool = fabrics.filter(
+    (f) => f.archived === filters.archived && f.wish === filters.wish,
+  ).length
   const one = pool === 1
-  const noun = filters.archived
+  const noun = filters.wish
     ? one
-      ? 'archivada'
-      : 'archivadas'
-    : one
-      ? 'tela'
-      : 'telas'
+      ? 'deseo'
+      : 'deseos'
+    : filters.archived
+      ? one
+        ? 'archivada'
+        : 'archivadas'
+      : one
+        ? 'tela'
+        : 'telas'
 
   return (
     <Page>
@@ -191,6 +244,27 @@ export default function FabricsListPage() {
                 tag={filters.tag}
                 onChange={set}
               />
+              <button
+                type="button"
+                className={`${select} inline-flex items-center gap-1.5 ${more || moreFiltered(filters) ? 'border-brand text-brand' : ''}`}
+                aria-expanded={more}
+                aria-controls="more-filters"
+                onClick={() => setMore((m) => !m)}
+              >
+                <SlidersHorizontal className="size-4" aria-hidden />
+                Más filtros
+              </button>
+              {(wishCount > 0 || filters.wish) && (
+                <label className="flex items-center gap-2 px-1 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={filters.wish}
+                    onChange={(e) => set({ wish: e.target.checked })}
+                    className="size-4 accent-brand"
+                  />
+                  Lista de deseos ({wishCount})
+                </label>
+              )}
               {archivedCount > 0 && (
                 <label className="flex items-center gap-2 px-1 text-sm">
                   <input
@@ -242,6 +316,61 @@ export default function FabricsListPage() {
                 </div>
               </div>
             </div>
+            {more && (
+              <div
+                id="more-filters"
+                className="flex flex-wrap items-center gap-2"
+              >
+                <FilterSelect
+                  id="filter-quantity"
+                  label="Cantidad"
+                  all="Metros y retazos"
+                  value={filters.quantity}
+                  labels={{ meters: 'En metros', scrap: 'Solo retazos' }}
+                  onChange={(quantity) => set({ quantity })}
+                />
+                <FilterSelect
+                  id="filter-structure"
+                  label="Tejido"
+                  all="Cualquier tejido"
+                  value={filters.structure}
+                  labels={STRUCTURE_LABELS}
+                  onChange={(structure) => set({ structure })}
+                />
+                <FilterSelect
+                  id="filter-print"
+                  label="Estampado"
+                  all="Cualquier estampado"
+                  value={filters.print}
+                  labels={PRINT_LABELS}
+                  onChange={(print) => set({ print })}
+                />
+                <FilterSelect
+                  id="filter-stretch"
+                  label="Elasticidad"
+                  all="Con o sin elasticidad"
+                  value={filters.stretch}
+                  labels={{ yes: 'Estira', no: 'No estira' }}
+                  onChange={(stretch) => set({ stretch })}
+                />
+                <FilterSelect
+                  id="filter-drape"
+                  label="Caída"
+                  all="Cualquier caída"
+                  value={filters.drape}
+                  labels={DRAPE_LABELS}
+                  onChange={(drape) => set({ drape })}
+                />
+                <FilterSelect
+                  id="filter-sheer"
+                  label="Transparencia"
+                  all="Cualquier transparencia"
+                  value={filters.sheerness}
+                  labels={SHEERNESS_LABELS}
+                  onChange={(sheerness) => set({ sheerness })}
+                />
+              </div>
+            )}
             <p className="text-sm text-muted" aria-live="polite">
               {shown.length === pool
                 ? `${pool} ${noun}`
@@ -256,7 +385,11 @@ export default function FabricsListPage() {
                 type="button"
                 className={buttonSecondary}
                 onClick={() =>
-                  setFilters({ ...NO_FILTERS, archived: filters.archived })
+                  setFilters({
+                    ...NO_FILTERS,
+                    archived: filters.archived,
+                    wish: filters.wish,
+                  })
                 }
               >
                 Limpiar filtros
@@ -286,7 +419,11 @@ export default function FabricsListPage() {
               type="button"
               className="text-sm text-brand underline"
               onClick={() =>
-                setFilters({ ...NO_FILTERS, archived: filters.archived })
+                setFilters({
+                  ...NO_FILTERS,
+                  archived: filters.archived,
+                  wish: filters.wish,
+                })
               }
             >
               Limpiar filtros
