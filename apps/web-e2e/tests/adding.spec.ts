@@ -1,6 +1,7 @@
 // With something in a list, «Agregar…» is at its top right; what it opens is
 // right below and can be closed. Deletes what it makes.
 import { expect, test, type Locator } from '@playwright/test'
+import { startEditing } from './project.ts'
 
 // At the right end of the box, above everything already added.
 async function atTopRight(box: Locator, name: string, first: Locator) {
@@ -29,6 +30,7 @@ test('adding one more is always at the top right', async ({ page }) => {
     })
   ).json()) as { id: string }
   await page.goto(`/proyectos/${project.id}`)
+  await startEditing(page)
   for (const [title, name, field] of [
     ['Patrones', 'Agregar patrón', 'Nombre o link del patrón'],
     ['Telas', 'Agregar tela', 'Buscar'],
@@ -54,6 +56,7 @@ test('adding one more is always at the top right', async ({ page }) => {
   await others.getByLabel('Nombre del material').press('Enter')
   await expect(others.getByRole('listitem')).toHaveCount(2)
   await expect(others.getByLabel('Nombre del material')).toBeHidden()
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click()
   await page.request.delete(`/api/projects/${project.id}`)
 
   // Rows: the new one is ready to be filled.

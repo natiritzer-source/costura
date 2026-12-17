@@ -54,6 +54,24 @@ test('a project needs only a title, and gets defaults', async () => {
   assert.equal((await fetch(`${base}/projects/${p.id}`)).status, 404)
 })
 
+test('a project keeps its own link', async () => {
+  const p = await json<Project>(
+    send(`${base}/projects`, 'POST', { title: 'Caja' }),
+  )
+  assert.equal(p.url, '')
+  const url = 'https://makerworld.com/es/models/123'
+  const updated = await json<Project>(
+    send(`${base}/projects/${p.id}`, 'PUT', { title: 'Caja', url }),
+  )
+  assert.equal(updated.url, url)
+  const bad = await send(`${base}/projects/${p.id}`, 'PUT', {
+    title: 'Caja',
+    url: 'javascript:alert(1)',
+  })
+  assert.equal(bad.status, 400)
+  await send(`${base}/projects/${p.id}`, 'DELETE')
+})
+
 test('project validation', async () => {
   const ok = {
     title: 'Vestido',

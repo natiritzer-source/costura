@@ -1,6 +1,7 @@
 // Runs last (files run in name order). Makes its own fabric so it does not
 // depend on what the other files leave behind.
 import { expect, test } from '@playwright/test'
+import { saveProject, startEditing } from './project.ts'
 
 test('projects: create, use a fabric, what is left, filters and a deleted fabric', async ({
   page,
@@ -24,20 +25,18 @@ test('projects: create, use a fabric, what is left, filters and a deleted fabric
     page.getByRole('heading', { name: 'Camisa de prueba' }),
   ).toBeVisible()
   await expect(page.getByText('Abuela')).toBeVisible()
+  await startEditing(page)
   await page.getByRole('button', { name: 'Agregar tela' }).click()
   await page.getByRole('searchbox', { name: 'Buscar' }).fill('verde proyecto')
   await page.getByRole('button', { name: /Lino · verde proyecto/ }).click()
   await expect(
     page.getByRole('link', { name: 'Lino · verde proyecto' }),
   ).toBeVisible()
-  const saved = page.waitForResponse(
-    (r) => r.url().includes('/api/projects/') && r.request().method() === 'PUT',
-  )
   await page.getByLabel('Usé (m)').fill('1,2')
   await page.getByLabel('Usé (m)').press('Enter')
-  await saved
   await page.getByLabel('Estado').selectOption('paused')
-  await expect(page.getByLabel('Estado')).toHaveValue('paused')
+  await saveProject(page)
+  await expect(page.getByText('Pausado')).toBeVisible()
 
   await page.goto(`/telas/${fabric.id}`)
   await expect(page.getByText('Quedan 1,8 de 3 m')).toBeVisible()
@@ -76,6 +75,7 @@ test('projects: create, use a fabric, what is left, filters and a deleted fabric
   await page.goto('/proyectos')
   await page.getByRole('link', { name: /Camisa de prueba/ }).click()
   await expect(page.getByText('Tela eliminada')).toBeVisible()
+  await startEditing(page)
   await page.getByRole('button', { name: 'Quitar Tela eliminada' }).click()
   await expect(page.getByText('Tela eliminada')).toHaveCount(0)
 })
@@ -99,6 +99,7 @@ test('project materials: needed, missing, to buy and link, create from the proje
   })
 
   await page.goto(`/proyectos/${project.id}`)
+  await startEditing(page)
   const telas = page.getByRole('region', { name: 'Telas' })
   await telas.getByRole('button', { name: 'Agregar tela' }).click()
   await telas.getByRole('searchbox', { name: 'Buscar' }).fill('materiales')
@@ -113,7 +114,7 @@ test('project materials: needed, missing, to buy and link, create from the proje
   await telas.getByLabel('Necesito (m)').fill('2')
   await telas.getByLabel('Necesito (m)').press('Enter')
   await expect(telas.getByText('Te alcanza')).toBeVisible()
-  const cost = page.getByRole('region', { name: 'Costo de materiales' })
+  const cost = page.getByRole('group', { name: 'Costo de materiales' })
   await expect(cost.getByText('$ 10.000')).toBeVisible()
 
   // Something you still have to buy, linked once you have it.
@@ -131,7 +132,16 @@ test('project materials: needed, missing, to buy and link, create from the proje
   await expect(telas.getByRole('link', { name: 'Forro · gris' })).toBeVisible()
   await expect(telas.getByText('Por comprar')).toHaveCount(0)
 
+  // With changes, creating a fabric would leave them behind: not offered.
+  await telas.getByRole('button', { name: 'Agregar tela' }).click()
+  await expect(
+    telas.getByRole('link', { name: 'Crear tela nueva' }),
+  ).toHaveCount(0)
+  await telas.getByRole('button', { name: 'Cerrar' }).click()
+  await saveProject(page)
+
   // A new fabric created from the project comes back added.
+  await startEditing(page)
   await telas.getByRole('button', { name: 'Agregar tela' }).click()
   await telas.getByRole('link', { name: 'Crear tela nueva' }).click()
   await page.getByLabel('Tipo de tela').selectOption('entretela')
@@ -142,6 +152,7 @@ test('project materials: needed, missing, to buy and link, create from the proje
     telas.getByRole('link', { name: 'Entretela · blanca' }),
   ).toBeVisible()
 
+  await startEditing(page)
   const otros = page.getByRole('region', { name: 'Otros materiales' })
   await otros.getByLabel('Nombre del material').fill('Guata')
   await otros.getByRole('button', { name: 'Agregar material' }).click()

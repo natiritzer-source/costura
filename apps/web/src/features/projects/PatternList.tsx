@@ -20,12 +20,12 @@ import { Remove, SavedInput } from './RowInputs.tsx'
 import { FileThumb, Thumb } from './Thumb.tsx'
 import {
   MAX_PATTERN_FILES,
+  MAX_PATTERNS,
   type PatternFile,
   type ProjectPattern,
 } from './types.ts'
 import { useCovers } from './useCovers.ts'
-
-const MAX_PATTERNS = 5
+import { useEditing } from './editing.ts'
 
 type Change = (current: ProjectPattern[]) => ProjectPattern[]
 
@@ -45,6 +45,7 @@ export default function PatternList({
   onUploading?: (uploading: boolean) => void
 }) {
   const id = useId()
+  const canEdit = useEditing()
   const [viewing, setViewing] = useState<string | null>(null)
   const [editing, setEditing] = useState<number | null>(null)
   const [uploading, setUploading] = useState<number | 'new' | null>(null)
@@ -260,16 +261,18 @@ export default function PatternList({
                               </span>
                             </span>
                           </button>
-                          <button
-                            type="button"
-                            aria-label={`Quitar ${f.name}`}
-                            title="Quitar"
-                            className="self-start p-2 hover:text-red-700"
-                            disabled={waiting}
-                            onClick={() => setRemoving({ at: i, file: f })}
-                          >
-                            <X className="size-4" aria-hidden />
-                          </button>
+                          {canEdit && (
+                            <button
+                              type="button"
+                              aria-label={`Quitar ${f.name}`}
+                              title="Quitar"
+                              className="self-start p-2 hover:text-red-700"
+                              disabled={waiting}
+                              onClick={() => setRemoving({ at: i, file: f })}
+                            >
+                              <X className="size-4" aria-hidden />
+                            </button>
+                          )}
                         </li>
                       ))}
                     </ul>

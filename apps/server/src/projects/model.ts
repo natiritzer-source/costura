@@ -126,6 +126,7 @@ export type Project = {
   id: string
   title: string
   status: ProjectStatus
+  url: string // the project's own link (CO-87)
   description: string
   photos: Photo[]
   startedAt: string // AAAA-MM-DD or ''
@@ -155,6 +156,7 @@ export type Project = {
 export type ProjectInput = Omit<Project, 'id' | 'createdAt' | 'updatedAt'>
 
 export const PROJECT_DEFAULTS = {
+  url: '',
   others: [],
   tasks: [],
   purchases: [],

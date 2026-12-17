@@ -1,6 +1,7 @@
 // CO-33, CO-44 and CO-37: tasks and purchases, collections and the shopping list.
 // Makes its own data and removes it, so it does not depend on the other files.
 import { expect, test, type APIRequestContext } from '@playwright/test'
+import { saveProject, startEditing } from './project.ts'
 
 async function clear(request: APIRequestContext, path: string) {
   const res = await request.get(path)
@@ -30,6 +31,7 @@ test('a project has tasks, reusable tasks and purchases', async ({ page }) => {
     })
   ).json()) as { id: string }
   await page.goto(`/proyectos/${project.id}`)
+  await startEditing(page)
 
   const tasks = page.getByRole('region', { name: 'Tareas' })
   for (const text of ['Prelavar la tela', 'Cortar', 'Coser']) {
@@ -51,12 +53,8 @@ test('a project has tasks, reusable tasks and purchases', async ({ page }) => {
   await page.getByRole('button', { name: 'Agregar tela' }).click()
   await page.getByRole('searchbox', { name: 'Buscar' }).fill('para comprar')
   await page.getByRole('button', { name: /Lino · para comprar/ }).click()
-  const saved = page.waitForResponse(
-    (r) => r.url().includes('/api/projects/') && r.request().method() === 'PUT',
-  )
   await page.getByLabel('Necesito (m)').fill('2,5')
   await page.getByLabel('Necesito (m)').press('Enter')
-  await saved
 
   const purchases = page.getByRole('region', { name: 'Compras' })
   await expect(purchases.getByText(/te falta 1 cosa/)).toBeVisible()
@@ -79,6 +77,7 @@ test('a project has tasks, reusable tasks and purchases', async ({ page }) => {
   await expect(purchases.getByText('1 por comprar')).toBeVisible()
 
   // The tasks are kept after reloading, and the template fills a new project.
+  await saveProject(page)
   await page.reload()
   await expect(
     page.getByRole('checkbox', { name: 'Prelavar la tela' }),
@@ -87,12 +86,14 @@ test('a project has tasks, reusable tasks and purchases', async ({ page }) => {
     await page.request.post('/api/projects', { data: { title: 'Falda' } })
   ).json()) as { id: string }
   await page.goto(`/proyectos/${other.id}`)
+  await startEditing(page)
   await page
     .getByRole('region', { name: 'Tareas' })
     .getByLabel('Usar tareas preestablecidas')
     .selectOption({ label: 'Vestido (3)' })
   await expect(page.getByRole('checkbox', { name: 'Coser' })).toBeVisible()
   await expect(page.getByRole('checkbox', { name: 'Coser' })).not.toBeChecked()
+  await saveProject(page)
 
   await page.goto('/ajustes')
   await expect(page.getByLabel(/3 tareas: Prelavar la tela/)).toHaveValue(
@@ -130,8 +131,10 @@ test('collections: create, order, hide, move a project and delete', async ({
 
   // Move the shirt into «Verano 2027» from its page.
   await page.goto(`/proyectos/${shirt.id}`)
+  await startEditing(page)
   await page.getByLabel('Colección').selectOption({ label: 'Verano 2027' })
-  await expect(page.getByLabel('Colección')).toHaveValue(/.+/)
+  await saveProject(page)
+  await expect(page.getByText('Verano 2027')).toBeVisible()
   await page.goto('/proyectos')
   await bar.getByRole('button', { name: /Verano 2027/ }).click()
   await expect(page.getByRole('link', { name: /Camisa verano/ })).toBeVisible()

@@ -7,6 +7,7 @@ type Props = {
   title: string
   message: string
   confirmLabel: string
+  cancelLabel?: string
   busy: boolean
   error: string | null
   onConfirm: () => void
@@ -19,6 +20,7 @@ export default function ConfirmDialog({
   title,
   message,
   confirmLabel,
+  cancelLabel = 'Cancelar',
   busy,
   error,
   onConfirm,
@@ -61,7 +63,7 @@ export default function ConfirmDialog({
           disabled={busy}
           autoFocus
         >
-          Cancelar
+          {cancelLabel}
         </button>
         <button
           type="button"

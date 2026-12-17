@@ -30,7 +30,13 @@ import type { YarnStore } from './yarns/store.ts'
 import { validateYarnInput } from './yarns/validate.ts'
 import { extractFabric } from './import/fabric-page.ts'
 import { extractFilament } from './import/filament-page.ts'
-import { ReadError, decodeHtml, type PageReader } from './import/read-page.ts'
+import { extractProject } from './import/project-page.ts'
+import {
+  REFUSED,
+  ReadError,
+  decodeHtml,
+  type PageReader,
+} from './import/read-page.ts'
 
 const { version } = JSON.parse(
   readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'),
@@ -512,6 +518,32 @@ export function createApi({
             body: {
               site: new URL(page.url).hostname.replace(/^www\./, ''),
               filament: extractFilament(decodeHtml(page), page.url),
+            },
+          }
+        },
+      },
+    },
+    {
+      // Fills a project from its own page (CO-88): title, picture, description.
+      pattern: '/api/import/project',
+      methods: {
+        POST: async (req) => {
+          const url = await linkFrom(req)
+          const page = await reading(async () => {
+            try {
+              return await readPage(url, { accept: 'html', maxBytes: MAX_PAGE })
+            } catch (error) {
+              // MakerWorld, Printables, Thingiverse… refuse to be read.
+              if (error instanceof ReadError && error.message === REFUSED)
+                throw new ReadError('Esta página no deja que Costura la lea.')
+              throw error
+            }
+          })
+          return {
+            status: 200,
+            body: {
+              site: new URL(page.url).hostname.replace(/^www\./, ''),
+              page: extractProject(decodeHtml(page), page.url),
             },
           }
         },

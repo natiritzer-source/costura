@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { createServer } from '../src/server.ts'
-import { ReadError, type PageReader } from '../src/import/read-page.ts'
+import { REFUSED, ReadError, type PageReader } from '../src/import/read-page.ts'
 
 // A fake reader: the tests never touch the network.
 const asked: { url: string; accept: string }[] = []
@@ -16,6 +16,9 @@ const readPage: PageReader = async (url, { accept }) => {
       'Ese link apunta a tu computadora o a tu red, y no se puede leer.',
       400,
     )
+  if (url.includes('bloqueada')) throw new ReadError(REFUSED)
+  if (url.includes('noexiste'))
+    throw new ReadError('Esa página no existe en la tienda (error 404).')
   if (url.includes('caida'))
     throw new ReadError('La tienda tardó demasiado en responder.', 504)
   if (url.endsWith('.svg'))
@@ -132,4 +135,26 @@ test('import a filament: the page is read and what it says comes back', async ()
     body: JSON.stringify({ url: 'http://privada.local/x' }),
   })
   assert.equal(bad.status, 400)
+})
+
+test('import a project: title, picture and description of its page', async () => {
+  const res = await post('project', { url: 'http://patrones.com/bata' })
+  assert.equal(res.status, 200)
+  const body = (await res.json()) as {
+    site: string
+    page: { title: string; imageUrl: string; description: string }
+  }
+  assert.equal(body.site, 'patrones.com')
+  assert.equal(body.page.title, 'Popelina rayada')
+  assert.equal(body.page.imageUrl, 'https://patrones.com/f.jpg')
+  const blocked = await post('project', { url: 'http://bloqueada.com/x' })
+  assert.equal(blocked.status, 422)
+  assert.equal(
+    ((await blocked.json()) as { error: string }).error,
+    'Esta página no deja que Costura la lea.',
+  )
+  assert.equal(
+    (await post('project', { url: 'http://privada.local/x' })).status,
+    400,
+  )
 })

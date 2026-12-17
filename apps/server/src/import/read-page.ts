@@ -13,6 +13,9 @@ import type { IncomingMessage } from 'node:http'
 
 export const LIMITS = { redirects: 5, timeoutMs: 10_000 }
 
+// The site refuses automated reading (401 or 403).
+export const REFUSED = 'La tienda no deja leer esa página.'
+
 export class ReadError extends Error {
   status: number
   constructor(message: string, status = 422) {
@@ -202,7 +205,7 @@ export async function readPage(
       }
       if (status === 401 || status === 403) {
         res.resume()
-        throw new ReadError('La tienda no deja leer esa página.')
+        throw new ReadError(REFUSED)
       }
       if (status === 404) {
         res.resume()

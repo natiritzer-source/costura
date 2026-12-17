@@ -1,5 +1,6 @@
 // A project's patterns: link, documents and viewer. Deletes what it makes.
 import { expect, test } from '@playwright/test'
+import { saveProject, startEditing } from './project.ts'
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGOQj48GIgYIBQAW2gNlHAKqUwAAAABJRU5ErkJggg==',
@@ -72,6 +73,7 @@ test('a new project takes the pattern link and its document, and shows it', asyn
   await expect(
     page.getByRole('heading', { name: 'Bata de prueba' }),
   ).toBeVisible()
+  await startEditing(page)
   await expect(rows).toHaveCount(2)
   await expect(
     patterns.getByRole('link', { name: 'Abrir el link de Bata corta' }),
@@ -94,9 +96,7 @@ test('a new project takes the pattern link and its document, and shows it', asyn
   const box = (await patterns.getByRole('listitem').first().boundingBox())!
   expect(box.width - (await notes.boundingBox())!.width).toBeLessThan(30)
   await notes.fill('Alargar 3 cm\nSin bolsillos')
-  const saved = page.waitForResponse((r) => r.request().method() === 'PUT')
   await notes.blur()
-  expect((await saved).ok()).toBe(true)
 
   // The viewer: open, fill the window, Escape, close.
   await patterns.getByRole('button', { name: 'Ver Moldes.pdf' }).click()
@@ -142,11 +142,13 @@ test('a new project takes the pattern link and its document, and shows it', asyn
     .click()
   await dialog.getByRole('button', { name: 'Quitar' }).click()
   await expect(rows).toHaveCount(2)
+  await saveProject(page)
   await expect
     .poll(async () => (await page.request.get(src!)).status())
     .toBe(404)
 
   await page.reload()
+  await startEditing(page)
   await expect(rows).toHaveCount(2)
   await page.request.delete(`/api/projects/${page.url().split('/').at(-1)}`)
 })
@@ -161,6 +163,7 @@ test('what is to buy and other materials take a photo and the link of the shop',
     await page.request.post('/api/projects', { data: { title: 'Compras' } })
   ).json()) as { id: string }
   await page.goto(`/proyectos/${project.id}`)
+  await startEditing(page)
   const photo = { name: 'foto.png', mimeType: 'image/png', buffer: PNG }
 
   // A link where the name goes becomes a name and a link.
@@ -196,6 +199,7 @@ test('what is to buy and other materials take a photo and the link of the shop',
   await page.getByRole('button', { name: 'Guardar foto' }).click()
   await expect(others.locator('img')).toHaveCount(1)
 
+  await saveProject(page)
   await page.reload()
   await expect(fabrics.locator('img')).toHaveCount(1)
   await expect(shop).toBeVisible()
@@ -203,5 +207,69 @@ test('what is to buy and other materials take a photo and the link of the shop',
   await expect(
     others.getByRole('link', { name: 'Abrir el link de Guata fina' }),
   ).toHaveAttribute('href', 'https://tienda.com/guata')
+  await page.request.delete(`/api/projects/${project.id}`)
+})
+
+// CO-85, then CO-87 and CO-90: a 3D project takes its model files in STL;
+// the link is the project's own.
+test('a new 3D project starts with its model files', async ({ page }) => {
+  await page.goto('/proyectos/nuevo')
+  await page.getByLabel('Impresión 3D').check()
+  const stl = page.getByRole('region', { name: 'STL' })
+  await expect(stl.getByLabel('Nombre o link del modelo')).toHaveCount(0)
+  await stl.getByLabel('Subir archivo del modelo').setInputFiles({
+    name: 'caja-organizadora.stl',
+    mimeType: 'model/stl',
+    buffer: Buffer.from('solid caja\nendsolid caja\n'),
+  })
+  await expect(
+    stl.getByText('caja-organizadora', { exact: true }),
+  ).toBeVisible()
+  await stl.getByLabel('Subir archivo del modelo').setInputFiles({
+    name: 'tapa.3mf',
+    mimeType: 'model/3mf',
+    buffer: Buffer.from('PK'),
+  })
+  await expect(stl.getByText('tapa', { exact: true })).toBeVisible()
+  await page.getByLabel('Título').fill('Caja de prueba')
+  await saveProject(page)
+  await expect(
+    page.getByRole('heading', { name: 'Caja de prueba' }),
+  ).toBeVisible()
+  await expect(
+    stl.getByRole('link', { name: 'caja-organizadora.stl', exact: true }),
+  ).toBeVisible()
+  await expect(stl.getByText('tapa', { exact: true })).toBeVisible()
+  await expect(stl.getByText('Bambu Lab X1')).toBeVisible()
+  await page.request.delete(`/api/projects/${page.url().split('/').at(-1)}`)
+})
+
+test('a model saved with its link keeps it', async ({ page }) => {
+  const res = await page.request.post('/api/projects', {
+    data: {
+      title: 'Caja vieja',
+      craft: 'print3d',
+      models: [
+        {
+          name: 'Caja organizadora',
+          url: 'https://makerworld.com/es/models/caja-organizadora',
+          cover: null,
+          files: [],
+        },
+      ],
+    },
+  })
+  const project = (await res.json()) as { id: string }
+  await page.route('**/api/import/cover', (route) =>
+    route.fulfill({ status: 200, json: { imageUrl: '' } }),
+  )
+  await page.goto(`/proyectos/${project.id}`)
+  const stl = page.getByRole('region', { name: 'STL' })
+  await expect(
+    stl.getByText('Caja organizadora', { exact: true }),
+  ).toBeVisible()
+  await expect(
+    stl.getByRole('link', { name: 'Abrir el link de Caja organizadora' }),
+  ).toBeVisible()
   await page.request.delete(`/api/projects/${project.id}`)
 })

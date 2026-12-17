@@ -22,6 +22,7 @@ import {
 } from './lists.ts'
 import { Remove, SavedInput } from './RowInputs.tsx'
 import { createTemplate, useTemplates } from './templates.ts'
+import { useEditing, useReportTyped, type TypedKind } from './editing.ts'
 import type {
   Project,
   ProjectInput,
@@ -53,12 +54,13 @@ export function Check({
   busy: boolean
   onChange: (checked: boolean) => void
 }) {
+  const editing = useEditing()
   return (
     <input
       type="checkbox"
       className="size-6 shrink-0 accent-brand"
       checked={checked}
-      disabled={busy}
+      disabled={busy || !editing}
       aria-label={label}
       onChange={(e) => onChange(e.target.checked)}
     />
@@ -71,20 +73,26 @@ export function AddLine({
   placeholder,
   busy,
   onAdd,
+  typedKind,
 }: {
   label: string
   placeholder: string
   busy: boolean
   onAdd: (text: string) => void
+  // On the project screen: what is written counts when saving (CO-87).
+  typedKind?: TypedKind
 }) {
   const id = useId()
   const [text, setText] = useState('')
+  const editing = useEditing()
+  useReportTyped(typedKind ?? null, text)
   function submit(event: FormEvent) {
     event.preventDefault()
     if (!text.trim()) return
     onAdd(text.trim())
     setText('')
   }
+  if (!editing) return null
   return (
     <form onSubmit={submit} className="flex flex-wrap gap-2">
       <label htmlFor={id} className="sr-only">
@@ -125,6 +133,7 @@ export function TaskList({
   save: Save
 }) {
   const id = useId()
+  const editing = useEditing()
   const { templates, reload } = useTemplates()
   const [naming, setNaming] = useState(false)
   const [name, setName] = useState('')
@@ -188,7 +197,7 @@ export function TaskList({
             />
             <SavedInput
               label="Tarea"
-              className={`flex-1 [&>label]:sr-only ${t.done ? '[&_input]:text-muted [&_input]:line-through' : ''}`}
+              className={`flex-1 [&>label]:sr-only ${t.done ? '[&_[data-value]]:text-muted [&_[data-value]]:line-through [&_input]:text-muted [&_input]:line-through' : ''}`}
               value={t.text}
               maxLength={200}
               onSave={(v) => {
@@ -211,6 +220,7 @@ export function TaskList({
       {project.tasks.length < 100 && (
         <AddLine
           label="Agregar tarea"
+          typedKind="task"
           placeholder="Por ejemplo «Prelavar la tela»"
           busy={busy}
           onAdd={(text) => {
@@ -221,7 +231,7 @@ export function TaskList({
         />
       )}
       <div className="flex flex-wrap items-center gap-2">
-        {templates.length > 0 && (
+        {editing && templates.length > 0 && (
           <>
             <label htmlFor={`${id}-template`} className="sr-only">
               Usar tareas preestablecidas
@@ -317,6 +327,8 @@ export function PurchaseItem({
   onChange: (change: Partial<Purchase>) => void
 }) {
   const id = useId()
+  const editing = useEditing()
+  const locked = busy || !editing
   const items =
     purchase.kind === 'fabric'
       ? fabrics
@@ -337,7 +349,7 @@ export function PurchaseItem({
           id={`${id}-kind`}
           className={`${select} block`}
           value={purchase.kind}
-          disabled={busy}
+          disabled={locked}
           onChange={(e) =>
             onChange({
               kind: e.target.value as PurchaseKind,
@@ -362,7 +374,7 @@ export function PurchaseItem({
             id={`${id}-item`}
             className={`${select} block w-full`}
             value={purchase.itemId ?? ''}
-            disabled={busy}
+            disabled={locked}
             onChange={(e) => onChange({ itemId: e.target.value || null })}
           >
             <option value="">Nueva, no la tengo</option>
@@ -394,6 +406,7 @@ export function PurchaseList({
   save: Save
 }) {
   const id = useId()
+  const editing = useEditing()
   const set = (purchaseId: string, change: Partial<Purchase>) =>
     save((cur) => ({
       purchases: replaceById(cur.purchases, purchaseId, change),
@@ -437,7 +450,7 @@ export function PurchaseList({
               />
               <SavedInput
                 label="Compra"
-                className={`flex-1 [&>label]:sr-only ${p.done ? '[&_input]:text-muted [&_input]:line-through' : ''}`}
+                className={`flex-1 [&>label]:sr-only ${p.done ? '[&_[data-value]]:text-muted [&_[data-value]]:line-through [&_input]:text-muted [&_input]:line-through' : ''}`}
                 value={p.text}
                 maxLength={200}
                 onSave={(v) => {
@@ -498,6 +511,7 @@ export function PurchaseList({
       {project.purchases.length < 100 && (
         <AddLine
           label="Agregar compra"
+          typedKind="purchase"
           placeholder="Por ejemplo «Cierre invisible 20 cm»"
           busy={busy}
           onAdd={(text) => {
@@ -506,7 +520,7 @@ export function PurchaseList({
           }}
         />
       )}
-      {missing.length > 0 && (
+      {editing && missing.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-hint-line bg-hint p-3">
           <p className="flex-1 text-sm">
             Los materiales dicen que te{' '}

@@ -192,6 +192,7 @@ export const validateProjectInput = validator<ProjectInput>((b) => {
         ...linked(r, 'Link del filamento'),
       }
     }),
+    url: link(b.url, 'Link del proyecto'),
     printer: text(b.printer, 'Impresora', 80),
     printSettings: text(b.printSettings, 'Ajustes de impresión', 1000),
     printHours: number(b.printHours, 'Horas de impresión', 0, 10_000, false),

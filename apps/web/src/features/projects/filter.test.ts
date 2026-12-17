@@ -7,6 +7,7 @@ const project = (id: string, extra: Partial<Project> = {}): Project => ({
   id,
   title: id,
   status: 'idea',
+  url: '',
   description: '',
   photos: [],
   startedAt: '',

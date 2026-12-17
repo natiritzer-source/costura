@@ -4,6 +4,7 @@
 import { useState, type ReactNode } from 'react'
 import { Plus, X } from 'lucide-react'
 import { buttonSecondary, iconButton } from './classes.ts'
+import { useEditing } from '../features/projects/editing.ts'
 
 type Level = 'h2' | 'p'
 
@@ -87,9 +88,11 @@ export default function AddSection({
   onCancel,
 }: Props) {
   const [open, setOpen] = useState(false)
+  // Seeing a project (CO-87): what it has, and nothing to add.
+  const editing = useEditing()
   const fixed = !has && formWhenEmpty
-  const showForm = canAdd && form && (open || fixed)
-  const button = canAdd && !showForm && (
+  const showForm = editing && canAdd && form && (open || fixed)
+  const button = editing && canAdd && !showForm && (
     <button
       type="button"
       className={`${buttonSecondary} whitespace-nowrap`}
@@ -119,7 +122,8 @@ export default function AddSection({
           )
         }
       />
-      {!has && hint && <p className="text-sm text-muted">{hint}</p>}
+      {!has && !editing && <p className="text-sm text-muted">Nada cargado.</p>}
+      {!has && editing && hint && <p className="text-sm text-muted">{hint}</p>}
       {!has && button}
       {showForm && form(fixed ? undefined : () => setOpen(false))}
       {has && children}

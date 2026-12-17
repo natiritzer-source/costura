@@ -17,6 +17,7 @@ import { fileUrl } from '../../lib/api.ts'
 import { COVER_SIDE, renamed, siteOf, withUrl } from './patterns.ts'
 import { SavedInput } from './RowInputs.tsx'
 import type { Linked } from './types.ts'
+import { useEditing } from './editing.ts'
 
 export function UploadButton({
   label,
@@ -38,6 +39,7 @@ export function UploadButton({
   disabled: boolean
   onFile: (file: File) => void
 }) {
+  if (!useEditing()) return null
   return (
     <label
       className={`group relative cursor-pointer whitespace-nowrap focus-within:outline-2 focus-within:outline-brand ${text ? buttonSecondary : iconButton} ${disabled ? 'pointer-events-none opacity-50' : ''}`}
@@ -84,6 +86,7 @@ export function CoverButton({
   onCover: (cover: string) => void
 }) {
   const [src, setSrc] = useState<string | null>(null)
+  if (!useEditing()) return null
   return (
     <>
       <UploadButton
@@ -123,7 +126,8 @@ export function AdjustCover({
   onCover: (cover: string) => void
 }) {
   const [open, setOpen] = useState(false)
-  if (!cover) return null
+  const editing = useEditing()
+  if (!cover || !editing) return null
   return (
     <>
       <button
@@ -178,6 +182,7 @@ export function EditButton({
   open: boolean
   onClick: () => void
 }) {
+  if (!useEditing()) return null
   return (
     <button
       type="button"

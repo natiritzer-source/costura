@@ -8,6 +8,7 @@ import { buttonSecondary, card, input } from '../../components/classes.ts'
 import type { Photo } from '../../components/common.ts'
 import { fileUrl } from '../../lib/api.ts'
 import { normalize } from '../fabrics/catalog.ts'
+import { useEditing } from './editing.ts'
 
 export type Choice = {
   id: string
@@ -145,6 +146,8 @@ export default function StashPicker({
   ...panel
 }: Omit<Props, 'onClose' | 'closeButton'> & { label: ReactNode }) {
   const [open, setOpen] = useState(false)
+  const editing = useEditing()
+  if (!editing) return null
   if (open)
     return <StashPanel {...panel} closeButton onClose={() => setOpen(false)} />
   return (

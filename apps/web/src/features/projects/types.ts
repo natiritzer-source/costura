@@ -15,6 +15,8 @@ export type ProjectStatus = (typeof STATUSES)[number]
 // A document of a pattern: a PDF or a photo in DATA_DIR/files, and the name it
 // had when it was uploaded.
 export type PatternFile = { id: string; name: string }
+export const MAX_PATTERNS = 5
+export const MAX_MODELS = 10
 export const MAX_PATTERN_FILES = 5
 // Where something comes from, and how it looks.
 export type Linked = {
@@ -125,6 +127,7 @@ export type Project = {
   id: string
   title: string
   status: ProjectStatus
+  url: string // the project's own link (CO-87)
   description: string
   photos: Photo[]
   startedAt: string // AAAA-MM-DD or ''
@@ -154,6 +157,7 @@ export type Project = {
 export type ProjectInput = Omit<Project, 'id' | 'createdAt' | 'updatedAt'>
 
 export const PROJECT_DEFAULTS = {
+  url: '',
   others: [],
   tasks: [],
   purchases: [],

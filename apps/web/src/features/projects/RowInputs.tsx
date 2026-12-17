@@ -2,6 +2,7 @@
 import { useId, useState, type ChangeEvent } from 'react'
 import { Trash2 } from 'lucide-react'
 import { iconButton, input } from '../../components/classes.ts'
+import { useEditing } from './editing.ts'
 
 // A text input that saves when it loses focus, if it changed.
 export function SavedInput({
@@ -23,12 +24,23 @@ export function SavedInput({
   multiline?: boolean
 }) {
   const id = useId()
+  const editing = useEditing()
   const [text, setText] = useState(value)
   const [seen, setSeen] = useState(value)
   if (value !== seen) {
     setSeen(value)
     setText(value)
   }
+  if (!editing)
+    return (
+      <div className={`space-y-1 ${className}`}>
+        {/* A label, so a caller's `[&>label]:sr-only` hides it here too. */}
+        <label className="block text-sm text-muted">{label}</label>
+        <p data-value className={multiline ? 'whitespace-pre-line' : ''}>
+          {value || '—'}
+        </p>
+      </div>
+    )
   const field = {
     id,
     value: text,
@@ -75,6 +87,7 @@ export function Remove({
   onClick: () => void
   busy: boolean
 }) {
+  if (!useEditing()) return null
   return (
     <button
       type="button"
