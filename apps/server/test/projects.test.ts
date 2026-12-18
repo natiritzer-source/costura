@@ -198,6 +198,7 @@ test('materials: needed, to buy and other materials', async () => {
   }>(res)
   assert.deepEqual(p.fabrics[1], {
     fabricId: null,
+    wishId: null,
     wanted: 'Forro de viscosa',
     use: '',
     neededMeters: 1.8,
@@ -207,6 +208,7 @@ test('materials: needed, to buy and other materials', async () => {
   })
   assert.deepEqual(p.notions[0], {
     notionId: null,
+    wishId: null,
     wanted: 'Botones de 2 cm',
     neededAmount: 6,
     usedAmount: null,
@@ -263,6 +265,7 @@ test('a project saved before materials existed reads with defaults', async () =>
   assert.deepEqual(old?.others, [])
   assert.deepEqual(old?.fabrics[0], {
     fabricId: 'f1',
+    wishId: null,
     wanted: '',
     use: '',
     neededMeters: null,
@@ -272,6 +275,7 @@ test('a project saved before materials existed reads with defaults', async () =>
   })
   assert.deepEqual(old?.notions[0], {
     notionId: 'n1',
+    wishId: null,
     wanted: '',
     neededAmount: null,
     usedAmount: 2,
@@ -291,6 +295,7 @@ test('tasks and purchases are kept and checked', async () => {
       kind: 'fabric',
       itemId: 'f-1',
       meters: 1.5,
+      url: 'https://www.telas.com/lino-azul',
     },
   ]
   const p = await json<Project>(

@@ -27,6 +27,7 @@ export function usePeople() {
   const add = async (name: string) => {
     const person = await createPerson({
       name,
+      kind: 'person',
       isMe: false,
       notes: '',
       size: '',

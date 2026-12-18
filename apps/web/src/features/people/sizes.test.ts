@@ -38,6 +38,7 @@ test('measured wins over the size by eye', () => {
   const person: Person = {
     id: 'p',
     name: 'Eden',
+    kind: 'person',
     isMe: false,
     notes: '',
     size: 'L',

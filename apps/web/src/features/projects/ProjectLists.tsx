@@ -11,6 +11,7 @@ import { formatPrice } from '../../components/format.ts'
 import { ErrorMessage } from '../../components/ui.tsx'
 import { fabricTitle } from '../fabrics/format.ts'
 import type { Fabric } from '../fabrics/types.ts'
+import type { Wish } from '../wishes/types.ts'
 import { notionTitle } from '../notions/format.ts'
 import type { Notion } from '../notions/types.ts'
 import {
@@ -20,6 +21,7 @@ import {
   pendingTotal,
   withTemplate,
 } from './lists.ts'
+import { SiteLink } from './LinkedTools.tsx'
 import { Remove, SavedInput } from './RowInputs.tsx'
 import { createTemplate, useTemplates } from './templates.ts'
 import { useEditing, useReportTyped, type TypedKind } from './editing.ts'
@@ -339,8 +341,15 @@ export function PurchaseItem({
             .filter((n) => !n.archived)
             .map((n) => ({ id: n.id, title: notionTitle(n) }))
         : []
+  // Where to buy it, for a wish of the wishlist (CO-93).
+  const shop = purchase.url
   return (
     <>
+      {shop && (
+        <div className="self-center">
+          <SiteLink name={purchase.text} url={shop} />
+        </div>
+      )}
       <div className="space-y-1">
         <label htmlFor={`${id}-kind`} className="text-sm text-muted">
           Qué es
@@ -395,6 +404,7 @@ export function PurchaseList({
   projects,
   fabrics,
   notions,
+  wishes = [],
   busy,
   save,
 }: {
@@ -402,6 +412,7 @@ export function PurchaseList({
   projects: Project[]
   fabrics: Fabric[]
   notions: Notion[]
+  wishes?: Wish[]
   busy: boolean
   save: Save
 }) {
@@ -411,7 +422,7 @@ export function PurchaseList({
     save((cur) => ({
       purchases: replaceById(cur.purchases, purchaseId, change),
     }))
-  const missing = missingPurchases(project, fabrics, notions, projects)
+  const missing = missingPurchases(project, fabrics, notions, projects, wishes)
   const total = pendingTotal(project.purchases)
   const toBuy = project.purchases.filter((p) => !p.done).length
 

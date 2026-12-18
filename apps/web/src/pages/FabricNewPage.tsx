@@ -134,7 +134,6 @@ export default function FabricNewPage() {
               const fabric = await createFabric(input)
               if (
                 projectId &&
-                !fabric.wish &&
                 (await addToProject(projectId, 'fabric', fabric.id))
               )
                 return navigate(`/proyectos/${projectId}`)
@@ -161,7 +160,6 @@ export default function FabricNewPage() {
                     >
                       {fabricTitle(f)}
                     </Link>
-                    {f.wish && ' (deseo)'}
                   </li>
                 ))}
               </ul>

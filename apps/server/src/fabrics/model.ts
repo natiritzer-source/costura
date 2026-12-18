@@ -71,8 +71,6 @@ export type Fabric = Common & {
   log: MeterEntry[]
   // A piece too small to count in meters; `meters` is kept for «volver a metros».
   scrap: Scrap | null
-  // In the wish list: not bought yet (CO-43).
-  wish: boolean
   createdAt: string
   updatedAt: string
 }
@@ -91,5 +89,4 @@ export const FABRIC_DEFAULTS = {
   sheerness: null,
   log: [],
   scrap: null,
-  wish: false,
 } satisfies Partial<Fabric>

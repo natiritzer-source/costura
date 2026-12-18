@@ -35,7 +35,10 @@ const bool = (value: unknown, field: string) =>
       ? value
       : fail(`${field}: valor inválido.`)
 
-const linked = (r: Record<string, unknown>, field: string): Linked => ({
+export const linked = (
+  r: Record<string, unknown>,
+  field: string,
+): Linked => ({
   url: link(r.url, field),
   cover:
     r.cover === undefined || r.cover === null || r.cover === ''
@@ -45,17 +48,23 @@ const linked = (r: Record<string, unknown>, field: string): Linked => ({
         : fail('Miniatura: archivo inválido.'),
 })
 
-// A row is either an item of the stash or something to buy, described in words.
-function stashOrWanted(rawId: unknown, rawWanted: unknown, field: string) {
+const optionalId = (value: unknown, field: string) =>
+  value === null || value === undefined || value === '' ? null : id(value, field)
+
+// A row is an item of the stash, a wish of the wishlist (CO-93), or something
+// to buy described in words.
+function stashOrWanted(
+  rawId: unknown,
+  rawWish: unknown,
+  rawWanted: unknown,
+  field: string,
+) {
   const wanted = text(rawWanted, `${field} por comprar`, 120)
-  if (rawId === null || rawId === undefined || rawId === '') {
-    if (!wanted)
-      fail(
-        `${field}: elige una de tu inventario o describe la que vas a comprar.`,
-      )
-    return { id: null, wanted }
-  }
-  return { id: id(rawId, field), wanted }
+  const stashId = optionalId(rawId, field)
+  const wishId = stashId ? null : optionalId(rawWish, `${field} deseada`)
+  if (!stashId && !wishId && !wanted)
+    fail(`${field}: elige una de tu inventario o describe la que vas a comprar.`)
+  return { id: stashId, wishId, wanted }
 }
 
 export const task = (r: Record<string, unknown>): Task => ({
@@ -75,6 +84,7 @@ export const purchase = (r: Record<string, unknown>): Purchase => ({
       ? null
       : id(r.itemId, 'Compra'),
   meters: number(r.meters, 'Metros a comprar', 0, 1000, false),
+  url: link(r.url, 'Link de la compra'),
 })
 
 const documents = (value: unknown) =>
@@ -111,13 +121,15 @@ export const validateProjectInput = validator<ProjectInput>((b) => {
       files: documents(r.files),
     })),
     fabrics: list(b.fabrics, 'Telas', 20, (r) => {
-      const { id: fabricId, wanted } = stashOrWanted(
+      const { id: fabricId, wishId, wanted } = stashOrWanted(
         r.fabricId,
+        r.wishId,
         r.wanted,
         'Tela',
       )
       return {
         fabricId,
+        wishId,
         wanted,
         use: text(r.use, 'Uso', 200),
         neededMeters: number(
@@ -132,13 +144,15 @@ export const validateProjectInput = validator<ProjectInput>((b) => {
       }
     }),
     notions: list(b.notions, 'Mercería', 40, (r) => {
-      const { id: notionId, wanted } = stashOrWanted(
+      const { id: notionId, wishId, wanted } = stashOrWanted(
         r.notionId,
+        r.wishId,
         r.wanted,
         'Mercería',
       )
       return {
         notionId,
+        wishId,
         wanted,
         neededAmount: number(
           r.neededAmount,
@@ -172,13 +186,15 @@ export const validateProjectInput = validator<ProjectInput>((b) => {
       state: oneOf(r.state, PIECE_STATES, 'Estado de la pieza') ?? 'todo',
     })),
     filaments: list(b.filaments, 'Filamentos', 20, (r) => {
-      const { id: filamentId, wanted } = stashOrWanted(
+      const { id: filamentId, wishId, wanted } = stashOrWanted(
         r.filamentId,
+        r.wishId,
         r.wanted,
         'Filamento',
       )
       return {
         filamentId,
+        wishId,
         wanted,
         use: text(r.use, 'Uso', 200),
         neededGrams: number(

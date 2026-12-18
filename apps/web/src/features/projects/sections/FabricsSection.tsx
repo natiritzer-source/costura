@@ -1,21 +1,31 @@
 // Fabrics of a sewing or knitting project: from the stash or to buy (CO-87).
+// A fabric to buy goes to the wishlist (CO-93).
 import { Layers } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { itemBox } from '../../../components/classes.ts'
 import AddSection from '../../../components/AddSection.tsx'
+import { ErrorMessage } from '../../../components/ui.tsx'
 import { fabricTitle, typeLabel } from '../../fabrics/format.ts'
-import { stockMeters } from '../../fabrics/stock.ts'
 import type { Fabric } from '../../fabrics/types.ts'
+import type { Wish } from '../../wishes/types.ts'
 import { SiteLink } from '../LinkedTools.tsx'
+import { fabricLeft, toBuyMeters } from '../lists.ts'
 import { Remove, SavedInput } from '../RowInputs.tsx'
 import { Thumb } from '../Thumb.tsx'
-import { fabricRow, wantedFrom } from '../rows.ts'
+import { fabricRow } from '../rows.ts'
 import StashPicker, { StashPanel, type Choice } from '../StashPicker.tsx'
 import { useCovers } from '../useCovers.ts'
-import { remaining, shortage, usedMeters } from '../usage.ts'
+import { shortage } from '../usage.ts'
 import { Section, Status, type SectionProps } from './shared.tsx'
 import { amount, num, numberText, replace } from './numbers.ts'
 import { useLinkTools } from './useLinkTools.tsx'
+import { useAddWish, wishName } from './wishes.ts'
+import {
+  BoughtButton,
+  WishName,
+  WishPhotoButton,
+  WishStatus,
+} from './wishRows.tsx'
 
 export default function FabricsSection({
   project,
@@ -23,29 +33,40 @@ export default function FabricsSection({
   busy,
   save,
   fabrics,
+  wishes,
   createTo,
+  onWishSaved,
 }: SectionProps & {
   fabrics: Fabric[]
+  wishes: Wish[]
   // «Crear tela nueva», only for a saved project without changes.
   createTo?: string
+  // A wish made or changed here, so the screen knows it.
+  onWishSaved: (w: Wish) => void
 }) {
   const { linkTools, closeEditing } = useLinkTools(busy)
+  const toWishlist = useAddWish('fabric', onWishSaved)
   useCovers(project.fabrics, (change) =>
     save((cur) => ({ fabrics: change(cur.fabrics) })),
   )
   const all = [...projects.filter((p) => p.id !== project.id), project]
-  const fabricLeft = (f: Fabric) =>
-    remaining(stockMeters(f), usedMeters(f.id, all))?.left ?? null
+  const leftOf = (f: Fabric) => fabricLeft(f, all)
+
+  // To buy: it goes to the wishlist, and the project uses it from there.
+  const addWanted = async (typed: string) => {
+    const wish = await toWishlist.add(typed)
+    if (wish)
+      save((cur) => ({
+        fabrics: [...cur.fabrics, fabricRow({ wishId: wish.id })],
+      }))
+  }
 
   const fabricChoices: Choice[] = fabrics
     .filter(
-      (f) =>
-        !f.archived &&
-        !f.wish &&
-        !project.fabrics.some((x) => x.fabricId === f.id),
+      (f) => !f.archived && !project.fabrics.some((x) => x.fabricId === f.id),
     )
     .map((f) => {
-      const left = fabricLeft(f)
+      const left = leftOf(f)
       return {
         id: f.id,
         title: fabricTitle(f),
@@ -75,17 +96,13 @@ export default function FabricsSection({
               onClose={() => close?.()}
               empty="No tienes telas cargadas."
               choices={fabricChoices}
-              busy={busy}
+              busy={busy || toWishlist.adding}
               onPick={(fabricId) =>
                 save((cur) => ({
                   fabrics: [...cur.fabrics, fabricRow({ fabricId })],
                 }))
               }
-              onWanted={(wanted) =>
-                save((cur) => ({
-                  fabrics: [...cur.fabrics, fabricRow(wantedFrom(wanted))],
-                }))
-              }
+              onWanted={(wanted) => void addWanted(wanted)}
               createTo={createTo}
               createLabel="Crear tela nueva"
             />
@@ -96,12 +113,18 @@ export default function FabricsSection({
               const fabric = row.fabricId
                 ? fabrics.find((f) => f.id === row.fabricId)
                 : undefined
+              const wished = row.wishId !== null
+              const wish = wished
+                ? wishes.find((w) => w.id === row.wishId)
+                : undefined
               const name = fabric
                 ? fabricTitle(fabric)
                 : row.fabricId
                   ? 'Tela eliminada'
-                  : row.wanted
-              const left = fabric ? fabricLeft(fabric) : null
+                  : wished
+                    ? wishName(wish)
+                    : row.wanted
+              const left = fabric ? leftOf(fabric) : null
               const set = (change: Partial<typeof row>) =>
                 save((cur) => ({
                   fabrics: replace(cur.fabrics, i, {
@@ -132,18 +155,23 @@ export default function FabricsSection({
               )
               return (
                 <li
-                  key={row.fabricId ?? `wanted-${i}`}
+                  key={row.fabricId ?? row.wishId ?? `wanted-${i}`}
                   className={`${itemBox} space-y-2`}
                 >
                   <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
                     <div className="flex basis-full items-center gap-3 self-center @2xl:min-w-36 @2xl:flex-1 @2xl:basis-0">
                       <Thumb
-                        photo={fabric?.photos[0]?.thumb ?? row.cover}
+                        photo={
+                          fabric?.photos[0]?.thumb ??
+                          (wished ? wish?.cover : row.cover)
+                        }
                         icon={Layers}
                       />
                       <div className="min-w-0 flex-1">
                         <p className="font-medium">
-                          {fabric ? (
+                          {wished ? (
+                            <WishName wish={wish} />
+                          ) : fabric ? (
                             <Link
                               to={`/telas/${fabric.id}`}
                               className="text-brand underline"
@@ -156,7 +184,10 @@ export default function FabricsSection({
                             </span>
                           )}
                         </p>
-                        <SiteLink name={name} url={row.url} />
+                        <SiteLink
+                          name={name}
+                          url={wished ? (wish?.url ?? '') : row.url}
+                        />
                         {fabric && (
                           <p className="text-sm text-muted">
                             {[
@@ -169,28 +200,30 @@ export default function FabricsSection({
                               .join(' · ')}
                           </p>
                         )}
-                        <Status
-                          unit="m"
-                          left={left}
-                          toBuy={
-                            row.fabricId
-                              ? null
-                              : Math.max(
-                                  0,
-                                  (row.neededMeters ?? 0) -
-                                    (row.usedMeters ?? 0),
-                                )
-                          }
-                          missing={
-                            !fabric
-                              ? null
-                              : shortage(
-                                  row.neededMeters,
-                                  row.usedMeters ?? 0,
-                                  left,
-                                )
-                          }
-                        />
+                        {wished ? (
+                          <WishStatus
+                            wish={wish}
+                            unit="m"
+                            toBuy={toBuyMeters(row)}
+                          />
+                        ) : (
+                          <Status
+                            unit="m"
+                            left={left}
+                            toBuy={
+                              row.fabricId ? null : (toBuyMeters(row) ?? 0)
+                            }
+                            missing={
+                              !fabric
+                                ? null
+                                : shortage(
+                                    row.neededMeters,
+                                    row.usedMeters ?? 0,
+                                    left,
+                                  )
+                            }
+                          />
+                        )}
                       </div>
                     </div>
                     <SavedInput
@@ -215,7 +248,15 @@ export default function FabricsSection({
                       onSave={(v) => amount(v, (n) => set({ usedMeters: n }))}
                     />
                     <div className="ml-auto flex gap-3">
-                      {tools.buttons}
+                      {wished ? (
+                        <WishPhotoButton
+                          wish={wish}
+                          busy={busy}
+                          onWishSaved={onWishSaved}
+                        />
+                      ) : (
+                        tools.buttons
+                      )}
                       <Remove
                         label={`Quitar ${name}`}
                         busy={busy}
@@ -229,13 +270,20 @@ export default function FabricsSection({
                     </div>
                   </div>
                   {tools.panel}
+                  <BoughtButton
+                    wish={wish}
+                    busy={busy}
+                    onWishSaved={onWishSaved}
+                  />
                   {!row.fabricId && (
                     <StashPicker
                       label="Vincular a una tela tuya"
                       empty="No tienes telas para vincular."
                       choices={fabricChoices}
                       busy={busy}
-                      onPick={(fabricId) => set({ fabricId, wanted: '' })}
+                      onPick={(fabricId) =>
+                        set({ fabricId, wishId: null, wanted: '' })
+                      }
                     />
                   )}
                 </li>
@@ -243,6 +291,7 @@ export default function FabricsSection({
             })}
           </ul>
         </AddSection>
+        {toWishlist.error && <ErrorMessage>{toWishlist.error}</ErrorMessage>}
       </Section>
     </>
   )

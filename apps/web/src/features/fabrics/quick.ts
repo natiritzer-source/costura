@@ -8,7 +8,6 @@ export type Quick = {
   type: string
   meters: number | null
   widthCm: number | null
-  wish: boolean
 }
 
 export function quickFabric(q: Quick): FabricInput {
@@ -22,9 +21,8 @@ export function quickFabric(q: Quick): FabricInput {
     store: '',
     storeUrl: '',
     notes: '',
-    meters: q.wish ? null : q.meters,
+    meters: q.meters,
     widthCm: q.widthCm,
-    wish: q.wish,
     ease: s.ease ? { value: s.ease.value, source: 'suggested' } : null,
     care: null,
     shrinkage: null,

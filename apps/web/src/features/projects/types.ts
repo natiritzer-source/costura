@@ -60,6 +60,7 @@ export function splitLink(typed: string): { name: string; url: string } {
 // `wanted`). `use` says what it is for («delantero», «forro»).
 export type ProjectFabric = Linked & {
   fabricId: string | null
+  wishId: string | null // of the wishlist (CO-93)
   wanted: string
   use: string
   neededMeters: number | null
@@ -68,6 +69,7 @@ export type ProjectFabric = Linked & {
 // A notion from the stash or one to buy; amounts are in its own unit.
 export type ProjectNotion = Linked & {
   notionId: string | null
+  wishId: string | null // of the wishlist (CO-93)
   wanted: string
   neededAmount: number | null
   usedAmount: number | null
@@ -93,6 +95,7 @@ export type Purchase = {
   kind: PurchaseKind
   itemId: string | null
   meters: number | null
+  url: string // where to buy it (CO-93), or ''
 }
 export const MAX_TASKS = 100
 
@@ -116,6 +119,7 @@ export type Piece = {
 // A filament spool from the stash or one to buy, in grams.
 export type ProjectFilament = Linked & {
   filamentId: string | null
+  wishId: string | null // of the wishlist (CO-93)
   wanted: string
   use: string
   neededGrams: number | null
@@ -180,6 +184,7 @@ export function upgradeProject(p: Project): Project {
     // no longer exists: only today's fields are kept.
     fabrics: p.fabrics.map((f) => ({
       fabricId: f.fabricId,
+      wishId: f.wishId ?? null,
       wanted: f.wanted ?? '',
       use: f.use,
       neededMeters: f.neededMeters ?? null,
@@ -188,11 +193,15 @@ export function upgradeProject(p: Project): Project {
     })),
     notions: p.notions.map((n) => ({
       notionId: n.notionId,
+      wishId: n.wishId ?? null,
       wanted: n.wanted ?? '',
       neededAmount: n.neededAmount ?? null,
       usedAmount: n.usedAmount,
       ...linkOf(n),
     })),
     others: p.others.map((o) => ({ ...o, ...linkOf(o) })),
+    // Saved before the wishlist (CO-93).
+    filaments: p.filaments.map((f) => ({ ...f, wishId: f.wishId ?? null })),
+    purchases: p.purchases.map((x) => ({ ...x, url: x.url ?? '' })),
   }
 }

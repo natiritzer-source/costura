@@ -183,7 +183,6 @@ export default function FabricForm({
   const [widthCm, setWidthCm] = useState(numberText(seed?.widthCm ?? null))
   const [weight, setWeight] = useState<Weight | ''>(seed?.weight ?? '')
   const [gsm, setGsm] = useState(numberText(seed?.gsm ?? null))
-  const [wish, setWish] = useState(seed?.wish ?? false)
   const [structure, setStructure] = useState<Structure | ''>(
     seed?.structure ?? '',
   )
@@ -279,7 +278,6 @@ export default function FabricForm({
         drape: drape || null,
         sheerness: sheerness || null,
         archived: initial?.archived ?? false,
-        wish,
         log: initial?.log ?? [],
         scrap: initial?.scrap ?? null,
         ...numbers,
@@ -463,21 +461,6 @@ export default function FabricForm({
           )}
         </fieldset>
 
-        <label className="flex items-start gap-2">
-          <input
-            type="checkbox"
-            className="mt-1 size-4 accent-brand"
-            checked={wish}
-            onChange={(e) => setWish(e.target.checked)}
-          />
-          <span>
-            <span className="font-medium">Es un deseo</span>
-            <span className="block text-sm text-muted">
-              Todavía no la tienes: va a tu lista de deseos y no cuenta en tu
-              inventario.
-            </span>
-          </span>
-        </label>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Metros (largo)" htmlFor={`${id}-meters`}>
             <input

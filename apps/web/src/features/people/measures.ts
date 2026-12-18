@@ -1,5 +1,5 @@
 // Every measurement, grouped, with how to take it. Keys match MEASURE_KEYS.
-import type { MeasureKey } from './types.ts'
+import type { Kind, MeasureKey } from './types.ts'
 
 export type Measure = { key: MeasureKey; label: string; guide: string }
 export type MeasureGroup = { label: string; measures: Measure[] }
@@ -166,6 +166,68 @@ export const MEASURE_GROUPS: MeasureGroup[] = [
   },
 ]
 
+// For a cat or a dog (CO-84): what a coat, a harness or a cone needs.
+export const PET_GROUPS: MeasureGroup[] = [
+  {
+    label: 'Cuerpo',
+    measures: [
+      {
+        key: 'petNeck',
+        label: 'Contorno de cuello',
+        guide: 'Donde va el collar, dejando pasar dos dedos.',
+      },
+      {
+        key: 'petChest',
+        label: 'Contorno de pecho',
+        guide: 'Por la parte más ancha, justo detrás de las patas delanteras.',
+      },
+      {
+        key: 'petBelly',
+        label: 'Contorno de panza',
+        guide: 'Por delante de las patas traseras, sin apretar.',
+      },
+      {
+        key: 'petBack',
+        label: 'Largo de lomo',
+        guide:
+          'De pie, desde donde va el collar hasta el nacimiento de la cola.',
+      },
+      {
+        key: 'petNeckToChest',
+        label: 'Cuello a pecho',
+        guide:
+          'Por debajo, desde el collar hasta la línea del contorno de pecho.',
+      },
+    ],
+  },
+  {
+    label: 'Patas',
+    measures: [
+      {
+        key: 'petLegLength',
+        label: 'Largo de pata delantera',
+        guide: 'Desde la axila hasta el suelo.',
+      },
+      {
+        key: 'petLegGap',
+        label: 'Separación de patas delanteras',
+        guide: 'Por el pecho, de una pata delantera a la otra.',
+      },
+    ],
+  },
+]
+
+export const groupsFor = (kind: Kind) =>
+  kind === 'person' ? MEASURE_GROUPS : PET_GROUPS
+
+export const KIND_LABELS: Record<Kind, string> = {
+  person: 'Persona',
+  cat: 'Gato',
+  dog: 'Perro',
+}
+
 export const MEASURE_LABELS = Object.fromEntries(
-  MEASURE_GROUPS.flatMap((g) => g.measures.map((m) => [m.key, m.label])),
+  [...MEASURE_GROUPS, ...PET_GROUPS].flatMap((g) =>
+    g.measures.map((m) => [m.key, m.label]),
+  ),
 ) as Record<MeasureKey, string>

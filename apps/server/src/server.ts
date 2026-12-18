@@ -20,6 +20,8 @@ import { createLooseStore } from './loose/store.ts'
 import { createProjectStore } from './projects/store.ts'
 import { createYarnStore } from './yarns/store.ts'
 import { createFilamentStore } from './filaments/store.ts'
+import { moveWishFabrics } from './wishes/migrate.ts'
+import { createWishStore } from './wishes/store.ts'
 
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -55,16 +57,24 @@ export function createServer({
   backups?: Backups
 }) {
   const root = path.resolve(webDir)
+  const fabrics = createFabricStore(path.resolve(dataDir))
+  const projects = createProjectStore(path.resolve(dataDir))
+  const wishes = createWishStore(path.resolve(dataDir))
+  // Before answering, fabrics marked as a wish move to the wishlist (CO-93).
+  const ready = moveWishFabrics({ fabrics, projects, wishes }).catch(
+    (error: unknown) => console.error('Moving wishes failed:', error),
+  )
   const handleApi = createApi({
-    fabrics: createFabricStore(path.resolve(dataDir)),
+    fabrics,
     notions: createNotionStore(path.resolve(dataDir)),
     yarns: createYarnStore(path.resolve(dataDir)),
     filaments: createFilamentStore(path.resolve(dataDir)),
-    projects: createProjectStore(path.resolve(dataDir)),
+    projects,
     people: createPeopleStore(path.resolve(dataDir)),
     templates: createTemplateStore(path.resolve(dataDir)),
     collections: createCollectionsStore(path.resolve(dataDir)),
     loose: createLooseStore(path.resolve(dataDir)),
+    wishes,
     files: createFileStore(path.join(path.resolve(dataDir), 'files')),
     readPage,
     backups,
@@ -138,6 +148,7 @@ export function createServer({
         return res.end('ok\n')
       }
       if (pathname === '/api' || pathname.startsWith('/api/')) {
+        await ready
         return await handleApi(req, res, pathname)
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') {

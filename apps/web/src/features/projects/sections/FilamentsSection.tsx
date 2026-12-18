@@ -1,8 +1,9 @@
 // The filaments of a 3D project (CO-87): spools from the stash or to buy,
-// grams needed and used.
+// grams needed and used. What is to buy goes to the wishlist (CO-93).
 import { Disc3 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import AddSection from '../../../components/AddSection.tsx'
+import { ErrorMessage } from '../../../components/ui.tsx'
 import { itemBox } from '../../../components/classes.ts'
 import { materialLabel } from '../../filaments/catalog.ts'
 import { Swatch } from '../../filaments/FilamentCard.tsx'
@@ -10,15 +11,18 @@ import SpoolArt from '../../filaments/SpoolArt.tsx'
 import { filamentTitle, weightText } from '../../filaments/format.ts'
 import { gramsLeft } from '../../filaments/stock.ts'
 import type { Filament } from '../../filaments/types.ts'
+import type { Wish } from '../../wishes/types.ts'
+import { SiteLink } from '../LinkedTools.tsx'
 import { filamentRow } from '../print3d.ts'
 import { Remove, SavedInput } from '../RowInputs.tsx'
 import StashPicker, { StashPanel, type Choice } from '../StashPicker.tsx'
 import { Thumb } from '../Thumb.tsx'
 import { remaining, shortage, usedGrams } from '../usage.ts'
 import { useCovers } from '../useCovers.ts'
-import { wantedFrom } from '../rows.ts'
 import { Section, type SectionProps } from './shared.tsx'
 import { amount, numberText, replace } from './numbers.ts'
+import { useAddWish, wishName } from './wishes.ts'
+import { BoughtButton, WishName, WishStatus } from './wishRows.tsx'
 
 const num = (n: number) => n.toLocaleString('es', { maximumFractionDigits: 1 })
 
@@ -26,9 +30,17 @@ export default function FilamentsSection({
   project,
   projects,
   filaments,
+  wishes,
   busy,
   save,
-}: SectionProps & { filaments: Filament[] }) {
+  onWishSaved,
+}: SectionProps & {
+  filaments: Filament[]
+  wishes: Wish[]
+  // A wish made or changed here, so the screen knows it.
+  onWishSaved: (w: Wish) => void
+}) {
+  const toWishlist = useAddWish('filament', onWishSaved)
   useCovers(project.filaments, (change) =>
     save((cur) => ({ filaments: change(cur.filaments) })),
   )
@@ -71,16 +83,23 @@ export default function FilamentsSection({
             onClose={() => close?.()}
             empty="No tienes filamentos cargados."
             choices={choices}
-            busy={busy}
+            busy={busy || toWishlist.adding}
             onPick={(filamentId) =>
               save((cur) => ({
                 filaments: [...cur.filaments, filamentRow({ filamentId })],
               }))
             }
-            onWanted={(wanted) =>
-              save((cur) => ({
-                filaments: [...cur.filaments, filamentRow(wantedFrom(wanted))],
-              }))
+            onWanted={(typed) =>
+              void toWishlist.add(typed).then(
+                (wish) =>
+                  wish &&
+                  save((cur) => ({
+                    filaments: [
+                      ...cur.filaments,
+                      filamentRow({ wishId: wish.id }),
+                    ],
+                  })),
+              )
             }
             createTo="/filamentos/nuevo"
             createLabel="Cargar una bobina nueva"
@@ -92,11 +111,17 @@ export default function FilamentsSection({
             const spool = row.filamentId
               ? filaments.find((f) => f.id === row.filamentId)
               : undefined
+            const wished = row.wishId !== null
+            const wish = wished
+              ? wishes.find((w) => w.id === row.wishId)
+              : undefined
             const name = spool
               ? filamentTitle(spool)
               : row.filamentId
                 ? 'Filamento eliminado'
-                : row.wanted
+                : wished
+                  ? wishName(wish)
+                  : row.wanted
             const l = spool ? left(spool) : null
             const missing = spool
               ? shortage(row.neededGrams, row.usedGrams ?? 0, l)
@@ -110,7 +135,7 @@ export default function FilamentsSection({
               }))
             return (
               <li
-                key={row.filamentId ?? `wanted-${i}`}
+                key={row.filamentId ?? row.wishId ?? `wanted-${i}`}
                 className={`${itemBox} space-y-2`}
               >
                 <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
@@ -120,12 +145,17 @@ export default function FilamentsSection({
                         <SpoolArt hex={spool.colorHex} className="size-full" />
                       </span>
                     ) : (
-                      <Thumb photo={row.cover} icon={Disc3} />
+                      <Thumb
+                        photo={wished ? wish?.cover : row.cover}
+                        icon={Disc3}
+                      />
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="flex items-center gap-2 font-medium">
                         {spool && <Swatch hex={spool.colorHex} size="size-4" />}
-                        {spool ? (
+                        {wished ? (
+                          <WishName wish={wish} />
+                        ) : spool ? (
                           <Link
                             to={`/filamentos/${spool.id}`}
                             className="text-brand underline"
@@ -138,7 +168,21 @@ export default function FilamentsSection({
                           </span>
                         )}
                       </p>
-                      {!spool && row.filamentId === null ? (
+                      {wished && <SiteLink name={name} url={wish?.url ?? ''} />}
+                      {wished ? (
+                        <WishStatus
+                          wish={wish}
+                          unit="g"
+                          toBuy={
+                            row.neededGrams === null
+                              ? null
+                              : Math.max(
+                                  0,
+                                  row.neededGrams - (row.usedGrams ?? 0),
+                                )
+                          }
+                        />
+                      ) : !spool && row.filamentId === null ? (
                         <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
                           Por comprar
                           {row.neededGrams
@@ -191,13 +235,20 @@ export default function FilamentsSection({
                     />
                   </div>
                 </div>
+                <BoughtButton
+                  wish={wish}
+                  busy={busy}
+                  onWishSaved={onWishSaved}
+                />
                 {!row.filamentId && (
                   <StashPicker
                     label="Vincular a una bobina tuya"
                     empty="No tienes bobinas para vincular."
                     choices={choices}
                     busy={busy}
-                    onPick={(filamentId) => set({ filamentId, wanted: '' })}
+                    onPick={(filamentId) =>
+                      set({ filamentId, wishId: null, wanted: '' })
+                    }
                   />
                 )}
               </li>
@@ -205,6 +256,7 @@ export default function FilamentsSection({
           })}
         </ul>
       </AddSection>
+      {toWishlist.error && <ErrorMessage>{toWishlist.error}</ErrorMessage>}
     </Section>
   )
 }

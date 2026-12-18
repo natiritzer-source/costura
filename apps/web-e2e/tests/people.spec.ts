@@ -5,9 +5,9 @@ test('measurements: a person, two takes with changes, own measures, history, edi
   page,
 }) => {
   await page.goto('/medidas')
-  await page.getByRole('link', { name: 'Agregar persona' }).click()
+  await page.getByRole('link', { name: 'Agregar', exact: true }).click()
   await expect(page).toHaveURL(/\/medidas\/nueva$/)
-  await page.getByRole('button', { name: 'Guardar persona' }).click()
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
   await expect(page.getByText('Escribe el nombre.')).toBeVisible()
 
   // Name, notes and the first take, all on one page.
@@ -21,7 +21,7 @@ test('measurements: a person, two takes with changes, own measures, history, edi
   await page.getByRole('button', { name: 'Agregar medida propia' }).click()
   await page.getByLabel('Nombre de la medida').fill('Largo de falda')
   await page.getByLabel('Centímetros').fill('60')
-  await page.getByRole('button', { name: 'Guardar persona' }).click()
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Tía Rosa' })).toBeVisible()
   await expect(page.getByText('Medidas del 10 de enero de 2026')).toBeVisible()
   await expect(
@@ -104,7 +104,7 @@ test('measurements: a person can be saved with only the name', async ({
 }) => {
   await page.goto('/medidas/nueva')
   await page.getByLabel('Nombre', { exact: true }).fill('Prima Ana')
-  await page.getByRole('button', { name: 'Guardar persona' }).click()
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Prima Ana' })).toBeVisible()
   await expect(page.getByText('Sin medidas todavía')).toBeVisible()
   const personId = page.url().split('/').at(-1)!
@@ -118,7 +118,7 @@ test('a size by eye, and one recommended from the measurements', async ({
   await page.goto('/medidas/nueva')
   await page.getByLabel('Nombre', { exact: true }).fill('Talle de prueba')
   await page.getByLabel('Talle a ojo').fill('M')
-  await page.getByRole('button', { name: 'Guardar persona' }).click()
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
   const size = page.getByRole('region', { name: 'Talle' })
   await expect(size.getByText('M a ojo')).toBeVisible()
   const id = page.url().split('/').at(-1)!

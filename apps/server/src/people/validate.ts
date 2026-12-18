@@ -8,6 +8,7 @@ import {
   validator,
 } from '../shared/validate.ts'
 import {
+  KINDS,
   MEASURE_KEYS,
   SIZE_TABLES,
   type MeasureKey,
@@ -34,8 +35,10 @@ function values(value: unknown): Partial<Record<MeasureKey, number>> {
 export const validatePersonInput = validator<PersonInput>(
   (b) => ({
     name: text(b.name, 'Nombre', 60, true),
+    kind: oneOf(b.kind, KINDS, 'Quién es') ?? 'person',
+    // A cat or a dog is never «yo».
     isMe:
-      b.isMe === undefined
+      b.isMe === undefined || (b.kind !== undefined && b.kind !== 'person')
         ? false
         : typeof b.isMe === 'boolean'
           ? b.isMe

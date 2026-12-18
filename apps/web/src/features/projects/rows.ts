@@ -10,6 +10,7 @@ export const fabricRow = (
   change: Partial<ProjectFabric> = {},
 ): ProjectFabric => ({
   fabricId: null,
+  wishId: null,
   wanted: '',
   use: '',
   neededMeters: null,
@@ -23,6 +24,7 @@ export const notionRow = (
   change: Partial<ProjectNotion> = {},
 ): ProjectNotion => ({
   notionId: null,
+  wishId: null,
   wanted: '',
   neededAmount: null,
   usedAmount: null,

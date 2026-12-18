@@ -40,6 +40,7 @@ export const filamentRow = (
   change: Partial<ProjectFilament> = {},
 ): ProjectFilament => ({
   filamentId: null,
+  wishId: null,
   wanted: '',
   use: '',
   neededGrams: null,

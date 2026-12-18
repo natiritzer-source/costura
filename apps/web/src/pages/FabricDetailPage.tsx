@@ -5,16 +5,10 @@ import {
   ArrowLeft,
   Copy,
   Pencil,
-  ShoppingBag,
   Trash2,
 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import {
-  buttonDanger,
-  buttonPrimary,
-  buttonSecondary,
-  card,
-} from '../components/classes.ts'
+import { buttonDanger, buttonSecondary, card } from '../components/classes.ts'
 import { commonFacts } from '../components/commonDraft.ts'
 import ConfirmDialog from '../components/ConfirmDialog.tsx'
 import {
@@ -165,32 +159,8 @@ function Details({ initial }: { initial: Fabric }) {
           {fabric.archived && (
             <p className="mt-1 text-sm font-medium text-muted">Archivada</p>
           )}
-          {fabric.wish && (
-            <p className="mt-1 text-sm font-medium text-brand">
-              En tu lista de deseos
-            </p>
-          )}
         </div>
         <div className="flex flex-wrap gap-2">
-          {fabric.wish && (
-            <button
-              type="button"
-              className={buttonPrimary}
-              disabled={busy}
-              onClick={() =>
-                run(async () => {
-                  await updateFabric(fabric.id, {
-                    ...toInput(fabric),
-                    wish: false,
-                  })
-                  navigate(`/telas/${fabric.id}/editar`)
-                })
-              }
-            >
-              <ShoppingBag className="size-4" aria-hidden />
-              Ya la compré
-            </button>
-          )}
           <Link to={`/telas/${fabric.id}/editar`} className={buttonSecondary}>
             <Pencil className="size-4" aria-hidden />
             Editar
@@ -287,25 +257,23 @@ function Details({ initial }: { initial: Fabric }) {
         </section>
       </div>
 
-      {!fabric.wish && (
-        <MeterLog
-          fabric={fabric}
-          busy={busy}
-          onSave={async (change) => {
-            setBusy(true)
-            try {
-              setFabric(
-                await updateFabric(fabric.id, {
-                  ...toInput(fabric),
-                  ...change,
-                }),
-              )
-            } finally {
-              setBusy(false)
-            }
-          }}
-        />
-      )}
+      <MeterLog
+        fabric={fabric}
+        busy={busy}
+        onSave={async (change) => {
+          setBusy(true)
+          try {
+            setFabric(
+              await updateFabric(fabric.id, {
+                ...toInput(fabric),
+                ...change,
+              }),
+            )
+          } finally {
+            setBusy(false)
+          }
+        }}
+      />
 
       <section className="rounded-xl border border-hint-line bg-hint px-5 py-3">
         <h2 className="pt-2 text-lg font-semibold">Para trabajarla</h2>

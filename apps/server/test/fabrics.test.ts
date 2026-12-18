@@ -32,7 +32,6 @@ const input = (over: Partial<FabricInput> = {}): FabricInput => ({
   sheerness: null,
   log: [],
   scrap: null,
-  wish: false,
   archived: false,
   price: null,
   purchasedAt: '',
@@ -326,24 +325,19 @@ test('the meter log and the scrap are kept and checked', async () => {
   }
 })
 
-test('a quick fabric needs only a name or a type, and can be a wish', async () => {
+test('a quick fabric needs only a name or a type', async () => {
   const named = await send(
     base,
     'POST',
-    input({ type: '', name: 'Seda de la feria', wish: true, meters: null }),
+    input({ type: '', name: 'Seda de la feria', meters: null }),
   )
   assert.equal(named.status, 201)
   const f = (await named.json()) as FabricInput
   assert.equal(f.type, '')
-  assert.equal(f.wish, true)
   const res = await send(base, 'POST', input({ type: '', name: '' }))
   assert.equal(res.status, 400)
   assert.match(
     ((await res.json()) as { error: string }).error,
     /nombre o elige el tipo/,
-  )
-  assert.equal(
-    (await send(base, 'POST', { ...input(), wish: 'sí' })).status,
-    400,
   )
 })

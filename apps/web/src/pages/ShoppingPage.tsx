@@ -266,6 +266,7 @@ export default function ShoppingPage() {
         kind: 'other',
         itemId: null,
         meters: null,
+        url: '',
       })
       setData((d) => ({ loose: [...d.loose, item] }))
     })

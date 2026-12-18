@@ -19,7 +19,6 @@ export type Filters = {
   location: string
   tag: string
   archived: boolean
-  wish: boolean
   // «Más filtros» (CO-41).
   structure: Structure | ''
   print: Print | ''
@@ -38,7 +37,6 @@ export const NO_FILTERS: Filters = {
   location: '',
   tag: '',
   archived: false,
-  wish: false,
   structure: '',
   print: '',
   stretch: '',
@@ -72,7 +70,6 @@ export function filterFabrics(fabrics: Fabric[], filters: Filters): Fabric[] {
   return fabrics.filter(
     (f) =>
       f.archived === filters.archived &&
-      f.wish === filters.wish &&
       (!filters.type || typeKey(f.type) === filters.type) &&
       (!filters.fiber ||
         normalize(mainFiber(f) ?? '') === normalize(filters.fiber)) &&

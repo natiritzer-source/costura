@@ -14,13 +14,11 @@ test('the menu is grouped like Threadloop, Telas, Lanas and Mercería together',
     'Lanas',
     'Mercería',
     'Filamentos',
+    'Wishlist',
     /Proyectos/,
-    /Patrones/,
-    /Tareas y compras/,
     /Medidas/,
-    /Estadísticas/,
   ])
-  for (const group of ['Inventario', 'Costura', 'Tú'])
+  for (const group of ['Inventario', 'Deseos', 'Costura', 'Tú'])
     await expect(nav.getByText(group, { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Ajustes' })).toBeVisible()
 })

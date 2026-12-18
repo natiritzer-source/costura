@@ -21,6 +21,8 @@ import { validateFabricInput } from './fabrics/validate.ts'
 import type { CollectionsStore } from './collections/store.ts'
 import type { LooseStore } from './loose/store.ts'
 import { validateLooseInput } from './loose/validate.ts'
+import type { WishStore } from './wishes/store.ts'
+import { validateWishInput } from './wishes/validate.ts'
 import { validateCollectionInput } from './collections/validate.ts'
 import type { TemplateStore } from './templates/store.ts'
 import { validateTemplateInput } from './templates/validate.ts'
@@ -177,6 +179,10 @@ function fileIds(item: object): string[] {
       ...filaments,
     ].flatMap((r) => (r.cover ? [r.cover] : [])),
     ...[...patterns, ...models].flatMap((p) => p.files.map((f) => f.id)),
+    // A wish's own picture (CO-93).
+    ...('cover' in item && typeof item.cover === 'string' && item.cover
+      ? [item.cover]
+      : []),
   ]
 }
 // What a client sends for an item: everything but id and dates.
@@ -202,6 +208,7 @@ export function createApi({
   templates,
   collections,
   loose,
+  wishes,
   files,
   readPage,
   backups,
@@ -215,6 +222,7 @@ export function createApi({
   templates: TemplateStore
   collections: CollectionsStore
   loose: LooseStore
+  wishes: WishStore
   files: FileStore
   readPage: PageReader
   backups?: Backups
@@ -231,6 +239,7 @@ export function createApi({
     ...(await yarns.list()),
     ...(await filaments.list()),
     ...(await projects.list()),
+    ...(await wishes.list()),
   ]
 
   // Deletes the files of `before` that nothing uses any more.
@@ -387,6 +396,12 @@ export function createApi({
       'Esta tarea o compra no existe.',
     ),
     ...collection(
+      '/api/wishes',
+      wishes,
+      validateWishInput,
+      'Este deseo no existe.',
+    ),
+    ...collection(
       '/api/task-templates',
       templates,
       validateTemplateInput,
@@ -405,6 +420,7 @@ export function createApi({
             if (other.isMe && other.id !== person.id)
               await people.update(other.id, {
                 name: other.name,
+                kind: other.kind,
                 notes: other.notes,
                 size: other.size,
                 sizeTable: other.sizeTable,
@@ -451,6 +467,7 @@ export function createApi({
               taskTemplates: await templates.list(),
               collections: await collections.list(),
               loose: await loose.list(),
+              wishes: await wishes.list(),
             },
           }
         },

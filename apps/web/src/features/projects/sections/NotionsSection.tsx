@@ -1,8 +1,10 @@
 // Notions of a sewing or knitting project: from the stash or to buy (CO-87).
+// What is to buy goes to the wishlist (CO-93).
 import { Package } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { itemBox } from '../../../components/classes.ts'
 import AddSection from '../../../components/AddSection.tsx'
+import { ErrorMessage } from '../../../components/ui.tsx'
 import {
   amountText,
   mainUnit,
@@ -10,16 +12,24 @@ import {
   withUsed,
 } from '../../notions/format.ts'
 import type { Notion } from '../../notions/types.ts'
+import type { Wish } from '../../wishes/types.ts'
 import { SiteLink } from '../LinkedTools.tsx'
 import { Remove, SavedInput } from '../RowInputs.tsx'
 import { Thumb } from '../Thumb.tsx'
-import { notionRow, wantedFrom } from '../rows.ts'
+import { notionRow } from '../rows.ts'
 import StashPicker, { StashPanel, type Choice } from '../StashPicker.tsx'
 import { useCovers } from '../useCovers.ts'
 import { shortage, usedAmount } from '../usage.ts'
 import { Section, Status, type SectionProps } from './shared.tsx'
 import { amount, numberText, replace } from './numbers.ts'
 import { useLinkTools } from './useLinkTools.tsx'
+import { useAddWish, wishName } from './wishes.ts'
+import {
+  BoughtButton,
+  WishName,
+  WishPhotoButton,
+  WishStatus,
+} from './wishRows.tsx'
 
 export default function NotionsSection({
   project,
@@ -27,13 +37,19 @@ export default function NotionsSection({
   busy,
   save,
   notions,
+  wishes,
   createTo,
+  onWishSaved,
 }: SectionProps & {
   notions: Notion[]
+  wishes: Wish[]
   // «Crear mercería nueva», only for a saved project without changes.
   createTo?: string
+  // A wish made or changed here, so the screen knows it.
+  onWishSaved: (w: Wish) => void
 }) {
   const { linkTools, closeEditing } = useLinkTools(busy)
+  const toWishlist = useAddWish('notion', onWishSaved)
   useCovers(project.notions, (change) =>
     save((cur) => ({ notions: change(cur.notions) })),
   )
@@ -71,16 +87,20 @@ export default function NotionsSection({
               onClose={() => close?.()}
               empty="No tienes mercería cargada."
               choices={notionChoices}
-              busy={busy}
+              busy={busy || toWishlist.adding}
               onPick={(notionId) =>
                 save((cur) => ({
                   notions: [...cur.notions, notionRow({ notionId })],
                 }))
               }
-              onWanted={(wanted) =>
-                save((cur) => ({
-                  notions: [...cur.notions, notionRow(wantedFrom(wanted))],
-                }))
+              onWanted={(typed) =>
+                void toWishlist.add(typed).then(
+                  (wish) =>
+                    wish &&
+                    save((cur) => ({
+                      notions: [...cur.notions, notionRow({ wishId: wish.id })],
+                    })),
+                )
               }
               createTo={createTo}
               createLabel="Crear mercería nueva"
@@ -92,15 +112,25 @@ export default function NotionsSection({
               const notion = row.notionId
                 ? notions.find((n) => n.id === row.notionId)
                 : undefined
+              const wished = row.wishId !== null
+              const wish = wished
+                ? wishes.find((w) => w.id === row.wishId)
+                : undefined
               const name = notion
                 ? notionTitle(notion)
                 : row.notionId
                   ? 'Mercería eliminada'
-                  : row.wanted
+                  : wished
+                    ? wishName(wish)
+                    : row.wanted
               const unit = notion ? mainUnit(notion) : null
               const spool = unit?.key === 'fullness'
               const left = notion ? notionLeft(notion) : null
-              const unitText = unit && !spool ? unit.unit : ''
+              const unitText = wished
+                ? 'unidades'
+                : unit && !spool
+                  ? unit.unit
+                  : ''
               const set = (change: Partial<typeof row>) =>
                 save((cur) => ({
                   notions: replace(cur.notions, i, {
@@ -131,18 +161,23 @@ export default function NotionsSection({
               )
               return (
                 <li
-                  key={row.notionId ?? `wanted-${i}`}
+                  key={row.notionId ?? row.wishId ?? `wanted-${i}`}
                   className={`${itemBox} space-y-2`}
                 >
                   <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
                     <div className="flex basis-full items-center gap-3 self-center @2xl:min-w-36 @2xl:flex-1 @2xl:basis-0">
                       <Thumb
-                        photo={notion?.photos[0]?.thumb ?? row.cover}
+                        photo={
+                          notion?.photos[0]?.thumb ??
+                          (wished ? wish?.cover : row.cover)
+                        }
                         icon={Package}
                       />
                       <div className="min-w-0 flex-1">
                         <p className="font-medium">
-                          {notion ? (
+                          {wished ? (
+                            <WishName wish={wish} />
+                          ) : notion ? (
                             <Link
                               to={`/merceria/${notion.id}`}
                               className="text-brand underline"
@@ -155,8 +190,24 @@ export default function NotionsSection({
                             </span>
                           )}
                         </p>
-                        <SiteLink name={name} url={row.url} />
-                        {spool ? (
+                        <SiteLink
+                          name={name}
+                          url={wished ? (wish?.url ?? '') : row.url}
+                        />
+                        {wished ? (
+                          <WishStatus
+                            wish={wish}
+                            unit="unidades"
+                            toBuy={
+                              row.neededAmount === null
+                                ? null
+                                : Math.max(
+                                    0,
+                                    row.neededAmount - (row.usedAmount ?? 0),
+                                  )
+                            }
+                          />
+                        ) : spool ? (
                           <p className="text-sm text-muted">
                             {amountText(notion!)} · lo que queda se anota en el
                             carretel
@@ -210,7 +261,15 @@ export default function NotionsSection({
                       </>
                     )}
                     <div className="ml-auto flex gap-3">
-                      {tools.buttons}
+                      {wished ? (
+                        <WishPhotoButton
+                          wish={wish}
+                          busy={busy}
+                          onWishSaved={onWishSaved}
+                        />
+                      ) : (
+                        tools.buttons
+                      )}
                       <Remove
                         label={`Quitar ${name}`}
                         busy={busy}
@@ -224,13 +283,20 @@ export default function NotionsSection({
                     </div>
                   </div>
                   {tools.panel}
+                  <BoughtButton
+                    wish={wish}
+                    busy={busy}
+                    onWishSaved={onWishSaved}
+                  />
                   {!row.notionId && (
                     <StashPicker
                       label="Vincular a mercería tuya"
                       empty="No tienes mercería para vincular."
                       choices={notionChoices}
                       busy={busy}
-                      onPick={(notionId) => set({ notionId, wanted: '' })}
+                      onPick={(notionId) =>
+                        set({ notionId, wishId: null, wanted: '' })
+                      }
                     />
                   )}
                 </li>
@@ -238,6 +304,7 @@ export default function NotionsSection({
             })}
           </ul>
         </AddSection>
+        {toWishlist.error && <ErrorMessage>{toWishlist.error}</ErrorMessage>}
       </Section>
     </>
   )

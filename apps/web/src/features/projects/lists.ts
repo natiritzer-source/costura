@@ -4,7 +4,8 @@ import { stockMeters } from '../fabrics/stock.ts'
 import type { Fabric } from '../fabrics/types.ts'
 import { mainUnit, notionTitle } from '../notions/format.ts'
 import type { Notion } from '../notions/types.ts'
-import type { Project, Purchase, Task } from './types.ts'
+import type { Wish } from '../wishes/types.ts'
+import type { Project, ProjectFabric, Purchase, Task } from './types.ts'
 import { remaining, shortage, usedAmount, usedMeters } from './usage.ts'
 
 type Using = Pick<Project, 'id' | 'title' | 'fabrics' | 'notions'>
@@ -25,12 +26,21 @@ export const newPurchase = (change: Partial<Purchase> = {}): Purchase => ({
   kind: 'other',
   itemId: null,
   meters: null,
+  url: '',
   ...change,
 })
 
 // What is left of a fabric or notion after every project; null when unknown.
 export const fabricLeft = (f: Fabric, projects: Using[]) =>
   remaining(stockMeters(f), usedMeters(f.id, projects))?.left ?? null
+
+// What a fabric row still needs to buy: needed minus used; null when unknown.
+export const toBuyMeters = (
+  row: Pick<ProjectFabric, 'neededMeters' | 'usedMeters'>,
+) =>
+  row.neededMeters === null
+    ? null
+    : round(Math.max(0, row.neededMeters - (row.usedMeters ?? 0)))
 
 export function notionLeft(n: Notion, projects: Using[]) {
   const main = mainUnit(n).key
@@ -41,23 +51,43 @@ export function notionLeft(n: Notion, projects: Using[]) {
 
 const num = (n: number) => n.toLocaleString('es', { maximumFractionDigits: 2 })
 
-// What the materials say is still to buy, as purchases: rows to buy and what
-// is missing of a fabric or notion you have. Leaves out what the list has.
+// What the materials say is still to buy, as purchases: rows to buy, wishes
+// not bought yet (CO-93), and what is missing of a fabric or notion you have.
+// Leaves out what the list has.
 export function missingPurchases(
   project: Using & Pick<Project, 'purchases'>,
   fabrics: Fabric[],
   notions: Notion[],
   projects: Using[],
+  wishes: Wish[] = [],
 ): Purchase[] {
   const all = [...projects.filter((p) => p.id !== project.id), project as Using]
   const found: Purchase[] = []
+  const wished = (id: string | null) =>
+    id ? wishes.find((w) => w.id === id && !w.bought) : undefined
   for (const row of project.fabrics) {
+    if (!row.fabricId && row.wishId) {
+      const w = wished(row.wishId)
+      if (w)
+        found.push(
+          newPurchase({
+            text: w.name,
+            kind: 'fabric',
+            meters: toBuyMeters(row) || null,
+            url: w.url,
+          }),
+        )
+      continue
+    }
     if (!row.fabricId) {
-      const meters = row.neededMeters
-        ? round(Math.max(0, row.neededMeters - (row.usedMeters ?? 0)))
-        : null
       if (row.wanted)
-        found.push(newPurchase({ text: row.wanted, kind: 'fabric', meters }))
+        found.push(
+          newPurchase({
+            text: row.wanted,
+            kind: 'fabric',
+            meters: toBuyMeters(row) || null,
+          }),
+        )
       continue
     }
     const f = fabrics.find((x) => x.id === row.fabricId)
@@ -78,6 +108,12 @@ export function missingPurchases(
       )
   }
   for (const row of project.notions) {
+    if (!row.notionId && row.wishId) {
+      const w = wished(row.wishId)
+      if (w)
+        found.push(newPurchase({ text: w.name, kind: 'notion', url: w.url }))
+      continue
+    }
     if (!row.notionId) {
       if (row.wanted)
         found.push(newPurchase({ text: row.wanted, kind: 'notion' }))

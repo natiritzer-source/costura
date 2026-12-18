@@ -6,9 +6,11 @@ import {
   newPurchase,
   newTask,
   pendingTotal,
+  toBuyMeters,
   withTemplate,
 } from './lists.ts'
-import { fabricRow } from './rows.ts'
+import type { Wish } from '../wishes/types.ts'
+import { fabricRow, notionRow } from './rows.ts'
 import type { Project } from './types.ts'
 
 const fabric = (over: Partial<Fabric>): Fabric => ({
@@ -90,4 +92,62 @@ test('a template adds its tasks without repeating', () => {
     ),
     ['Prelavar la tela', 'Cortar', 'Coser'],
   )
+})
+
+// CO-93: what is to buy lives in the wishlist.
+const wish = (over: Partial<Wish>): Wish => ({
+  id: 'w1',
+  kind: 'fabric',
+  name: 'Gabardina azul',
+  url: 'https://www.telas.com/gabardina-azul',
+  cover: null,
+  bought: false,
+  quantity: null,
+  createdAt: '',
+  updatedAt: '',
+  ...over,
+})
+
+test('a wish not bought becomes a purchase with its link, once', () => {
+  const p = project({
+    fabrics: [fabricRow({ wishId: 'w1', neededMeters: 2.5, usedMeters: 0.5 })],
+    notions: [notionRow({ wishId: 'w2' })],
+  })
+  const wishes = [
+    wish({}),
+    wish({ id: 'w2', kind: 'notion', name: 'Cierre', url: '' }),
+  ]
+  const found = missingPurchases(p, [], [], [], wishes)
+  assert.deepEqual(
+    found.map((x) => [x.text, x.kind, x.itemId, x.meters, x.url]),
+    [
+      [
+        'Gabardina azul',
+        'fabric',
+        null,
+        2,
+        'https://www.telas.com/gabardina-azul',
+      ],
+      ['Cierre', 'notion', null, null, ''],
+    ],
+  )
+  assert.deepEqual(
+    missingPurchases({ ...p, purchases: found }, [], [], [], wishes),
+    [],
+  )
+})
+
+test('a wish bought or deleted is not to buy', () => {
+  const p = project({ fabrics: [fabricRow({ wishId: 'w1', neededMeters: 1 })] })
+  assert.deepEqual(
+    missingPurchases(p, [], [], [], [wish({ bought: true })]),
+    [],
+  )
+  assert.deepEqual(missingPurchases(p, [], [], [], []), [])
+})
+
+test('toBuyMeters is what is needed and not used yet', () => {
+  assert.equal(toBuyMeters({ neededMeters: null, usedMeters: 1 }), null)
+  assert.equal(toBuyMeters({ neededMeters: 2.5, usedMeters: null }), 2.5)
+  assert.equal(toBuyMeters({ neededMeters: 1, usedMeters: 3 }), 0)
 })

@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react'
-import { LayoutGrid, List, Plus, Search, SlidersHorizontal } from 'lucide-react'
+import {
+  Heart,
+  LayoutGrid,
+  List,
+  Plus,
+  Search,
+  SlidersHorizontal,
+} from 'lucide-react'
 import { Link } from 'react-router-dom'
 import {
   buttonPrimary,
@@ -113,32 +120,32 @@ export default function FabricsListPage() {
   const projects = useProjects()
   const active = fabrics.filter((f) => !f.archived)
   const archivedCount = fabrics.length - active.length
-  const wishCount = active.filter((f) => f.wish).length
   const shown = sortFabrics(filterFabrics(fabrics, filters), order)
-  const pool = fabrics.filter(
-    (f) => f.archived === filters.archived && f.wish === filters.wish,
-  ).length
+  const pool = fabrics.filter((f) => f.archived === filters.archived).length
   const one = pool === 1
-  const noun = filters.wish
+  const noun = filters.archived
     ? one
-      ? 'deseo'
-      : 'deseos'
-    : filters.archived
-      ? one
-        ? 'archivada'
-        : 'archivadas'
-      : one
-        ? 'tela'
-        : 'telas'
+      ? 'archivada'
+      : 'archivadas'
+    : one
+      ? 'tela'
+      : 'telas'
 
   return (
     <Page>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold tracking-tight">Telas</h1>
-        <Link to="/telas/nueva" className={buttonPrimary}>
-          <Plus className="size-5" aria-hidden />
-          Agregar tela
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          {/* What you want to buy lives apart, in the wishlist (CO-93). */}
+          <Link to="/wishlist?nuevo=fabric" className={buttonSecondary}>
+            <Heart className="size-5" aria-hidden />
+            Agregar a la wishlist
+          </Link>
+          <Link to="/telas/nueva" className={buttonPrimary}>
+            <Plus className="size-5" aria-hidden />
+            Agregar tela
+          </Link>
+        </div>
       </div>
 
       {state.kind === 'loading' && (
@@ -254,17 +261,6 @@ export default function FabricsListPage() {
                 <SlidersHorizontal className="size-4" aria-hidden />
                 Más filtros
               </button>
-              {(wishCount > 0 || filters.wish) && (
-                <label className="flex items-center gap-2 px-1 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={filters.wish}
-                    onChange={(e) => set({ wish: e.target.checked })}
-                    className="size-4 accent-brand"
-                  />
-                  Lista de deseos ({wishCount})
-                </label>
-              )}
               {archivedCount > 0 && (
                 <label className="flex items-center gap-2 px-1 text-sm">
                   <input
@@ -388,7 +384,6 @@ export default function FabricsListPage() {
                   setFilters({
                     ...NO_FILTERS,
                     archived: filters.archived,
-                    wish: filters.wish,
                   })
                 }
               >
@@ -422,7 +417,6 @@ export default function FabricsListPage() {
                 setFilters({
                   ...NO_FILTERS,
                   archived: filters.archived,
-                  wish: filters.wish,
                 })
               }
             >

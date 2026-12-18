@@ -12,7 +12,8 @@ import MeasureFields from './MeasureFields.tsx'
 import SizeFields, { type SizeDraft } from './SizeFields.tsx'
 import { draftFrom, saveTake } from './takeDraft.ts'
 import { currentTake } from './takes.ts'
-import type { Person, PersonInput } from './types.ts'
+import { groupsFor, KIND_LABELS } from './measures.ts'
+import { KINDS, type Kind, type Person, type PersonInput } from './types.ts'
 
 export default function PersonForm({
   person,
@@ -28,6 +29,8 @@ export default function PersonForm({
   const id = useId()
   const last = currentTake(person?.takes ?? [])
   const [name, setName] = useState(person?.name ?? '')
+  const [kind, setKind] = useState<Kind>(person?.kind ?? 'person')
+  const pet = kind !== 'person'
   const [isMe, setIsMe] = useState(person?.isMe ?? false)
   const [notes, setNotes] = useState(person?.notes ?? '')
   const [size, setSize] = useState<SizeDraft>({
@@ -43,11 +46,28 @@ export default function PersonForm({
     event.preventDefault()
     setError(null)
     if (!name.trim()) return setError('Escribe el nombre.')
-    const saved = saveTake(person?.takes ?? [], initial, draft)
+    // Only the measures of what it is: switching to «Gato» drops a bust.
+    const keys = new Set<string>(
+      groupsFor(kind).flatMap((g) => g.measures.map((m) => m.key)),
+    )
+    const own = {
+      ...draft,
+      values: Object.fromEntries(
+        Object.entries(draft.values).filter(([k]) => keys.has(k)),
+      ),
+    }
+    const saved = saveTake(person?.takes ?? [], initial, own)
     if ('error' in saved) return setError(saved.error)
     setSaving(true)
     try {
-      await onSave({ name: name.trim(), isMe, notes, ...size, ...saved })
+      await onSave({
+        name: name.trim(),
+        kind,
+        isMe: pet ? false : isMe,
+        notes,
+        ...(pet ? { size: size.size, sizeTable: null } : size),
+        ...saved,
+      })
     } catch (e) {
       setError((e as Error).message)
       setSaving(false)
@@ -57,6 +77,23 @@ export default function PersonForm({
   return (
     <form onSubmit={submit} className="space-y-6" noValidate>
       <section className={`${card} space-y-4 p-5`}>
+        <fieldset className="space-y-2">
+          <legend className="font-medium">Quién es</legend>
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            {KINDS.map((k) => (
+              <label key={k} className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name={`${id}-kind`}
+                  className="accent-brand"
+                  checked={kind === k}
+                  onChange={() => setKind(k)}
+                />
+                {KIND_LABELS[k]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <div className="space-y-1">
           <label htmlFor={`${id}-name`} className="font-medium">
             Nombre
@@ -66,20 +103,22 @@ export default function PersonForm({
             className={input}
             value={name}
             maxLength={60}
-            placeholder="Por ejemplo «Mamá»"
+            placeholder={pet ? 'Por ejemplo «Michi»' : 'Por ejemplo «Mamá»'}
             onChange={(e) => setName(e.target.value)}
           />
         </div>
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            className="size-4 accent-brand"
-            checked={isMe}
-            onChange={(e) => setIsMe(e.target.checked)}
-          />
-          Soy yo
-        </label>
-        {person && (
+        {!pet && (
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              className="size-4 accent-brand"
+              checked={isMe}
+              onChange={(e) => setIsMe(e.target.checked)}
+            />
+            Soy yo
+          </label>
+        )}
+        {person && !pet && (
           <p className="text-sm text-muted">
             Solo una persona puede ser «yo»: si marcas esta, la otra deja de
             serlo.
@@ -94,17 +133,30 @@ export default function PersonForm({
             className={`${input} min-h-28`}
             value={notes}
             maxLength={5000}
-            placeholder="Ajustes que siempre haces, cómo le gusta la ropa, talles que le quedan bien…"
+            placeholder={
+              pet
+                ? 'Qué ropa tolera, alergias, talle que le queda bien…'
+                : 'Ajustes que siempre haces, cómo le gusta la ropa, talles que le quedan bien…'
+            }
             onChange={(e) => setNotes(e.target.value)}
           />
         </div>
       </section>
 
-      <h2 className="text-2xl font-bold tracking-tight">Medidas y talle</h2>
-      <section className={`${card} p-5`} aria-label="Talle">
-        <SizeFields value={size} measures={draft.values} onChange={setSize} />
-      </section>
-      <MeasureFields draft={draft} onChange={setDraft} lastDate={last?.date} />
+      <h2 className="text-2xl font-bold tracking-tight">
+        {pet ? 'Medidas' : 'Medidas y talle'}
+      </h2>
+      {!pet && (
+        <section className={`${card} p-5`} aria-label="Talle">
+          <SizeFields value={size} measures={draft.values} onChange={setSize} />
+        </section>
+      )}
+      <MeasureFields
+        kind={kind}
+        draft={draft}
+        onChange={setDraft}
+        lastDate={last?.date}
+      />
 
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <div className="flex gap-2">

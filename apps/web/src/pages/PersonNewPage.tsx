@@ -7,9 +7,11 @@ export default function PersonNewPage() {
   const navigate = useNavigate()
   return (
     <Page>
-      <h1 className="text-3xl font-bold tracking-tight">Agregar persona</h1>
+      <h1 className="text-3xl font-bold tracking-tight">
+        Agregar persona o mascota
+      </h1>
       <PersonForm
-        submitLabel="Guardar persona"
+        submitLabel="Guardar"
         cancelTo="/medidas"
         onSave={async (input) => {
           const person = await createPerson(input)

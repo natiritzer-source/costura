@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { MEASURE_GROUPS } from './measures.ts'
+import { MEASURE_GROUPS, PET_GROUPS } from './measures.ts'
 import {
   changes,
   currentTake,
@@ -18,10 +18,10 @@ const take = (
 ): Take => ({ id, date, values, custom })
 
 test('the catalog names every measurement the model knows, once', () => {
-  const keys = MEASURE_GROUPS.flatMap((g) => g.measures.map((m) => m.key))
+  const all = [...MEASURE_GROUPS, ...PET_GROUPS].flatMap((g) => g.measures)
+  const keys = all.map((m) => m.key)
   assert.deepEqual([...keys].sort(), [...MEASURE_KEYS].sort())
-  for (const m of MEASURE_GROUPS.flatMap((g) => g.measures))
-    assert.ok(m.label && m.guide, m.key)
+  for (const m of all) assert.ok(m.label && m.guide, m.key)
 })
 
 test('current take is the latest date; same date, the one added last', () => {

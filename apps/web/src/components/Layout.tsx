@@ -89,9 +89,11 @@ export default function Layout() {
                   {group.label}
                 </p>
               )}
-              {group.sections.map((s) => (
-                <NavItem key={s.path} section={s} />
-              ))}
+              {group.sections
+                .filter((s) => !s.hidden)
+                .map((s) => (
+                  <NavItem key={s.path} section={s} />
+                ))}
             </div>
           ))}
         </nav>
@@ -118,18 +120,22 @@ export default function Layout() {
           {GROUPS.map((group) =>
             group.label ? (
               <optgroup key={group.label} label={group.label}>
-                {group.sections.map((s) => (
+                {group.sections
+                  .filter((s) => !s.hidden)
+                  .map((s) => (
+                    <option key={s.path} value={s.path}>
+                      {s.label}
+                    </option>
+                  ))}
+              </optgroup>
+            ) : (
+              group.sections
+                .filter((s) => !s.hidden)
+                .map((s) => (
                   <option key={s.path} value={s.path}>
                     {s.label}
                   </option>
-                ))}
-              </optgroup>
-            ) : (
-              group.sections.map((s) => (
-                <option key={s.path} value={s.path}>
-                  {s.label}
-                </option>
-              ))
+                ))
             ),
           )}
           <option value={SETTINGS.path}>{SETTINGS.label}</option>

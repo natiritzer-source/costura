@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
-// CO-41, CO-42 and CO-43: how a fabric is, its meter log and scraps, the quick
-// form and the wish list. Leaves no fabrics behind for the specs after it.
+// CO-41, CO-42 and CO-43: how a fabric is, its meter log and scraps, and the
+// quick form. Leaves no fabrics behind for the specs after it.
 test.afterAll(async ({ request }) => {
   const fabrics = (await (await request.get('/api/fabrics')).json()) as {
     id: string
@@ -103,9 +103,7 @@ test('the meter log adds and subtracts, and a scrap goes back to meters', async 
   await expect(page.getByText(/Tienes 2 m/)).toBeVisible()
 })
 
-test('the quick form saves in a row, and wishes have their own list', async ({
-  page,
-}) => {
+test('the quick form saves in a row', async ({ page }) => {
   await page.goto('/telas/nueva')
   await page.getByRole('button', { name: 'Rápida' }).click()
   await page.getByLabel('Nombre').fill('Lino de la feria')
@@ -116,27 +114,15 @@ test('the quick form saves in a row, and wishes have their own list', async ({
   await expect(page.getByLabel('Nombre')).toHaveValue('')
 
   await page.getByLabel('Nombre').fill('Seda verde')
-  await page.getByLabel(/Es un deseo/).check()
   await page.getByRole('button', { name: 'Guardar y cargar otra' }).click()
   await expect(page.getByText('Guardaste 2 telas')).toBeVisible()
+  // What you want to buy is in the wishlist now (CO-93), not here.
+  await expect(page.getByLabel(/Es un deseo/)).toHaveCount(0)
 
   await page.goto('/telas')
   await expect(
     page.getByRole('link', { name: /Lino de la feria/ }),
   ).toBeVisible()
-  await expect(page.getByRole('link', { name: /Seda verde/ })).toHaveCount(0)
-  await page.getByLabel(/Lista de deseos/).check()
-  await expect(page.getByText('1 deseo', { exact: true })).toBeVisible()
-  await expect(
-    page.getByRole('link', { name: /Lino de la feria/ }),
-  ).toHaveCount(0)
-  await page.getByRole('link', { name: /Seda verde/ }).click()
-  await expect(page.getByText('En tu lista de deseos')).toBeVisible()
-
-  await page.getByRole('button', { name: 'Ya la compré' }).click()
-  await expect(page).toHaveURL(/\/editar$/)
-  await page.getByLabel('Metros (largo)').fill('3')
-  await page.getByRole('button', { name: 'Guardar cambios' }).click()
-  await expect(page.getByText('En tu lista de deseos')).toHaveCount(0)
-  await expect(page.getByText(/Tienes 3 m/)).toBeVisible()
+  await expect(page.getByRole('link', { name: /Seda verde/ })).toBeVisible()
+  await expect(page.getByLabel(/Lista de deseos/)).toHaveCount(0)
 })

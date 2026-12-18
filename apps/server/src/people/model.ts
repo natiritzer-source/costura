@@ -29,6 +29,14 @@ export const MEASURE_KEYS = [
   'thigh',
   'knee',
   'ankle',
+  // Cats and dogs (CO-84).
+  'petNeck',
+  'petChest',
+  'petBelly',
+  'petBack',
+  'petNeckToChest',
+  'petLegLength',
+  'petLegGap',
 ] as const
 export type MeasureKey = (typeof MEASURE_KEYS)[number]
 
@@ -44,9 +52,14 @@ export type Take = {
 export const SIZE_TABLES = ['women', 'men'] as const
 export type SizeTable = (typeof SIZE_TABLES)[number]
 
+// Who the measures are for: a person, or a cat or a dog (CO-84).
+export const KINDS = ['person', 'cat', 'dog'] as const
+export type Kind = (typeof KINDS)[number]
+
 export type Person = {
   id: string
   name: string
+  kind: Kind
   isMe: boolean
   notes: string
   size: string // by eye: «M», «42», «8 años», or ''
@@ -57,6 +70,7 @@ export type Person = {
 }
 export type PersonInput = Omit<Person, 'id' | 'createdAt' | 'updatedAt'>
 export const PERSON_DEFAULTS = {
+  kind: 'person',
   isMe: false,
   notes: '',
   size: '',

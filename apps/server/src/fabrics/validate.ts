@@ -90,11 +90,5 @@ export const validateFabricInput = validator<FabricInput>((b) => {
       note: text(r.note, 'Nota de la entrada', 200),
     })),
     scrap: oneOf(b.scrap, SCRAPS, 'Retazo'),
-    wish:
-      b.wish === undefined
-        ? false
-        : typeof b.wish === 'boolean'
-          ? b.wish
-          : fail('Lista de deseos: valor inválido.'),
   }
 }, 'la tela')

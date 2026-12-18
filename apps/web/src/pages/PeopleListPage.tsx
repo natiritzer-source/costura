@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Plus, Ruler } from 'lucide-react'
+import { Cat, Dog, Plus, Ruler } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { buttonPrimary, buttonSecondary, card } from '../components/classes.ts'
 import { ErrorMessage, Page } from '../components/ui.tsx'
@@ -45,12 +45,12 @@ export default function PeopleListPage() {
         <h1 className="text-3xl font-bold tracking-tight">Medidas</h1>
         <Link to="/medidas/nueva" className={buttonPrimary}>
           <Plus className="size-5" aria-hidden />
-          Agregar persona
+          Agregar
         </Link>
       </div>
       <p className="text-muted">
-        Tus medidas y las de quienes coses, con su historial. Cada persona
-        aparece en «Para quién» de tus proyectos.
+        Tus medidas, las de quienes coses y las de tus gatos y perros, con su
+        historial. Cada uno aparece en «Para quién» de tus proyectos.
       </p>
 
       {state.kind === 'loading' && <p className="text-muted">Cargando…</p>}
@@ -93,7 +93,13 @@ export default function PeopleListPage() {
                   className={`${card} flex w-full items-center gap-4 p-4 transition hover:border-brand`}
                 >
                   <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
-                    <Ruler className="size-5" aria-hidden />
+                    {p.kind === 'cat' ? (
+                      <Cat className="size-5" aria-label="Gato" />
+                    ) : p.kind === 'dog' ? (
+                      <Dog className="size-5" aria-label="Perro" />
+                    ) : (
+                      <Ruler className="size-5" aria-hidden />
+                    )}
                   </span>
                   <span>
                     <span className="block font-semibold">

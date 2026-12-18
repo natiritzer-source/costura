@@ -37,26 +37,12 @@ export async function toStock(
         type: '',
         meters: p.meters,
         widthCm: null,
-        wish: false,
       }),
       price: p.price,
     })
     return {
       change: { done: true, itemId: created.id },
       message: `«${p.text}» está en tus telas.`,
-    }
-  }
-  if (fabric.wish) {
-    // It was in the wish list: now you have it.
-    await updateFabric(fabric.id, {
-      ...toInput(fabric),
-      wish: false,
-      meters: p.meters ?? fabric.meters,
-      price: p.price ?? fabric.price,
-    })
-    return {
-      change: { done: true },
-      message: `«${p.text}» salió de tu lista de deseos.`,
     }
   }
   if (p.meters === null)

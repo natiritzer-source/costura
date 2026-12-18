@@ -134,3 +134,38 @@ test('a person saved before measurements existed reads with defaults', async () 
   assert.deepEqual([old?.notes, old?.takes], ['', []])
   assert.deepEqual([old?.size, old?.sizeTable], ['', null])
 })
+
+test('a cat has its own measures and is never «yo»', async () => {
+  const res = await fetch(`${base}/people`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Michi',
+      kind: 'cat',
+      isMe: true,
+      takes: [
+        {
+          id: 't1',
+          date: '2026-12-17',
+          values: { petNeck: 22, petChest: 38.5 },
+          custom: [],
+        },
+      ],
+    }),
+  })
+  assert.equal(res.status, 201)
+  const cat = (await res.json()) as {
+    kind: string
+    isMe: boolean
+    takes: { values: Record<string, number> }[]
+  }
+  assert.equal(cat.kind, 'cat')
+  assert.equal(cat.isMe, false)
+  assert.deepEqual(cat.takes[0].values, { petNeck: 22, petChest: 38.5 })
+  const bad = await fetch(`${base}/people`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'X', kind: 'hamster' }),
+  })
+  assert.equal(bad.status, 400)
+})

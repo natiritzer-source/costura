@@ -3,15 +3,18 @@ import { useId, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { card, iconButton, input, itemBox } from '../../components/classes.ts'
 import AddSection from '../../components/AddSection.tsx'
-import { MEASURE_GROUPS } from './measures.ts'
+import { groupsFor } from './measures.ts'
 import type { TakeDraft } from './takeDraft.ts'
 import { longDay } from './takes.ts'
+import type { Kind } from './types.ts'
 
 export default function MeasureFields({
   draft,
   onChange,
   lastDate,
+  kind = 'person',
 }: {
+  kind?: Kind
   draft: TakeDraft
   onChange: (next: TakeDraft) => void
   lastDate?: string // of the take it starts from
@@ -39,8 +42,9 @@ export default function MeasureFields({
           />
         </div>
         <p className="text-sm text-muted">
-          Todo en centímetros. Mide sobre ropa interior o ropa fina, con la
-          cinta firme pero sin apretar. Deja vacío lo que no midas.
+          {kind === 'person'
+            ? 'Todo en centímetros. Mide sobre ropa interior o ropa fina, con la cinta firme pero sin apretar. Deja vacío lo que no midas.'
+            : 'Todo en centímetros, con una cinta blanda, de pie y tranquilo. Un premio ayuda. Deja vacío lo que no midas.'}
         </p>
         {lastDate && (
           <p className="text-sm text-muted">
@@ -51,7 +55,7 @@ export default function MeasureFields({
         )}
       </section>
 
-      {MEASURE_GROUPS.map((g) => (
+      {groupsFor(kind).map((g) => (
         <fieldset key={g.label} className={`${card} space-y-4 p-5`}>
           <legend className="sr-only">{g.label}</legend>
           <h2 className="text-lg font-semibold" aria-hidden>
@@ -88,7 +92,11 @@ export default function MeasureFields({
           addLabel="Agregar medida propia"
           has={custom.length > 0}
           canAdd={custom.length < 30}
-          hint="Lo que no está en la lista: largo de falda que te gusta, contorno de cabeza…"
+          hint={
+            kind === 'person'
+              ? 'Lo que no está en la lista: largo de falda que te gusta, contorno de cabeza…'
+              : 'Lo que no está en la lista: contorno de cabeza, largo de cola…'
+          }
           onAdd={() => {
             setAdded(custom.length)
             setCustom([...custom, { name: '', value: '' }])

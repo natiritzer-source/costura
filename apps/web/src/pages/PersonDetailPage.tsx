@@ -11,7 +11,11 @@ import {
   usePerson,
 } from '../features/people/api.ts'
 import SizeCard from '../features/people/SizeCard.tsx'
-import { MEASURE_GROUPS, MEASURE_LABELS } from '../features/people/measures.ts'
+import {
+  groupsFor,
+  KIND_LABELS,
+  MEASURE_LABELS,
+} from '../features/people/measures.ts'
 import {
   changes,
   cmText,
@@ -148,6 +152,11 @@ function Details({ initial }: { initial: Person }) {
                 Yo
               </span>
             )}
+            {person.kind !== 'person' && (
+              <span className="ml-3 rounded-full bg-brand-soft px-2.5 py-0.5 align-middle text-sm text-brand">
+                {KIND_LABELS[person.kind]}
+              </span>
+            )}
           </h1>
           <p className="mt-1 text-muted">
             {current
@@ -173,17 +182,20 @@ function Details({ initial }: { initial: Person }) {
       </div>
       {error && <ErrorMessage>{error}</ErrorMessage>}
 
-      <SizeCard
-        person={person}
-        busy={busy}
-        onTable={(sizeTable) => void chooseTable(sizeTable)}
-      />
+      {person.kind === 'person' && (
+        <SizeCard
+          person={person}
+          busy={busy}
+          onTable={(sizeTable) => void chooseTable(sizeTable)}
+        />
+      )}
 
       {!current ? (
         <div className={`${card} space-y-3 p-8 text-center`}>
           <p>
-            Todavía no hay medidas. Ten a mano una cinta métrica y, si puedes,
-            alguien que te ayude.
+            {person.kind === 'person'
+              ? 'Todavía no hay medidas. Ten a mano una cinta métrica y, si puedes, alguien que te ayude.'
+              : 'Todavía no hay medidas. Ten a mano una cinta blanda y algún premio.'}
           </p>
           <Link to={`/medidas/${person.id}/editar`} className={buttonPrimary}>
             Agregar medidas
@@ -191,7 +203,7 @@ function Details({ initial }: { initial: Person }) {
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {MEASURE_GROUPS.map((g) => {
+          {groupsFor(person.kind).map((g) => {
             const rows = g.measures.filter((m) => values[m.key])
             if (!rows.length) return null
             return (

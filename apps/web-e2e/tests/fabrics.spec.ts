@@ -127,10 +127,8 @@ test('dark mode and coming-soon sections', async ({ page }) => {
   await page.reload()
   await expect(html).toHaveClass(/dark/)
 
-  await page
-    .getByRole('navigation', { name: 'Secciones' })
-    .getByRole('link', { name: /Patrones/ })
-    .click()
+  // Patrones is out of the menu for now (CO-83); its page still opens.
+  await page.goto('/patrones')
   await expect(page.getByRole('heading', { name: 'Patrones' })).toBeVisible()
   await expect(page.getByText('Próximamente')).toBeVisible()
   await page.getByRole('link', { name: 'Ir a Telas' }).click()

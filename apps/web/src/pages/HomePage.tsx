@@ -90,8 +90,7 @@ export default function HomePage() {
     )
   }
 
-  // The wish list is not what you have.
-  const owned = state.fabrics.filter((f) => !f.wish)
+  const owned = state.fabrics
   const totals = summary(owned, state.notions, state.yarns, state.projects)
   const latest = recent(owned, state.notions, state.yarns, 4)
   const canSpin = totals.fabrics > 0

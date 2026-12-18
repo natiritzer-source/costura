@@ -19,7 +19,6 @@ export default function QuickFabricForm({
   const [type, setType] = useState('')
   const [meters, setMeters] = useState('')
   const [width, setWidth] = useState('')
-  const [wish, setWish] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -34,7 +33,7 @@ export default function QuickFabricForm({
     setError(null)
     setSaving(true)
     try {
-      await onSubmit(quickFabric({ name, type, meters: m, widthCm: w, wish }))
+      await onSubmit(quickFabric({ name, type, meters: m, widthCm: w }))
       setName('')
       setType('')
       setMeters('')
@@ -98,7 +97,6 @@ export default function QuickFabricForm({
             className={input}
             inputMode="decimal"
             value={meters}
-            disabled={wish}
             onChange={(e) => setMeters(e.target.value)}
           />
         </div>
@@ -115,15 +113,6 @@ export default function QuickFabricForm({
           />
         </div>
       </div>
-      <label className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          className="size-4 accent-brand"
-          checked={wish}
-          onChange={(e) => setWish(e.target.checked)}
-        />
-        Es un deseo: todavía no la compré
-      </label>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <button type="submit" className={buttonPrimary} disabled={saving}>
         {saving ? 'Guardando…' : 'Guardar y cargar otra'}

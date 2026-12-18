@@ -19,6 +19,8 @@ import { importPhoto } from '../fabrics/importFabric.ts'
 import type { Fabric } from '../fabrics/types.ts'
 import { listFilaments } from '../filaments/api.ts'
 import type { Filament } from '../filaments/types.ts'
+import { listWishes } from '../wishes/api.ts'
+import type { Wish } from '../wishes/types.ts'
 import { listNotions } from '../notions/api.ts'
 import type { Notion } from '../notions/types.ts'
 import {
@@ -50,7 +52,12 @@ import PatternsSection from './sections/PatternsSection.tsx'
 import StlSection from './sections/StlSection.tsx'
 import type { Project, ProjectInput } from './types.ts'
 
-type Stash = { fabrics: Fabric[]; notions: Notion[]; filaments: Filament[] }
+type Stash = {
+  fabrics: Fabric[]
+  notions: Notion[]
+  filaments: Filament[]
+  wishes: Wish[] // the wishlist (CO-93)
+}
 
 export default function ProjectScreen({
   initial,
@@ -89,17 +96,28 @@ export default function ProjectScreen({
     fabrics: [],
     notions: [],
     filaments: [],
+    wishes: [],
   })
   const projects = useProjects()
+  // What is to buy goes to the wishlist (CO-93): the sections add or check
+  // wishes, and the screen keeps them.
+  const wishProps = {
+    wishes: stash.wishes,
+    onWishSaved: (w: Wish) =>
+      setStash((s) => ({
+        ...s,
+        wishes: [w, ...s.wishes.filter((x) => x.id !== w.id)],
+      })),
+  }
   // Set right before this screen moves away on purpose, so it does not ask.
   const leaving = useRef(false)
 
   useEffect(() => {
     let active = true
-    Promise.all([listFabrics(), listNotions(), listFilaments()])
+    Promise.all([listFabrics(), listNotions(), listFilaments(), listWishes()])
       .then(
-        ([fabrics, notions, filaments]) =>
-          active && setStash({ fabrics, notions, filaments }),
+        ([fabrics, notions, filaments, wishes]) =>
+          active && setStash({ fabrics, notions, filaments, wishes }),
       )
       .catch((e: Error) => active && setError(e.message))
     return () => {
@@ -374,7 +392,11 @@ export default function ProjectScreen({
             {is3d ? (
               <>
                 <StlSection {...shared} onUploading={setFilesBusy} />
-                <FilamentsSection {...shared} filaments={stash.filaments} />
+                <FilamentsSection
+                  {...shared}
+                  filaments={stash.filaments}
+                  {...wishProps}
+                />
               </>
             ) : (
               <>
@@ -383,11 +405,13 @@ export default function ProjectScreen({
                   {...shared}
                   fabrics={stash.fabrics}
                   createTo={createTo('telas/nueva')}
+                  {...wishProps}
                 />
                 <NotionsSection
                   {...shared}
                   notions={stash.notions}
                   createTo={createTo('merceria/nueva')}
+                  {...wishProps}
                 />
               </>
             )}
@@ -413,6 +437,7 @@ export default function ProjectScreen({
               projects={projects}
               fabrics={stash.fabrics}
               notions={stash.notions}
+              wishes={stash.wishes}
               busy={saving}
               save={save}
             />
