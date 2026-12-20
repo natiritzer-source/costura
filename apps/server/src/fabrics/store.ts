@@ -1,4 +1,4 @@
-// Fabrics live in DATA_DIR/telas.json.
+// Fabrics live in the telas table of DATA_DIR/costura.sqlite (once telas.json).
 import { createCollectionStore } from '../store/collection.ts'
 import { FABRIC_DEFAULTS, type Fabric } from './model.ts'
 

@@ -6,6 +6,7 @@ import { homedir, tmpdir } from 'node:os'
 import path from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { createBackups, toDelete } from '../src/backups/backups.ts'
+import { createFabricStore } from '../src/fabrics/store.ts'
 import { loadConfig } from '../src/config.ts'
 import { createServer } from '../src/server.ts'
 
@@ -19,9 +20,11 @@ async function setup() {
     '{"version":1,"fabrics":[{"id":"a","type":"lino","updatedAt":"1"}]}',
   )
   await writeFile(path.join(dataDir, 'files', 'x.webp'), 'foto')
+  // Opening the store moves telas.json into costura.sqlite.
+  const fabrics = createFabricStore(dataDir)
   let now = new Date(2026, 11, 14, 15, 30, 5)
   const backups = createBackups({ dataDir, dir, now: () => now })
-  return { dataDir, dir, backups, setNow: (d: Date) => (now = d) }
+  return { dataDir, dir, backups, fabrics, setNow: (d: Date) => (now = d) }
 }
 
 test('a copy has everything and works as the data folder', async () => {
@@ -29,6 +32,7 @@ test('a copy has everything and works as the data folder', async () => {
   await backups.run()
   assert.deepEqual(readdirSync(dir), ['2026-12-14_15-30-05'])
   const copy = path.join(dir, '2026-12-14_15-30-05')
+  assert.ok(existsSync(path.join(copy, 'costura.sqlite')))
   assert.equal(readFileSync(path.join(copy, 'files', 'x.webp'), 'utf8'), 'foto')
 
   const server = createServer({ webDir: copy, dataDir: copy })
@@ -45,7 +49,7 @@ test('a copy has everything and works as the data folder', async () => {
 })
 
 test('copies again only when data or photos changed', async () => {
-  const { dataDir, dir, backups, setNow } = await setup()
+  const { dataDir, dir, backups, fabrics, setNow } = await setup()
   await backups.run()
   setNow(new Date(2026, 11, 14, 16, 0, 0))
   await backups.run()
@@ -53,9 +57,14 @@ test('copies again only when data or photos changed', async () => {
   await writeFile(path.join(dataDir, 'files', 'y.webp'), 'otra')
   await backups.run()
   assert.equal(readdirSync(dir).length, 2)
+  setNow(new Date(2026, 11, 14, 17, 0, 0))
+  const [fabric] = await fabrics.list()
+  await fabrics.update(fabric.id, { ...fabric, color: 'rojo' })
+  await backups.run()
+  assert.equal(readdirSync(dir).length, 3)
   const status = await backups.status()
-  assert.equal(status.count, 2)
-  assert.equal(status.last, new Date(2026, 11, 14, 16, 0, 0).toISOString())
+  assert.equal(status.count, 3)
+  assert.equal(status.last, new Date(2026, 11, 14, 17, 0, 0).toISOString())
   assert.equal(status.error, null)
 })
 
@@ -65,17 +74,14 @@ test('two runs at once make one copy', async () => {
   assert.equal(readdirSync(dir).length, 1)
 })
 
-test('damaged or missing data never becomes a copy, and the status says so', async () => {
+test('missing data never becomes a copy, and the status says so', async () => {
   const { dataDir, dir, backups, setNow } = await setup()
   await backups.run()
   setNow(new Date(2026, 11, 14, 17, 0, 0))
-  await writeFile(path.join(dataDir, 'telas.json'), '{"fabrics":[')
-  await backups.run()
-  assert.equal(readdirSync(dir).length, 1)
-  assert.match((await backups.status()).error ?? '', /telas\.json/)
   await rm(dataDir, { recursive: true })
   await backups.run()
   assert.equal(readdirSync(dir).length, 1)
+  assert.match((await backups.status()).error ?? '', /No encuentro tus datos/)
 })
 
 test('nothing to copy yet is not an error', async () => {
@@ -90,6 +96,17 @@ test('nothing to copy yet is not an error', async () => {
     count: 0,
     error: null,
   })
+})
+
+test('an empty database is nothing to copy yet', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'costura-copias-'))
+  const dataDir = path.join(root, 'data')
+  const dir = path.join(root, 'copias')
+  createFabricStore(dataDir) // what the server does on start
+  const backups = createBackups({ dataDir, dir })
+  await backups.run()
+  assert.equal(existsSync(dir), false)
+  assert.equal((await backups.status()).error, null)
 })
 
 test('keeps the latest 24, one a day for 30 days and one a month', () => {

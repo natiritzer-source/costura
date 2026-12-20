@@ -1,4 +1,4 @@
-// Task templates live in DATA_DIR/plantillas.json.
+// Task templates live in the plantillas table of DATA_DIR/costura.sqlite (once plantillas.json).
 import { createCollectionStore } from '../store/collection.ts'
 import type { TaskTemplate } from './model.ts'
 

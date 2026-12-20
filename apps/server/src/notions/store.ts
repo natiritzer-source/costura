@@ -1,4 +1,4 @@
-// Notions live in DATA_DIR/merceria.json.
+// Notions live in the merceria table of DATA_DIR/costura.sqlite (once merceria.json).
 import { createCollectionStore } from '../store/collection.ts'
 import { NOTION_DEFAULTS, type Notion } from './model.ts'
 

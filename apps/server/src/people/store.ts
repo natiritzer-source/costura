@@ -1,4 +1,4 @@
-// People live in DATA_DIR/personas.json.
+// People live in the personas table of DATA_DIR/costura.sqlite (once personas.json).
 import { createCollectionStore } from '../store/collection.ts'
 import { PERSON_DEFAULTS, type Person } from './model.ts'
 

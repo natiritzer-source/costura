@@ -1,4 +1,4 @@
-// Collections live in DATA_DIR/colecciones.json.
+// Collections live in the colecciones table of DATA_DIR/costura.sqlite (once colecciones.json).
 import { createCollectionStore } from '../store/collection.ts'
 import type { Collection } from './model.ts'
 

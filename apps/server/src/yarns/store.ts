@@ -1,4 +1,4 @@
-// Yarns live in DATA_DIR/lanas.json.
+// Yarns live in the lanas table of DATA_DIR/costura.sqlite (once lanas.json).
 import { createCollectionStore } from '../store/collection.ts'
 import { YARN_DEFAULTS, type Yarn } from './model.ts'
 

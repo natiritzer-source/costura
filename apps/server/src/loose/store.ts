@@ -1,4 +1,4 @@
-// Loose tasks and purchases live in DATA_DIR/sueltas.json.
+// Loose tasks and purchases live in the sueltas table of DATA_DIR/costura.sqlite (once sueltas.json).
 import { createCollectionStore } from '../store/collection.ts'
 import type { LooseItem } from './model.ts'
 

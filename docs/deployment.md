@@ -12,11 +12,13 @@ npm start            # http://127.0.0.1:4300
 
 ### Tus datos
 
-Todo (telas, lanas, mercería, proyectos, medidas y fotos) se guarda en la carpeta `data/` (o en la de `DATA_DIR`). **No va a git** porque el repo es público.
+Todo se guarda en la carpeta `data/` (o en la de `DATA_DIR`): telas, lanas, mercería, filamentos, proyectos, medidas y deseos en una base SQLite, `costura.sqlite` (como wedding), y las fotos en `files/`. **No va a git** porque el repo es público.
+
+Antes eran archivos `.json`. La primera vez que arranca con la base, el server los pasa solo a `costura.sqlite` y los deja donde estaban, sin tocarlos, como respaldo: desde ahí ya no se usan. Si un `.json` está dañado, el server no arranca y dice cuál.
 
 ### Copias de seguridad
 
-El server copia la carpeta entera, con fotos, al arrancar y cada hora, solo si algo cambió. Las copias van a `~/Costura-copias` (o `BACKUP_DIR`), una carpeta por copia. Quedan las 24 últimas, la última de cada día por 30 días y la última de cada mes. Ajustes muestra cuándo fue la última y tiene un botón para hacer una ahora.
+El server copia la base (una copia consistente, aunque se esté escribiendo) y las fotos al arrancar y cada hora, solo si algo cambió. Las copias van a `~/Costura-copias` (o `BACKUP_DIR`), una carpeta por copia. Quedan las 24 últimas, la última de cada día por 30 días y la última de cada mes. Ajustes muestra cuándo fue la última y tiene un botón para hacer una ahora.
 
 Están en la misma máquina: no protegen si se rompe o se pierde. Para eso, copia `~/Costura-copias` a otro lugar.
 
@@ -73,7 +75,7 @@ Actualizar: `docker pull ghcr.io/natiritzer-source/costura:latest`, borrar el co
 
 ### Mudar los datos de esta Mac
 
-Con el contenedor detenido, copia **la carpeta `data/` entera** (los `.json` y `files/`, que son las fotos) a `/mnt/user/appdata/costura/data`. Al arrancar, el contenedor se la da a `99:100`.
+Con el contenedor detenido, copia **la carpeta `data/` entera** (`costura.sqlite`, o los `.json` si todavía no arrancó con la base, y `files/`, que son las fotos) a `/mnt/user/appdata/costura/data`. Al arrancar, el contenedor se la da a `99:100`.
 
 ### Probar la imagen en esta Mac
 

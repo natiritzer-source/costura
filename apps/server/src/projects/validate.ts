@@ -35,10 +35,7 @@ const bool = (value: unknown, field: string) =>
       ? value
       : fail(`${field}: valor inválido.`)
 
-export const linked = (
-  r: Record<string, unknown>,
-  field: string,
-): Linked => ({
+export const linked = (r: Record<string, unknown>, field: string): Linked => ({
   url: link(r.url, field),
   cover:
     r.cover === undefined || r.cover === null || r.cover === ''
@@ -49,7 +46,9 @@ export const linked = (
 })
 
 const optionalId = (value: unknown, field: string) =>
-  value === null || value === undefined || value === '' ? null : id(value, field)
+  value === null || value === undefined || value === ''
+    ? null
+    : id(value, field)
 
 // A row is an item of the stash, a wish of the wishlist (CO-93), or something
 // to buy described in words.
@@ -63,7 +62,9 @@ function stashOrWanted(
   const stashId = optionalId(rawId, field)
   const wishId = stashId ? null : optionalId(rawWish, `${field} deseada`)
   if (!stashId && !wishId && !wanted)
-    fail(`${field}: elige una de tu inventario o describe la que vas a comprar.`)
+    fail(
+      `${field}: elige una de tu inventario o describe la que vas a comprar.`,
+    )
   return { id: stashId, wishId, wanted }
 }
 
@@ -121,12 +122,11 @@ export const validateProjectInput = validator<ProjectInput>((b) => {
       files: documents(r.files),
     })),
     fabrics: list(b.fabrics, 'Telas', 20, (r) => {
-      const { id: fabricId, wishId, wanted } = stashOrWanted(
-        r.fabricId,
-        r.wishId,
-        r.wanted,
-        'Tela',
-      )
+      const {
+        id: fabricId,
+        wishId,
+        wanted,
+      } = stashOrWanted(r.fabricId, r.wishId, r.wanted, 'Tela')
       return {
         fabricId,
         wishId,
@@ -144,12 +144,11 @@ export const validateProjectInput = validator<ProjectInput>((b) => {
       }
     }),
     notions: list(b.notions, 'Mercería', 40, (r) => {
-      const { id: notionId, wishId, wanted } = stashOrWanted(
-        r.notionId,
-        r.wishId,
-        r.wanted,
-        'Mercería',
-      )
+      const {
+        id: notionId,
+        wishId,
+        wanted,
+      } = stashOrWanted(r.notionId, r.wishId, r.wanted, 'Mercería')
       return {
         notionId,
         wishId,
@@ -186,12 +185,11 @@ export const validateProjectInput = validator<ProjectInput>((b) => {
       state: oneOf(r.state, PIECE_STATES, 'Estado de la pieza') ?? 'todo',
     })),
     filaments: list(b.filaments, 'Filamentos', 20, (r) => {
-      const { id: filamentId, wishId, wanted } = stashOrWanted(
-        r.filamentId,
-        r.wishId,
-        r.wanted,
-        'Filamento',
-      )
+      const {
+        id: filamentId,
+        wishId,
+        wanted,
+      } = stashOrWanted(r.filamentId, r.wishId, r.wanted, 'Filamento')
       return {
         filamentId,
         wishId,

@@ -32,7 +32,13 @@ export function createCollectionStore<T extends Stored>(
         `INSERT INTO "${table}" (id, created_at, updated_at, data) VALUES (?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, data = excluded.data`,
       )
-      .run(item.id, item.createdAt, item.updatedAt, JSON.stringify(item))
+      // Very old records may lack createdAt.
+      .run(
+        item.id,
+        item.createdAt ?? item.updatedAt,
+        item.updatedAt,
+        JSON.stringify(item),
+      )
   }
 
   function find(id: string): T | undefined {

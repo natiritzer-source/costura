@@ -1,7 +1,7 @@
 // Copies of the data folder, one folder each (2026-12-14_15-30-05). A copy can
-// be used as DATA_DIR as it is. Made only when something changed.
+// be used as DATA_DIR as it is: costura.sqlite and the photos. Made only when something changed.
 import { createHash } from 'node:crypto'
-import { constants } from 'node:fs'
+import { constants, existsSync } from 'node:fs'
 import {
   copyFile,
   mkdir,
@@ -13,6 +13,11 @@ import {
   writeFile,
 } from 'node:fs/promises'
 import path from 'node:path'
+import {
+  collectionTables,
+  databaseFile,
+  openDatabase,
+} from '../store/database.ts'
 
 const NAME = /^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}$/
 const MANIFEST = 'copia.json'
@@ -89,26 +94,27 @@ export function createBackups({
   }
 
   async function copy() {
-    const lists = (await names(dataDir)).filter(
-      (n) => n.endsWith('.json') && n !== MANIFEST,
-    )
     const previous = await copies()
-    if (!lists.length) {
+    if (!existsSync(databaseFile(dataDir))) {
       if (previous.length)
         throw new Error(`No encuentro tus datos en ${dataDir}.`)
       return // Nothing saved yet.
     }
+    const db = openDatabase(dataDir)
+    const check = db.prepare('PRAGMA quick_check').get() as
+      Record<string, string> | undefined
+    if (Object.values(check ?? {})[0] !== 'ok')
+      throw new Error('La base costura.sqlite está dañada. No la copié.')
     const hash = createHash('sha256')
-    const contents = new Map<string, Buffer>()
-    for (const name of lists) {
-      const data = await readFile(path.join(dataDir, name))
-      try {
-        if (data.toString('utf8').trim()) JSON.parse(data.toString('utf8'))
-      } catch {
-        throw new Error(`El archivo ${name} está dañado. No lo copié.`)
-      }
-      contents.set(name, data)
-      hash.update(name).update('\0').update(data).update('\0')
+    let rows = 0
+    for (const table of collectionTables(db)) {
+      const records = db
+        .prepare(`SELECT id, data FROM "${table}" ORDER BY id`)
+        .all() as { id: string; data: string }[]
+      rows += records.length
+      hash.update(table).update('\0')
+      for (const row of records)
+        hash.update(row.id).update('\0').update(row.data).update('\0')
     }
     // A photo never changes once saved, so its name is enough.
     const photos = (await names(path.join(dataDir, 'files'))).filter(
@@ -116,6 +122,8 @@ export function createBackups({
     )
     hash.update(photos.join('\0'))
     const fingerprint = hash.digest('hex')
+    // The server creates an empty database on start: nothing saved yet.
+    if (!rows && !photos.length && !previous.length) return
     const latest = previous.at(-1)
     if (latest && (await manifest(latest))?.fingerprint === fingerprint) return
 
@@ -124,8 +132,8 @@ export function createBackups({
     // Built aside and renamed at the end: a copy is whole or is not there.
     const tmp = await mkdtemp(path.join(dir, TMP))
     try {
-      for (const [name, data] of contents)
-        await writeFile(path.join(tmp, name), data)
+      // A consistent copy of the database, even while it is being written.
+      db.prepare('VACUUM INTO ?').run(path.join(tmp, 'costura.sqlite'))
       await mkdir(path.join(tmp, 'files'))
       for (const photo of photos) {
         try {

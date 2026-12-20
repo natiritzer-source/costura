@@ -1,4 +1,4 @@
-// Wishes live in DATA_DIR/deseos.json.
+// Wishes live in the deseos table of DATA_DIR/costura.sqlite (once deseos.json).
 import { createCollectionStore } from '../store/collection.ts'
 import type { Wish } from './model.ts'
 

@@ -105,7 +105,7 @@ jobs:
           # The data is in the mounted folders, owned by PUID:PGID (99:100),
           # and the server no longer runs as root.
           sudo ls -lnR /tmp/costura
-          test "$(sudo stat -c %u:%g /tmp/costura/data/telas.json)" = 99:100
+          test "$(sudo stat -c %u:%g /tmp/costura/data/costura.sqlite)" = 99:100
           test -n "$(sudo ls /tmp/costura/copias)"
           docker exec costura-smoke sh -c 'grep -q "^Uid:[[:space:]]*99[[:space:]]" /proc/1/status'
 

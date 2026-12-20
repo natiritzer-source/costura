@@ -1,4 +1,4 @@
-// Filaments live in DATA_DIR/filamentos.json.
+// Filaments live in the filamentos table of DATA_DIR/costura.sqlite (once filamentos.json).
 import { createCollectionStore } from '../store/collection.ts'
 import { FILAMENT_DEFAULTS, type Filament } from './model.ts'
 
