@@ -1,6 +1,6 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { AddressInfo } from 'node:net'
@@ -53,9 +53,8 @@ test('create, get, update and remove a fabric', async () => {
   assert.match(created.id, /^[0-9a-f-]{36}$/)
   assert.equal(created.type, 'lino')
   assert.deepEqual(await store.get(created.id), created)
-  // Persisted to disk as JSON.
-  const onDisk = JSON.parse(readFileSync(path.join(dir, 'telas.json'), 'utf8'))
-  assert.equal(onDisk.fabrics.length, 1)
+  // Persisted in costura.sqlite: a new store on the folder sees it.
+  assert.deepEqual(await createFabricStore(dir).get(created.id), created)
 
   await new Promise((r) => setTimeout(r, 5))
   const updated = await store.update(created.id, input({ color: 'verde' }))

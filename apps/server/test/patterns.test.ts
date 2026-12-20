@@ -1,10 +1,11 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { splitLink } from '../src/projects/model.ts'
+import { openDatabase } from '../src/store/database.ts'
 import { createServer } from '../src/server.ts'
 
 const dataDir = mkdtempSync(path.join(tmpdir(), 'costura-data-'))
@@ -159,24 +160,24 @@ test('a link typed as the name becomes the link, also in what was saved before',
     name: 'Wiksten Shift',
     url: '',
   })
-  writeFileSync(
-    path.join(dataDir, 'proyectos.json'),
-    JSON.stringify({
-      projects: [
-        {
-          id: 'old',
-          title: 'Vieja',
-          updatedAt: '1',
-          fabrics: [],
-          notions: [],
-          patterns: [
-            { name: url, size: 'M', notes: 'n' },
-            { name: 'Otro', size: '', notes: '' },
-          ],
-        },
-      ],
-    }),
-  )
+  // Saved before patterns had a link (the server is already running).
+  openDatabase(dataDir)
+    .prepare(
+      "INSERT INTO proyectos (id, created_at, updated_at, data) VALUES ('old', '1', '1', ?)",
+    )
+    .run(
+      JSON.stringify({
+        id: 'old',
+        title: 'Vieja',
+        updatedAt: '1',
+        fabrics: [],
+        notions: [],
+        patterns: [
+          { name: url, size: 'M', notes: 'n' },
+          { name: 'Otro', size: '', notes: '' },
+        ],
+      }),
+    )
   const old = (await (await fetch(`${base}/projects/old`)).json()) as Project
   assert.deepEqual(old.patterns, [
     {
