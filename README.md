@@ -57,4 +57,4 @@ Dockerfile                    # Imagen para un server aparte
 
 ## Producción
 
-Ver [docs/deployment.md](docs/deployment.md): correrlo en esta Mac (a mano o siempre prendido con launchd) o en un server aparte con Docker.
+Ver [docs/deployment.md](docs/deployment.md): correrlo en esta Mac (a mano o siempre prendido con launchd) o en el server personal con Docker (imagen en ghcr.io, igual que wedding).

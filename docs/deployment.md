@@ -36,15 +36,54 @@ launchctl load ~/Library/LaunchAgents/com.costura.server.plist
 - Después de un `git pull`: `npm run build` y `launchctl kickstart -k gui/$(id -u)/com.costura.server`.
 - Para sacarlo: `launchctl unload ~/Library/LaunchAgents/com.costura.server.plist`.
 
-## 3. En un server aparte (Docker)
+## 3. En el server personal (Docker), igual que wedding
 
-```sh
-docker build -t costura .
-docker run -d --name costura -p 8080:8080 -v costura-data:/app/data -v costura-copias:/app/copias --restart unless-stopped costura
+Cada push a `main` corre **Validar proyecto**. Si pasa, **Publicar imagen Docker** construye la imagen, la prueba (guarda una tela, la lee, hace una copia y revisa que el server no corra como root) y la publica para AMD64 y ARM64:
+
+```text
+ghcr.io/natiritzer-source/costura:latest
+ghcr.io/natiritzer-source/costura:sha-COMMIT_COMPLETO
 ```
 
-Tus datos quedan en el volumen `costura-data` (`/app/data` dentro del contenedor): sobreviven a una imagen nueva. Para mudar los datos de esta Mac, copia **la carpeta `data/` entera** (los `.json` y `files/`, que son las fotos) a ese volumen; tiene que poder escribirla el usuario `node`.
+También se puede lanzar a mano: **Actions → Publicar imagen Docker → Run workflow**. El resumen de la Action trae el comando con la referencia exacta (digest).
 
-La imagen escucha en `0.0.0.0:8080` y tiene `HEALTHCHECK` en `/healthz`. Delante conviene un proxy con HTTPS (Caddy, nginx o el del proveedor). El server no tiene dependencias de runtime, así que también corre sin Docker en cualquier máquina con Node 24: copiar el repo, `npm ci && npm run build && HOST=0.0.0.0 npm start`.
+La primera vez que se publica, el paquete queda **privado** en GitHub. Para bajarla sin login: GitHub → tu perfil → Packages → `costura` → Package settings → Change visibility → Public. Si lo dejas privado, en el server primero `docker login ghcr.io -u TU_USUARIO` con un token que pueda leer paquetes.
 
-Checklist antes de exponerlo a internet: HTTPS, login si hay datos privados, secretos en variables de entorno, copias de seguridad fuera de ese server.
+### En Unraid
+
+Docker → Add Container, con la imagen `ghcr.io/natiritzer-source/costura:latest`:
+
+- **Port**: contenedor `8080` → el puerto que quieras en el server (el de wedding ya usa el suyo; por ejemplo `8081`).
+- **Path**: contenedor `/data` → `/mnt/user/appdata/costura/data`. Ahí quedan telas, proyectos y fotos.
+- **Path**: contenedor `/copias` → `/mnt/user/appdata/costura/copias`. Las copias de seguridad automáticas.
+
+No hace falta tocar permisos: como en wedding, el contenedor arranca como root, le da `/data` y `/copias` a `PUID:PGID` (por defecto `99:100`, el `nobody:users` dueño de `appdata`) y sigue como ese usuario, sin root. Para otro dueño, definir `PUID` y `PGID`.
+
+### Con docker run
+
+```sh
+docker run -d --name costura --restart unless-stopped \
+  -p 8081:8080 \
+  -v /mnt/user/appdata/costura/data:/data \
+  -v /mnt/user/appdata/costura/copias:/copias \
+  ghcr.io/natiritzer-source/costura:latest
+```
+
+Actualizar: `docker pull ghcr.io/natiritzer-source/costura:latest`, borrar el contenedor y crearlo de nuevo (o «Force update» en Unraid). Los datos no se tocan: viven en las carpetas montadas. Sin `-v` se pierden con el contenedor.
+
+### Mudar los datos de esta Mac
+
+Con el contenedor detenido, copia **la carpeta `data/` entera** (los `.json` y `files/`, que son las fotos) a `/mnt/user/appdata/costura/data`. Al arrancar, el contenedor se la da a `99:100`.
+
+### Probar la imagen en esta Mac
+
+```sh
+docker build -t costura:local .
+docker run --rm -p 8080:8080 -v "$PWD/data-docker:/data" costura:local
+```
+
+La imagen escucha en `0.0.0.0:8080` y tiene `HEALTHCHECK` en `/healthz`.
+
+### Antes de abrirla a internet
+
+Costura **no tiene login**: cualquiera que llegue al puerto ve y cambia tus datos. Dentro de la red de casa o por Tailscale está bien. Para exponerla a internet hace falta antes HTTPS (proxy: Caddy, nginx o el de Unraid) y un login, y copias de seguridad fuera de ese server.
