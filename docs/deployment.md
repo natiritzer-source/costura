@@ -8,7 +8,7 @@ npm run build
 npm start            # http://127.0.0.1:4300
 ```
 
-`PORT=5000 npm start` para usar otro puerto. Para verla desde otros dispositivos de la red de casa: `HOST=0.0.0.0 npm start` (queda abierta a toda la red, sin login).
+`PORT=5000 npm start` para usar otro puerto. Para verla desde otros dispositivos de la red de casa: `HOST=0.0.0.0 npm start` (queda abierta a toda la red; con `APP_PASSWORD` pide contraseña).
 
 ### Tus datos
 
@@ -58,6 +58,7 @@ Docker → Add Container, con la imagen `ghcr.io/natiritzer-source/costura:lates
 - **Port**: contenedor `8080` → el puerto que quieras en el server (el de wedding ya usa el suyo; por ejemplo `8081`).
 - **Path**: contenedor `/data` → `/mnt/user/appdata/costura/data`. Ahí quedan telas, proyectos y fotos.
 - **Path**: contenedor `/copias` → `/mnt/user/appdata/costura/copias`. Las copias de seguridad automáticas.
+- **Variable**: `APP_PASSWORD` → la contraseña para entrar (ver «Contraseña»).
 
 No hace falta tocar permisos: como en wedding, el contenedor arranca como root, le da `/data` y `/copias` a `PUID:PGID` (por defecto `99:100`, el `nobody:users` dueño de `appdata`) y sigue como ese usuario, sin root. Para otro dueño, definir `PUID` y `PGID`.
 
@@ -68,6 +69,7 @@ docker run -d --name costura --restart unless-stopped \
   -p 8081:8080 \
   -v /mnt/user/appdata/costura/data:/data \
   -v /mnt/user/appdata/costura/copias:/copias \
+  -e APP_PASSWORD='tu-contraseña' \
   ghcr.io/natiritzer-source/costura:latest
 ```
 
@@ -86,6 +88,12 @@ docker run --rm -p 8080:8080 -v "$PWD/data-docker:/data" costura:local
 
 La imagen escucha en `0.0.0.0:8080` y tiene `HEALTHCHECK` en `/healthz`.
 
+### Contraseña
+
+Con la variable `APP_PASSWORD`, Costura pide esa contraseña antes de mostrar nada (la API responde 401 sin sesión). Al entrar queda una cookie por un año en ese navegador; `/salir` la borra. Si cambias la contraseña, se cierran todas las sesiones. `/healthz` queda abierto para Docker. Sin la variable no pide nada, como en esta Mac.
+
+En Unraid: editar el contenedor → **Add another Path, Port, Variable…** → Config Type **Variable**, Key `APP_PASSWORD`, el valor que quieras → Apply. La contraseña vive solo ahí, nunca en el repo.
+
 ### Antes de abrirla a internet
 
-Costura **no tiene login**: cualquiera que llegue al puerto ve y cambia tus datos. Dentro de la red de casa o por Tailscale está bien. Para exponerla a internet hace falta antes HTTPS (proxy: Caddy, nginx o el de Unraid) y un login, y copias de seguridad fuera de ese server.
+Con `APP_PASSWORD` nadie entra sin la contraseña, pero sin HTTPS viaja sin cifrar: dentro de la red de casa o por Tailscale está bien. Para exponerla a internet hace falta antes HTTPS (proxy: Caddy, nginx o el de Unraid) y copias de seguridad fuera de ese server.

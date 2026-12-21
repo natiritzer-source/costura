@@ -23,11 +23,13 @@ const server = createServer({
   webDir: config.webDir,
   dataDir: config.dataDir,
   backups,
+  password: config.password,
 })
 
 server.listen(config.port, config.host, () => {
   console.log(`Costura server on http://${config.host}:${config.port}`)
   console.log(`Data: ${config.dataDir} · Copies: ${config.backupDir}`)
+  console.log(config.password ? 'Login: on (APP_PASSWORD)' : 'Login: off')
   backups.start()
 })
 

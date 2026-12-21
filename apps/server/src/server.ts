@@ -5,6 +5,7 @@ import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import path from 'node:path'
 import { createApi } from './api.ts'
+import { createAuth } from './auth.ts'
 import {
   readPage as realReadPage,
   type PageReader,
@@ -49,14 +50,20 @@ export function createServer({
   dataDir,
   readPage = realReadPage,
   backups,
+  password,
+  wrongPasswordDelayMs,
 }: {
   webDir: string
   dataDir: string
+  // APP_PASSWORD: without it the app asks for nothing (CO-96).
+  password?: string
+  wrongPasswordDelayMs?: number
   // Tests pass a fake so they never use the network.
   readPage?: PageReader
   backups?: Backups
 }) {
   const root = path.resolve(webDir)
+  const auth = createAuth({ password, wrongPasswordDelayMs })
   const fabrics = createFabricStore(path.resolve(dataDir))
   const projects = createProjectStore(path.resolve(dataDir))
   const wishes = createWishStore(path.resolve(dataDir))
@@ -147,6 +154,7 @@ export function createServer({
         res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' })
         return res.end('ok\n')
       }
+      if (await auth.handle(req, res, pathname)) return
       if (pathname === '/api' || pathname.startsWith('/api/')) {
         await ready
         return await handleApi(req, res, pathname)

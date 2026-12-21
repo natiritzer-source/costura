@@ -15,6 +15,7 @@ export type Config = {
   webDir: string
   dataDir: string
   backupDir: string
+  password: string | undefined
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -42,5 +43,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
           ? `${dataDir}-copias`
           : path.join(homedir(), 'Costura-copias')),
     ),
+    // One password for the whole app. Empty or missing: no login (CO-96).
+    password: env.APP_PASSWORD || undefined,
   }
 }
