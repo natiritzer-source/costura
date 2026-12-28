@@ -6,7 +6,6 @@ import Select from '../../components/Select.tsx'
 import {
   buttonDanger,
   buttonSecondary,
-  card,
   iconButton,
   input,
 } from '../../components/classes.ts'
@@ -168,14 +167,14 @@ export default function MeterLog({ fabric, busy, onSave }: Props) {
 
   return (
     <section
-      className={`${card} space-y-4 p-5`}
+      className="space-y-4 border-t border-line pt-4"
       aria-labelledby={`${scrapId}-title`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id={`${scrapId}-title`} className="text-lg font-semibold">
-            Metros
-          </h2>
+          <h3 id={`${scrapId}-title`} className="font-semibold">
+            Registro de metros
+          </h3>
           <p className="text-sm text-muted">
             {fabric.scrap
               ? `Es un ${SCRAP_LABELS[fabric.scrap].toLowerCase()}.`

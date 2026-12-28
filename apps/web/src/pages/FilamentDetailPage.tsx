@@ -1,17 +1,10 @@
-import { useState, type ReactNode } from 'react'
-import {
-  Archive,
-  ArchiveRestore,
-  ArrowLeft,
-  Copy,
-  ExternalLink,
-  Pencil,
-  Trash2,
-} from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { buttonDanger, buttonSecondary, card } from '../components/classes.ts'
-import { commonFacts } from '../components/commonDraft.ts'
+import { useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { buttonSecondary } from '../components/classes.ts'
+import { purchaseLine, storageFacts } from '../components/commonDraft.ts'
 import ConfirmDialog from '../components/ConfirmDialog.tsx'
+import { joined, notesFact, storeLine } from '../components/facts.tsx'
+import Profile, { Amount, InfoGroup } from '../components/Profile.tsx'
 import SpoolArt from '../features/filaments/SpoolArt.tsx'
 import { ErrorMessage, MissingItem, Page } from '../components/ui.tsx'
 import { toInput } from '../lib/api.ts'
@@ -30,25 +23,11 @@ import {
   weightText,
 } from '../features/filaments/format.ts'
 import GramLog from '../features/filaments/GramLog.tsx'
-import {
-  fullness,
-  gramsLeft,
-  isLow,
-  LOW_GRAMS,
-} from '../features/filaments/stock.ts'
+import { gramsLeft, isLow, LOW_GRAMS } from '../features/filaments/stock.ts'
 import type { Filament } from '../features/filaments/types.ts'
 import { useProjects } from '../features/projects/api.ts'
 import { UsedInList } from '../features/projects/UsedIn.tsx'
 import { projectsUsing, usedGrams } from '../features/projects/usage.ts'
-
-function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
-  return (
-    <div className="grid gap-1 py-2.5 sm:grid-cols-3">
-      <dt className="font-medium text-muted">{label}</dt>
-      <dd className="sm:col-span-2">{children}</dd>
-    </div>
-  )
-}
 
 function Details({ initial }: { initial: Filament }) {
   const navigate = useNavigate()
@@ -62,8 +41,9 @@ function Details({ initial }: { initial: Filament }) {
   const used = usedGrams(filament.id, projects)
   const usedIn = projectsUsing(filament.id, 'filament', projects)
   const left = gramsLeft(filament, used)
-  const share = fullness(filament, used)
   const info = findMaterial(filament.material)
+  // The grams are written down when you ask for it.
+  const [logging, setLogging] = useState(false)
 
   // Throws, so the form that asked shows the error.
   async function save(input: ReturnType<typeof toInput<Filament>>) {
@@ -108,176 +88,97 @@ function Details({ initial }: { initial: Filament }) {
 
   return (
     <>
-      <Link
-        to="/filamentos"
-        className="inline-flex items-center gap-1 text-sm text-muted hover:text-brand"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        Filamentos
-      </Link>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-3 text-3xl font-bold tracking-tight">
+      <Profile
+        back={{ to: '/filamentos', label: 'Filamentos' }}
+        title={
+          <span className="flex items-center gap-3">
             <Swatch hex={filament.colorHex} size="size-7" />
             {title}
-          </h1>
-          {filament.archived && (
-            <p className="mt-1 text-sm font-medium text-muted">Archivado</p>
-          )}
-          {filament.storeUrl && (
-            <a
-              href={filament.storeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-1 inline-flex items-center gap-1 text-brand underline"
-            >
-              Ver el producto
-              <ExternalLink className="size-4" aria-hidden />
-            </a>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            to={`/filamentos/${filament.id}/editar`}
-            className={buttonSecondary}
-          >
-            <Pencil className="size-4" aria-hidden />
-            Editar
-          </Link>
-          <button
-            type="button"
-            className={buttonSecondary}
-            onClick={duplicate}
-            disabled={busy}
-          >
-            <Copy className="size-4" aria-hidden />
-            Duplicar
-          </button>
-          <button
-            type="button"
-            className={buttonSecondary}
-            onClick={() =>
-              run(() =>
-                save({ ...toInput(filament), archived: !filament.archived }),
-              )
-            }
-            disabled={busy}
-          >
-            {filament.archived ? (
-              <ArchiveRestore className="size-4" aria-hidden />
-            ) : (
-              <Archive className="size-4" aria-hidden />
-            )}
-            {filament.archived ? 'Desarchivar' : 'Archivar'}
-          </button>
-          <button
-            type="button"
-            className={buttonDanger}
-            onClick={() => setConfirming(true)}
-            disabled={busy}
-          >
-            <Trash2 className="size-4" aria-hidden />
-            Eliminar
-          </button>
-        </div>
-      </div>
-      {error && <ErrorMessage>{error}</ErrorMessage>}
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="aspect-[4/3] overflow-hidden rounded-2xl">
-          <SpoolArt hex={filament.colorHex} />
-        </div>
-        <div className="space-y-4">
-          <section
-            className={`${card} space-y-2 p-5`}
-            aria-label="Cuánto queda"
-          >
-            <p className="text-sm text-muted">Cuánto queda</p>
-            <p className="text-2xl font-semibold" aria-live="polite">
-              {left === null ? 'Sin dato' : weightText(left)}
-            </p>
-            {share !== null && (
-              <div
-                className="h-2 overflow-hidden rounded-full bg-brand-soft"
-                role="img"
-                aria-label={`${Math.round(share * 100)} % de una bobina nueva`}
+          </span>
+        }
+        status="Archivado"
+        editTo={`/filamentos/${filament.id}/editar`}
+        archived={filament.archived}
+        busy={busy}
+        error={error}
+        onDuplicate={duplicate}
+        onArchive={() =>
+          run(() =>
+            save({ ...toInput(filament), archived: !filament.archived }),
+          )
+        }
+        onDelete={() => setConfirming(true)}
+        picture={
+          <div className="absolute inset-0">
+            <SpoolArt hex={filament.colorHex} />
+          </div>
+        }
+        lines={[
+          joined(
+            info?.label,
+            filament.brand,
+            filament.color,
+            filament.diameter !== null && diameterText(filament.diameter),
+          ),
+          joined(
+            filament.netGrams !== null &&
+              `Bobina de ${weightText(filament.netGrams)}`,
+            filament.spoolGrams !== null &&
+              `vacía pesa ${num(filament.spoolGrams)} g`,
+          ),
+          info?.note,
+          purchaseLine(filament, 'por bobina'),
+          storeLine(filament),
+          usedIn.length > 0 && (
+            <div className="flex flex-wrap gap-x-2">
+              Usado en <UsedInList projects={usedIn} />
+            </div>
+          ),
+        ]}
+        amount={
+          <Amount
+            label="Queda"
+            value={left === null ? '' : weightText(left)}
+            action={
+              <button
+                type="button"
+                className={buttonSecondary}
+                aria-expanded={logging}
+                onClick={() => setLogging((v) => !v)}
               >
-                <div
-                  className={`h-full rounded-full ${isLow(filament, used) ? 'bg-amber-600' : 'bg-brand'}`}
-                  style={{ width: `${share * 100}%` }}
-                />
-              </div>
-            )}
+                {logging ? 'Cerrar el registro' : 'Anotar gramos'}
+              </button>
+            }
+          >
             {used > 0 && (
-              <p className="text-sm text-muted">
+              <p className="mt-1 text-sm text-muted">
                 Ya descuenta {weightText(used)} usados en proyectos.
               </p>
             )}
             {isLow(filament, used) && (
-              <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
+              <p className="mt-1 text-sm font-medium text-amber-800 dark:text-amber-300">
                 Queda poco: menos de {LOW_GRAMS} g. Mira si alcanza antes de
                 imprimir.
               </p>
             )}
-          </section>
-          <section className={`${card} px-5 py-2`}>
-            <h2 className="sr-only">Datos</h2>
-            <dl className="divide-y divide-line">
-              {usedIn.length > 0 && (
-                <Row label="Usado en">
-                  <UsedInList projects={usedIn} />
-                </Row>
-              )}
-              {info && <Row label="Material">{info.label}</Row>}
-              {filament.brand && <Row label="Marca">{filament.brand}</Row>}
-              {filament.color && <Row label="Color">{filament.color}</Row>}
-              {filament.diameter !== null && (
-                <Row label="Diámetro">{diameterText(filament.diameter)}</Row>
-              )}
-              {(filament.netGrams !== null || filament.spoolGrams !== null) && (
-                <Row label="Bobina">
-                  {[
-                    filament.netGrams !== null
-                      ? `${weightText(filament.netGrams)} de filamento`
-                      : '',
-                    filament.spoolGrams !== null
-                      ? `vacía pesa ${num(filament.spoolGrams)} g`
-                      : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </Row>
-              )}
-              {info?.note && (
-                <Row label="Para tener en cuenta">{info.note}</Row>
-              )}
-              {filament.store && (
-                <Row label="Dónde la compraste">{filament.store}</Row>
-              )}
-              {commonFacts(filament).map(([key, value]) => (
-                <Row
-                  key={key}
-                  label={key === 'Precio' ? 'Precio por bobina' : key}
-                >
-                  {value}
-                </Row>
-              ))}
-              {filament.notes && (
-                <Row label="Notas">
-                  <span className="whitespace-pre-line">{filament.notes}</span>
-                </Row>
-              )}
-            </dl>
-          </section>
-        </div>
-      </div>
-
-      <GramLog
-        filament={filament}
-        used={used}
-        busy={busy}
-        onSave={(log) => save({ ...toInput(filament), log })}
-      />
+          </Amount>
+        }
+        log={
+          logging && (
+            <GramLog
+              filament={filament}
+              used={used}
+              busy={busy}
+              onSave={(log) => save({ ...toInput(filament), log })}
+            />
+          )
+        }
+      >
+        <InfoGroup
+          title="Orden y notas"
+          facts={[...storageFacts(filament), notesFact(filament.notes)]}
+        />
+      </Profile>
 
       <ConfirmDialog
         open={confirming}

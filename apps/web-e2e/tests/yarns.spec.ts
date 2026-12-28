@@ -1,5 +1,6 @@
 // Yarns. Makes its own data and deletes it.
 import { expect, test } from '@playwright/test'
+import { moreAction } from './actions.ts'
 import { choose } from './choose.ts'
 import { openGroup } from './group.ts'
 
@@ -47,13 +48,13 @@ test('yarns: add, grams left, another colour, filters, edit, archive and delete'
   await expect(page.getByText('3 ovillos', { exact: true })).toBeVisible()
   await expect(page.getByText('150 g en total')).toBeVisible()
   await expect(page.getByText('100 % merino')).toBeVisible()
-  await expect(page.getByText('Precio por ovillo')).toBeVisible()
+  await expect(page.getByText(/4,50? por ovillo/)).toBeVisible()
   await expect(page.getByText('A mano en frío', { exact: false })).toBeVisible()
   await page.getByRole('button', { name: 'Restar un ovillo' }).click()
   await expect(page.getByText('100 g en total')).toBeVisible()
 
   // Another colour of the same yarn, from a copy.
-  await page.getByRole('button', { name: 'Duplicar' }).click()
+  await moreAction(page, 'Duplicar')
   await expect(page).toHaveURL(/\/editar$/)
   await expect(page.getByLabel('Fibra 1', { exact: true })).toHaveValue(
     'Merino',
@@ -61,7 +62,9 @@ test('yarns: add, grams left, another colour, filters, edit, archive and delete'
   await page.getByLabel('Nombre').fill('Merino suave')
   await page.getByLabel('Color', { exact: true }).fill('rojo')
   await page.getByRole('button', { name: 'Guardar cambios' }).click()
-  await expect(page.getByText('rojo', { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: 'Resumen' }).getByText(/ · rojo$/),
+  ).toBeVisible()
 
   await page.goto('/lanas')
   await expect(page.getByText('2 lanas')).toBeVisible()
@@ -84,9 +87,9 @@ test('yarns: add, grams left, another colour, filters, edit, archive and delete'
   for (const color of ['verde musgo', 'rojo']) {
     await page.goto('/lanas')
     await page.getByRole('link', { name: new RegExp(color) }).click()
-    await page.getByRole('button', { name: 'Archivar' }).click()
+    await moreAction(page, 'Archivar')
     await expect(page.getByText('Archivada', { exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Eliminar', exact: true }).click()
+    await moreAction(page, 'Eliminar')
     await page
       .getByRole('dialog')
       .getByRole('button', { name: 'Eliminar' })

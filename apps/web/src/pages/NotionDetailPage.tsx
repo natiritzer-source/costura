@@ -1,23 +1,11 @@
-import { useState, type ReactNode } from 'react'
-import {
-  Archive,
-  ArchiveRestore,
-  ArrowLeft,
-  Copy,
-  Minus,
-  Pencil,
-  Plus,
-  Trash2,
-} from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import {
-  buttonDanger,
-  buttonSecondary,
-  card,
-  iconButton,
-} from '../components/classes.ts'
-import { commonFacts } from '../components/commonDraft.ts'
+import { useState } from 'react'
+import { Minus, Plus } from 'lucide-react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { iconButton } from '../components/classes.ts'
+import { purchaseLine, storageFacts } from '../components/commonDraft.ts'
 import ConfirmDialog from '../components/ConfirmDialog.tsx'
+import { joined, notesFact, storeLine } from '../components/facts.tsx'
+import Profile, { Amount, InfoGroup } from '../components/Profile.tsx'
 import Gallery from '../components/photos/Gallery.tsx'
 import { ErrorMessage, MissingItem, Page } from '../components/ui.tsx'
 import { toInput } from '../lib/api.ts'
@@ -28,6 +16,7 @@ import {
   useNotion,
 } from '../features/notions/api.ts'
 import {
+  CATEGORY_ICON,
   categoryLabel,
   fieldsFor,
   findCategory,
@@ -43,15 +32,6 @@ import { useProjects } from '../features/projects/api.ts'
 import { LeftText, UsedInList } from '../features/projects/UsedIn.tsx'
 import { projectsUsing, usedAmount } from '../features/projects/usage.ts'
 import type { Notion } from '../features/notions/types.ts'
-
-function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
-  return (
-    <div className="grid gap-1 py-2.5 sm:grid-cols-3">
-      <dt className="font-medium text-muted">{label}</dt>
-      <dd className="sm:col-span-2">{children}</dd>
-    </div>
-  )
-}
 
 function Details({ initial }: { initial: Notion }) {
   const navigate = useNavigate()
@@ -111,160 +91,82 @@ function Details({ initial }: { initial: Notion }) {
 
   return (
     <>
-      <Link
-        to="/merceria"
-        className="inline-flex items-center gap-1 text-sm text-muted hover:text-brand"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        Mercería
-      </Link>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-          {notion.archived && (
-            <p className="mt-1 text-sm font-medium text-muted">Archivada</p>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            to={`/merceria/${notion.id}/editar`}
-            className={buttonSecondary}
-          >
-            <Pencil className="size-4" aria-hidden />
-            Editar
-          </Link>
-          <button
-            type="button"
-            className={buttonSecondary}
-            onClick={duplicate}
-            disabled={busy}
-          >
-            <Copy className="size-4" aria-hidden />
-            Duplicar
-          </button>
-          <button
-            type="button"
-            className={buttonSecondary}
-            onClick={() =>
-              save({ ...toInput(notion), archived: !notion.archived })
+      <Profile
+        back={{ to: '/merceria', label: 'Mercería' }}
+        title={title}
+        status="Archivada"
+        editTo={`/merceria/${notion.id}/editar`}
+        archived={notion.archived}
+        busy={busy}
+        error={error}
+        onDuplicate={duplicate}
+        onArchive={() =>
+          save({ ...toInput(notion), archived: !notion.archived })
+        }
+        onDelete={() => setConfirming(true)}
+        picture={
+          <Gallery photos={notion.photos} title={title} icon={CATEGORY_ICON} />
+        }
+        lines={[
+          joined(
+            categoryLabel(notion.category),
+            format?.label.toLowerCase(),
+            notion.color,
+          ),
+          joined(
+            ...details.map(
+              (d) =>
+                notion.details[d.key] && `${d.label}: ${notion.details[d.key]}`,
+            ),
+          ),
+          purchaseLine(notion),
+          storeLine(notion),
+          usedIn.length > 0 && (
+            <div className="flex flex-wrap gap-x-2">
+              Usada en <UsedInList projects={usedIn} />
+            </div>
+          ),
+        ]}
+        amount={
+          <Amount
+            label="Tienes"
+            value={amountText(withUsed(notion, used))}
+            action={
+              <>
+                <button
+                  type="button"
+                  className={iconButton}
+                  aria-label="Restar uno"
+                  title="Restar"
+                  disabled={busy || !down}
+                  onClick={() => down && save(down)}
+                >
+                  <Minus className="size-5" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  className={iconButton}
+                  aria-label="Sumar uno"
+                  title="Sumar"
+                  disabled={busy || !up}
+                  onClick={() => up && save(up)}
+                >
+                  <Plus className="size-5" aria-hidden />
+                </button>
+              </>
             }
-            disabled={busy}
           >
-            {notion.archived ? (
-              <ArchiveRestore className="size-4" aria-hidden />
-            ) : (
-              <Archive className="size-4" aria-hidden />
+            {main.key !== 'fullness' && (
+              <LeftText total={notion[main.key]} used={used} unit={main.unit} />
             )}
-            {notion.archived ? 'Desarchivar' : 'Archivar'}
-          </button>
-          <button
-            type="button"
-            className={buttonDanger}
-            onClick={() => setConfirming(true)}
-            disabled={busy}
-          >
-            <Trash2 className="size-4" aria-hidden />
-            Eliminar
-          </button>
-        </div>
-      </div>
-      {error && <ErrorMessage>{error}</ErrorMessage>}
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Gallery photos={notion.photos} title={title} />
-        <div className="space-y-4">
-          <section
-            className={`${card} flex items-center justify-between gap-4 p-5`}
-            aria-label="Cuánto tienes"
-          >
-            <div>
-              <p className="text-sm text-muted">Cuánto tienes</p>
-              <p className="text-2xl font-semibold" aria-live="polite">
-                {amountText(withUsed(notion, used)) || 'Sin dato'}
-              </p>
-              {main.key !== 'fullness' && (
-                <LeftText
-                  total={notion[main.key]}
-                  used={used}
-                  unit={main.unit}
-                />
-              )}
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                className={iconButton}
-                aria-label="Restar uno"
-                title="Restar"
-                disabled={busy || !down}
-                onClick={() => down && save(down)}
-              >
-                <Minus className="size-5" aria-hidden />
-              </button>
-              <button
-                type="button"
-                className={iconButton}
-                aria-label="Sumar uno"
-                title="Sumar"
-                disabled={busy || !up}
-                onClick={() => up && save(up)}
-              >
-                <Plus className="size-5" aria-hidden />
-              </button>
-            </div>
-          </section>
-          <section className={`${card} px-5 py-2`}>
-            <h2 className="sr-only">Datos</h2>
-            <dl className="divide-y divide-line">
-              <Row label="Categoría">
-                {categoryLabel(notion.category)}
-                {format && ` · ${format.label.toLowerCase()}`}
-              </Row>
-              {notion.color && <Row label="Color">{notion.color}</Row>}
-              {details
-                .filter((d) => notion.details[d.key])
-                .map((d) => (
-                  <Row key={d.key} label={d.label}>
-                    {notion.details[d.key]}
-                  </Row>
-                ))}
-              {(notion.store || notion.storeUrl) && (
-                <Row label="Dónde lo compraste">
-                  {notion.store}
-                  {notion.storeUrl && (
-                    <>
-                      {notion.store && ' · '}
-                      <a
-                        href={notion.storeUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-brand underline"
-                      >
-                        Ver en la tienda
-                      </a>
-                    </>
-                  )}
-                </Row>
-              )}
-              {commonFacts(notion).map(([label, value]) => (
-                <Row key={label} label={label}>
-                  {value}
-                </Row>
-              ))}
-              {usedIn.length > 0 && (
-                <Row label="Usada en">
-                  <UsedInList projects={usedIn} />
-                </Row>
-              )}
-              {notion.notes && (
-                <Row label="Notas">
-                  <span className="whitespace-pre-line">{notion.notes}</span>
-                </Row>
-              )}
-            </dl>
-          </section>
-        </div>
-      </div>
+          </Amount>
+        }
+      >
+        <InfoGroup
+          title="Orden y notas"
+          facts={[...storageFacts(notion), notesFact(notion.notes)]}
+        />
+      </Profile>
 
       <ConfirmDialog
         open={confirming}

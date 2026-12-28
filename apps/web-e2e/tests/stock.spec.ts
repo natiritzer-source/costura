@@ -32,7 +32,8 @@ test('weave, print and stretch are saved, shown and filtered', async ({
   await expect(page.getByText('Punto (jersey)')).toBeVisible()
   await expect(page.getByText('Rayas')).toBeVisible()
   await expect(page.getByText('Estira 30%')).toBeVisible()
-  await expect(page.getByText('Mucha caída (fluida) · Opaca')).toBeVisible()
+  await expect(page.getByText('Mucha caída (fluida)')).toBeVisible()
+  await expect(page.getByText('Opaca')).toBeVisible()
 
   await page.goto('/telas')
   await page.getByLabel('Buscar en telas').fill('rayado de prueba')
@@ -53,16 +54,17 @@ test('the meter log adds and subtracts, and a scrap goes back to meters', async 
   await page.goto('/telas')
   await page.getByLabel('Buscar en telas').fill('rayado de prueba')
   await page.getByRole('link', { name: /Rayado de prueba/ }).click()
+  await page.getByRole('button', { name: 'Anotar metros' }).click()
   await expect(page.getByText(/Tienes 2 m/)).toBeVisible()
 
   await page.getByRole('textbox', { name: 'Metros', exact: true }).fill('1,5')
   await page.getByLabel('Nota (opcional)').fill('Saldo de la feria')
-  await page.getByRole('button', { name: 'Anotar' }).click()
+  await page.getByRole('button', { name: 'Anotar', exact: true }).click()
   await expect(page.getByText(/Tienes 3,5 m/)).toBeVisible()
 
   await choose(page.getByLabel('Qué pasó'), 'used')
   await page.getByRole('textbox', { name: 'Metros', exact: true }).fill('0,5')
-  await page.getByRole('button', { name: 'Anotar' }).click()
+  await page.getByRole('button', { name: 'Anotar', exact: true }).click()
   await expect(page.getByText(/Tienes 3 m/)).toBeVisible()
   await expect(page.getByText('−0,5 m')).toBeVisible()
 
@@ -104,6 +106,7 @@ test('the meter log adds and subtracts, and a scrap goes back to meters', async 
 
   await choose(page.getByLabel('Cantidad'), '')
   await page.getByRole('link', { name: /Rayado de prueba/ }).click()
+  await page.getByRole('button', { name: 'Anotar metros' }).click()
   await page.getByRole('button', { name: 'Volver a metros' }).click()
   await expect(page.getByText(/Tienes 2 m/)).toBeVisible()
 })

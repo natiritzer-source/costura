@@ -2,6 +2,7 @@
 // apps/server/test; here the two import answers are simulated in the browser.
 // Runs before fabrics.spec, so it deletes what it creates.
 import { expect, test } from '@playwright/test'
+import { moreAction } from './actions.ts'
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGOQj48GIgYIBQAW2gNlHAKqUwAAAABJRU5ErkJggg==',
@@ -69,7 +70,7 @@ test('import a fabric from a store link, review it and save it', async ({
   await expect(page.getByText('Seda', { exact: false }).first()).toBeVisible()
   await expect(page.getByText('140 cm').first()).toBeVisible()
 
-  await page.getByRole('button', { name: 'Eliminar', exact: true }).click()
+  await moreAction(page, 'Eliminar')
   await page
     .getByRole('dialog')
     .getByRole('button', { name: 'Eliminar tela' })

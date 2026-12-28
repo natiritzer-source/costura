@@ -3,13 +3,7 @@ import assert from 'node:assert/strict'
 import { colorFor } from './catalog.ts'
 import { filterFilaments, NO_FILTERS, sortFilaments } from './filter.ts'
 import { filamentTitle, weightText } from './format.ts'
-import {
-  fullness,
-  gramsLeft,
-  isLow,
-  totalsByMaterial,
-  weighEntry,
-} from './stock.ts'
+import { gramsLeft, isLow, totalsByMaterial, weighEntry } from './stock.ts'
 import { FILAMENT_DEFAULTS, type Filament, type GramEntry } from './types.ts'
 
 const entry = (kind: GramEntry['kind'], grams: number): GramEntry => ({
@@ -36,12 +30,10 @@ test('grams left: unknown with nothing, plus and minus the log', () => {
   assert.equal(gramsLeft({ grams: null, log: [entry('added', 500)] }), 500)
 })
 
-test('warns below 100 g and gives the share of a new spool', () => {
+test('warns below 100 g', () => {
   assert.equal(isLow({ grams: 99, log: [] }), true)
   assert.equal(isLow({ grams: 100, log: [] }), false)
   assert.equal(isLow({ grams: null, log: [] }), false)
-  assert.equal(fullness({ grams: 250, log: [], netGrams: 1000 }), 0.25)
-  assert.equal(fullness({ grams: 250, log: [], netGrams: null }), null)
 })
 
 test('weighing takes the empty spool off and notes the difference', () => {

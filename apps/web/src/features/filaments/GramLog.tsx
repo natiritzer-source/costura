@@ -6,7 +6,6 @@ import Select from '../../components/Select.tsx'
 import {
   buttonDanger,
   buttonSecondary,
-  card,
   iconButton,
   input,
 } from '../../components/classes.ts'
@@ -229,11 +228,14 @@ export default function GramLog({ filament, used, busy, onSave }: Props) {
     onSave([...filament.log, { ...entry, id: crypto.randomUUID() }])
 
   return (
-    <section className={`${card} space-y-4 p-5`} aria-labelledby={titleId}>
+    <section
+      className="space-y-4 border-t border-line pt-4"
+      aria-labelledby={titleId}
+    >
       <div>
-        <h2 id={titleId} className="text-lg font-semibold">
-          Gramos
-        </h2>
+        <h3 id={titleId} className="font-semibold">
+          Registro de gramos
+        </h3>
         <p className="text-sm text-muted">
           {left === null
             ? 'Sin gramos cargados.'

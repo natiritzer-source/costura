@@ -3,6 +3,7 @@ import { Layers, type LucideIcon } from 'lucide-react'
 import { fileUrl } from '../../lib/api.ts'
 import type { Photo } from '../common.ts'
 
+// It fills the box it is in; the other photos are chosen on its lower edge.
 export default function Gallery({
   photos,
   title,
@@ -17,20 +18,20 @@ export default function Gallery({
   const current = photos[Math.min(index, photos.length - 1)]
   if (!current) {
     return (
-      <div className="flex aspect-[4/3] items-center justify-center rounded-2xl bg-brand-soft text-brand/60">
+      <div className="absolute inset-0 flex items-center justify-center text-brand/60">
         <Icon className="size-12" aria-hidden />
       </div>
     )
   }
   return (
-    <div className="space-y-2">
+    <>
       <img
         src={fileUrl(current.full)}
         alt={title}
-        className="aspect-[4/3] w-full rounded-2xl object-cover"
+        className="absolute inset-0 size-full object-cover"
       />
       {photos.length > 1 && (
-        <ul className="flex gap-2 overflow-x-auto">
+        <ul className="absolute inset-x-0 bottom-0 flex gap-2 overflow-x-auto p-3 pb-4 sm:pb-3 sm:pl-5">
           {photos.map((p, i) => (
             <li key={p.full}>
               <button
@@ -38,7 +39,7 @@ export default function Gallery({
                 onClick={() => setIndex(i)}
                 aria-label={`Ver foto ${i + 1}`}
                 aria-current={p === current}
-                className={`size-16 overflow-hidden rounded-xl border-2 ${p === current ? 'border-brand' : 'border-transparent'}`}
+                className={`block size-12 overflow-hidden rounded-xl border-2 bg-card ${p === current ? 'border-brand' : 'border-card'}`}
               >
                 <img
                   src={fileUrl(p.thumb)}
@@ -50,6 +51,6 @@ export default function Gallery({
           ))}
         </ul>
       )}
-    </div>
+    </>
   )
 }

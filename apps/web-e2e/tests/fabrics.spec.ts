@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { moreAction } from './actions.ts'
 import { openGroup } from './group.ts'
 import { choose } from './choose.ts'
 
@@ -59,16 +60,15 @@ test('add, edit and delete a fabric', async ({ page }) => {
   ).toBeVisible()
   await expect(page.getByText('tuyo')).toBeVisible()
 
-  await page.getByRole('button', { name: 'Eliminar', exact: true }).click()
+  await moreAction(page, 'Eliminar')
   const dialog = page.getByRole('dialog', { name: '¿Eliminar Lino · verde?' })
   // The safe answer has the focus; Escape closes and gives the focus back.
   const cancel = dialog.getByRole('button', { name: 'Cancelar' })
   await expect(cancel).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
-  const remove = page.getByRole('button', { name: /^Eliminar/ })
-  await expect(remove).toBeFocused()
-  await remove.click()
+  await expect(page.getByRole('button', { name: 'Más acciones' })).toBeFocused()
+  await moreAction(page, 'Eliminar')
   // While it deletes, Escape does not close it.
   let release = () => {}
   const held = new Promise<void>((resolve) => (release = resolve))
@@ -120,7 +120,7 @@ test('photo, grid, filters, duplicate and archive', async ({ page }) => {
   await choose(page.getByLabel('Tipo', { exact: true }), '')
 
   await card.click()
-  await page.getByRole('button', { name: 'Duplicar' }).click()
+  await moreAction(page, 'Duplicar')
   await expect(page).toHaveURL(/\/editar$/)
   await expect(page.getByLabel('Nombre')).toHaveValue('Lunares (copia)')
   await page.getByRole('button', { name: 'Guardar cambios' }).click()
@@ -128,7 +128,7 @@ test('photo, grid, filters, duplicate and archive', async ({ page }) => {
     page.getByRole('heading', { name: 'Lunares (copia)' }),
   ).toBeVisible()
 
-  await page.getByRole('button', { name: 'Archivar' }).click()
+  await moreAction(page, 'Archivar')
   await expect(page.getByText('Archivada', { exact: true })).toBeVisible()
   await page.goto('/telas')
   await expect(page.getByText('2 telas')).toBeVisible()

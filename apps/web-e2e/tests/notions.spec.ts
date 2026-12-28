@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { moreAction } from './actions.ts'
 import { openGroup } from './group.ts'
 import { choose } from './choose.ts'
 
@@ -58,16 +59,16 @@ test('notions: add by category, −/+, filter, duplicate, archive and delete', a
   await choose(page.getByLabel('Etiqueta'), '')
 
   await page.getByRole('link', { name: /Botón 4 agujeros/ }).click()
-  await page.getByRole('button', { name: 'Duplicar' }).click()
+  await moreAction(page, 'Duplicar')
   await expect(page).toHaveURL(/\/editar$/)
   await page.getByRole('button', { name: 'Guardar cambios' }).click()
   await expect(
     page.getByRole('heading', { name: 'Botón 4 agujeros · nácar (copia)' }),
   ).toBeVisible()
-  await page.getByRole('button', { name: 'Archivar' }).click()
+  await moreAction(page, 'Archivar')
   await expect(page.getByText('Archivada', { exact: true })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Eliminar', exact: true }).click()
+  await moreAction(page, 'Eliminar')
   await page
     .getByRole('dialog')
     .getByRole('button', { name: 'Eliminar' })

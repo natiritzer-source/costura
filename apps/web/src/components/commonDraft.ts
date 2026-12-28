@@ -40,23 +40,22 @@ export function fromDraft(d: CommonDraft): CommonValues | null {
   }
 }
 
-// Rows for the detail page; returns only the ones with data.
-export function commonFacts(
-  c: CommonValues,
-  priceLabel = 'Precio',
-): [string, string][] {
-  const rows: [string, string][] = []
-  if (c.price !== null) rows.push([priceLabel, formatPrice(c.price)])
-  if (c.purchasedAt)
-    rows.push([
-      'Fecha de compra',
-      new Date(`${c.purchasedAt}T12:00`).toLocaleDateString('es', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      }),
-    ])
-  if (c.location) rows.push(['Dónde lo guardas', c.location])
-  if (c.tags.length) rows.push(['Etiquetas', c.tags.join(' · ')])
-  return rows
-}
+// What the item's page shows.
+type Fact = { label: string; value: string }
+// «$ 6 por metro · compra del 12 de diciembre de 2026»
+export const purchaseLine = (c: CommonValues, per = ''): string =>
+  [
+    c.price === null ? '' : `${formatPrice(c.price)}${per && ` ${per}`}`,
+    c.purchasedAt
+      ? `compra del ${new Date(`${c.purchasedAt}T12:00`).toLocaleDateString(
+          'es',
+          { day: 'numeric', month: 'long', year: 'numeric' },
+        )}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+export const storageFacts = (c: CommonValues): Fact[] => [
+  { label: 'Dónde lo guardas', value: c.location },
+  { label: 'Etiquetas', value: c.tags.join(' · ') },
+]

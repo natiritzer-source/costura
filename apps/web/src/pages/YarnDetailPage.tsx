@@ -1,31 +1,13 @@
-import { useState, type ReactNode } from 'react'
-import {
-  Archive,
-  ArchiveRestore,
-  ArrowLeft,
-  Copy,
-  Minus,
-  Pencil,
-  Plus,
-  Spool,
-  Trash2,
-} from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import {
-  buttonDanger,
-  buttonSecondary,
-  card,
-  iconButton,
-} from '../components/classes.ts'
-import { commonFacts } from '../components/commonDraft.ts'
+import { useState } from 'react'
+import { Minus, Plus, Spool } from 'lucide-react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { iconButton } from '../components/classes.ts'
+import { purchaseLine, storageFacts } from '../components/commonDraft.ts'
 import ConfirmDialog from '../components/ConfirmDialog.tsx'
+import { joined, notesFact, storeLine } from '../components/facts.tsx'
+import Profile, { Amount, InfoGroup } from '../components/Profile.tsx'
 import Gallery from '../components/photos/Gallery.tsx'
-import {
-  ErrorMessage,
-  MissingItem,
-  Page,
-  SourceTag,
-} from '../components/ui.tsx'
+import { ErrorMessage, MissingItem, Page } from '../components/ui.tsx'
 import { toInput } from '../lib/api.ts'
 import {
   createYarn,
@@ -51,15 +33,6 @@ import {
   yarnTitle,
 } from '../features/yarns/format.ts'
 import type { Yarn } from '../features/yarns/types.ts'
-
-function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
-  return (
-    <div className="grid gap-1 py-2.5 sm:grid-cols-3">
-      <dt className="font-medium text-muted">{label}</dt>
-      <dd className="sm:col-span-2">{children}</dd>
-    </div>
-  )
-}
 
 function Details({ initial }: { initial: Yarn }) {
   const navigate = useNavigate()
@@ -124,200 +97,117 @@ function Details({ initial }: { initial: Yarn }) {
 
   return (
     <>
-      <Link
-        to="/lanas"
-        className="inline-flex items-center gap-1 text-sm text-muted hover:text-brand"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        Lanas
-      </Link>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-          {yarn.archived && (
-            <p className="mt-1 text-sm font-medium text-muted">Archivada</p>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link to={`/lanas/${yarn.id}/editar`} className={buttonSecondary}>
-            <Pencil className="size-4" aria-hidden />
-            Editar
-          </Link>
-          <button
-            type="button"
-            className={buttonSecondary}
-            onClick={duplicate}
-            disabled={busy}
-          >
-            <Copy className="size-4" aria-hidden />
-            Duplicar
-          </button>
-          <button
-            type="button"
-            className={buttonSecondary}
-            onClick={() => save({ ...toInput(yarn), archived: !yarn.archived })}
-            disabled={busy}
-          >
-            {yarn.archived ? (
-              <ArchiveRestore className="size-4" aria-hidden />
-            ) : (
-              <Archive className="size-4" aria-hidden />
-            )}
-            {yarn.archived ? 'Desarchivar' : 'Archivar'}
-          </button>
-          <button
-            type="button"
-            className={buttonDanger}
-            onClick={() => setConfirming(true)}
-            disabled={busy}
-          >
-            <Trash2 className="size-4" aria-hidden />
-            Eliminar
-          </button>
-        </div>
-      </div>
-      {error && <ErrorMessage>{error}</ErrorMessage>}
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Gallery photos={yarn.photos} title={title} icon={Spool} />
-        <div className="space-y-4">
-          <section
-            className={`${card} flex items-center justify-between gap-4 p-5`}
-            aria-label="Cuánto tienes"
-          >
-            <div>
-              <p className="text-sm text-muted">Cuánto tienes</p>
-              <p className="text-2xl font-semibold" aria-live="polite">
-                {stockText(yarn) || 'Sin dato'}
-              </p>
-              {/* Meters only for yarns saved with them, before CO-100. */}
-              {grams !== null && Boolean(yarn.balls) && (
-                <p>{num(grams)} g en total</p>
-              )}
-              {left !== null && <p>{num(left)} m en total</p>}
-              {looseUncounted(yarn) && (
-                <p className="text-sm text-muted">
-                  Sin contar el empezado: faltan los gramos por ovillo.
-                </p>
-              )}
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                className={iconButton}
-                aria-label="Restar un ovillo"
-                title="Restar"
-                disabled={busy || !down}
-                onClick={() => down && save(down)}
-              >
-                <Minus className="size-5" aria-hidden />
-              </button>
-              <button
-                type="button"
-                className={iconButton}
-                aria-label="Sumar un ovillo"
-                title="Sumar"
-                disabled={busy || !up}
-                onClick={() => up && save(up)}
-              >
-                <Plus className="size-5" aria-hidden />
-              </button>
-            </div>
-          </section>
-          <section className={`${card} px-5 py-2 has-[dl:empty]:hidden`}>
-            <h2 className="sr-only">Datos</h2>
-            <dl className="divide-y divide-line">
-              {yarn.brand && <Row label="Marca">{yarn.brand}</Row>}
-              {(yarn.color || yarn.colorNumber) && (
-                <Row label="Color">
-                  {[
-                    yarn.color,
-                    yarn.colorNumber ? `n.º ${yarn.colorNumber}` : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </Row>
-              )}
-              {yarn.dyeLot && <Row label="Lote (partida)">{yarn.dyeLot}</Row>}
-              {usual && (
-                <Row label="Grosor">
-                  {thicknessText(yarn.thickness)}
-                  <span className="block text-sm text-muted">
-                    Sirve para: {usual.ideas.toLowerCase()}
-                  </span>
-                </Row>
-              )}
-              {yarn.composition.length > 0 && (
-                <Row label="Composición">
-                  {compositionText(yarn.composition)}
-                </Row>
-              )}
-              {(yarn.ballGrams || yarn.ballMeters) && (
-                <Row label="Cada ovillo">
-                  {[
-                    yarn.ballGrams ? `${num(yarn.ballGrams)} g` : '',
-                    yarn.ballMeters ? `${num(yarn.ballMeters)} m` : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </Row>
-              )}
-              {(yarn.needles || usual) && (
-                <Row label="Agujas">
-                  {yarn.needles || usual?.needles} mm{' '}
-                  {!yarn.needles && <SourceTag source="suggested" />}
-                </Row>
-              )}
-              {(yarn.hook || usual) && (
-                <Row label="Ganchillo">
-                  {yarn.hook || usual?.hook} mm{' '}
-                  {!yarn.hook && <SourceTag source="suggested" />}
-                </Row>
-              )}
-              {label && <Row label="Muestra (10 cm)">{label}</Row>}
-              {mine && <Row label="Tu muestra (10 cm)">{mine}</Row>}
-              {yarn.wash && <Row label="Lavado">{WASH_LABELS[yarn.wash]}</Row>}
-              {(yarn.care || careIdea) && (
-                <Row label="Cuidado">
-                  {yarn.care || careIdea}{' '}
-                  {careIdea && <SourceTag source="suggested" />}
-                </Row>
-              )}
-              {(yarn.store || yarn.storeUrl) && (
-                <Row label="Dónde la compraste">
-                  {yarn.store}
-                  {yarn.storeUrl && (
-                    <>
-                      {yarn.store && ' · '}
-                      <a
-                        href={yarn.storeUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-brand underline"
-                      >
-                        Ver en la tienda
-                      </a>
-                    </>
-                  )}
-                </Row>
-              )}
-              {commonFacts(yarn).map(([key, value]) => (
-                <Row
-                  key={key}
-                  label={key === 'Precio' ? 'Precio por ovillo' : key}
+      <Profile
+        back={{ to: '/lanas', label: 'Lanas' }}
+        title={title}
+        status="Archivada"
+        editTo={`/lanas/${yarn.id}/editar`}
+        archived={yarn.archived}
+        busy={busy}
+        error={error}
+        onDuplicate={duplicate}
+        onArchive={() => save({ ...toInput(yarn), archived: !yarn.archived })}
+        onDelete={() => setConfirming(true)}
+        picture={<Gallery photos={yarn.photos} title={title} icon={Spool} />}
+        lines={[
+          joined(
+            yarn.brand,
+            yarn.color,
+            yarn.colorNumber && `n.º ${yarn.colorNumber}`,
+            yarn.dyeLot && `lote ${yarn.dyeLot}`,
+          ),
+          compositionText(yarn.composition),
+          joined(
+            yarn.ballGrams && `${num(yarn.ballGrams)} g por ovillo`,
+            yarn.ballMeters && `${num(yarn.ballMeters)} m por ovillo`,
+          ),
+          purchaseLine(yarn, 'por ovillo'),
+          storeLine(yarn),
+        ]}
+        amount={
+          <Amount
+            label="Tienes"
+            value={stockText(yarn)}
+            action={
+              <>
+                <button
+                  type="button"
+                  className={iconButton}
+                  aria-label="Restar un ovillo"
+                  title="Restar"
+                  disabled={busy || !down}
+                  onClick={() => down && save(down)}
                 >
-                  {value}
-                </Row>
-              ))}
-              {yarn.notes && (
-                <Row label="Notas">
-                  <span className="whitespace-pre-line">{yarn.notes}</span>
-                </Row>
-              )}
-            </dl>
-          </section>
-        </div>
-      </div>
+                  <Minus className="size-5" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  className={iconButton}
+                  aria-label="Sumar un ovillo"
+                  title="Sumar"
+                  disabled={busy || !up}
+                  onClick={() => up && save(up)}
+                >
+                  <Plus className="size-5" aria-hidden />
+                </button>
+              </>
+            }
+          >
+            {/* Meters only for yarns saved with them, before CO-100. */}
+            {grams !== null && Boolean(yarn.balls) && (
+              <p>{num(grams)} g en total</p>
+            )}
+            {left !== null && <p>{num(left)} m en total</p>}
+            {looseUncounted(yarn) && (
+              <p className="text-sm text-muted">
+                Sin contar el empezado: faltan los gramos por ovillo.
+              </p>
+            )}
+          </Amount>
+        }
+      >
+        <InfoGroup
+          title="Cómo es"
+          facts={[
+            {
+              label: 'Grosor',
+              value: usual && thicknessText(yarn.thickness),
+              note: usual && `Sirve para: ${usual.ideas.toLowerCase()}`,
+              wide: true,
+            },
+          ]}
+        />
+        <InfoGroup
+          title="Para tejer y cuidado"
+          facts={[
+            {
+              label: 'Agujas',
+              value:
+                (yarn.needles || usual) &&
+                `${yarn.needles || usual?.needles} mm`,
+              source: yarn.needles ? undefined : 'suggested',
+            },
+            {
+              label: 'Ganchillo',
+              value: (yarn.hook || usual) && `${yarn.hook || usual?.hook} mm`,
+              source: yarn.hook ? undefined : 'suggested',
+            },
+            { label: 'Muestra (10 cm)', value: label },
+            { label: 'Tu muestra (10 cm)', value: mine },
+            { label: 'Lavado', value: yarn.wash && WASH_LABELS[yarn.wash] },
+            {
+              label: 'Cuidado',
+              value: yarn.care || careIdea,
+              source: yarn.care ? undefined : 'suggested',
+              wide: true,
+            },
+          ]}
+        />
+        <InfoGroup
+          title="Orden y notas"
+          facts={[...storageFacts(yarn), notesFact(yarn.notes)]}
+        />
+      </Profile>
 
       <ConfirmDialog
         open={confirming}

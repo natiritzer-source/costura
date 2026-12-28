@@ -37,13 +37,6 @@ export const isLow = (f: Stocked, used = 0) => {
   return left !== null && left < LOW_GRAMS
 }
 
-// The share of a new spool that is left, 0 to 1, for the bar.
-export function fullness(f: Stocked & Pick<Filament, 'netGrams'>, used = 0) {
-  const left = gramsLeft(f, used)
-  if (left === null || !f.netGrams) return null
-  return Math.min(1, Math.max(0, left / f.netGrams))
-}
-
 // The entry that brings the spool to what the scale says, with the empty spool
 // taken off. Null when it cannot be worked out or nothing changed.
 // `used` in projects is already off what is left, so it is not noted twice.
