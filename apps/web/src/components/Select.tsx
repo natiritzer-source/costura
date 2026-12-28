@@ -47,10 +47,11 @@ export default function Select<T extends string>({
       </HeroSelect.Trigger>
       <HeroSelect.Popover>
         <ListBox>
-          {options.map((o) =>
+          {options.map((o, i) =>
             'options' in o ? (
               <ListBox.Section
-                key={o.group ?? ''}
+                // Groups and options share one set of keys.
+                key={`__group__${i}`}
                 aria-label={o.group ?? label}
               >
                 {o.group && <Header>{o.group}</Header>}

@@ -8,5 +8,8 @@ export async function choose(
 ) {
   await scope.getByRole('button', { name: label }).click()
   const page = 'page' in scope ? scope.page() : scope
-  await page.getByRole('option', { name: option, exact: true }).click()
+  await page
+    .getByRole('listbox')
+    .getByRole('option', { name: option, exact: true })
+    .click()
 }

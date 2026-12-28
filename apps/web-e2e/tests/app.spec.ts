@@ -125,6 +125,20 @@ test('on the phone the menu says where you are and takes you elsewhere', async (
   await expect(page.getByRole('button', { name: 'Sección' })).toContainText(
     'Telas',
   )
+  // Every section once, Inicio and Ajustes (both out of a group) included.
+  await page.getByRole('button', { name: 'Sección' }).click()
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveText([
+    'Inicio',
+    'Telas',
+    'Lanas',
+    'Mercería',
+    'Filamentos',
+    'Wishlist',
+    'Proyectos',
+    'Medidas',
+    'Ajustes',
+  ])
+  await page.keyboard.press('Escape')
   await choose(page, 'Sección', 'Lanas')
   await expect(page).toHaveURL(/\/lanas$/)
   await expect(page.getByRole('heading', { name: 'Lanas' })).toBeVisible()
