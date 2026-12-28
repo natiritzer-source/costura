@@ -2,6 +2,7 @@
 // start from an empty stash.
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+import { choose } from './choose.ts'
 
 test('the menu is grouped like Threadloop, Telas, Lanas and Mercería together', async ({
   page,
@@ -91,4 +92,45 @@ test('every select has its own arrow, away from the border', async ({
     ))
       expect(style, path).toEqual(['none', '36px', 'calc(100% - 12px) 50%'])
   }
+})
+
+test('the theme is violet on white, with its own title font', async ({
+  page,
+}) => {
+  await page.goto('/ajustes')
+  const looks = () =>
+    page.evaluate(() => {
+      const style = (el: Element) => getComputedStyle(el)
+      const root = style(document.documentElement)
+      return {
+        page: style(document.body).backgroundColor,
+        accent: root.getPropertyValue('--accent').trim(),
+        title: style(document.querySelector('h1')!).fontFamily,
+      }
+    })
+  await page.getByText('Claro', { exact: true }).click()
+  const light = await looks()
+  expect(light.page).toMatch(/^(oklch\(1 0 0\)|rgb\(255, 255, 255\))$/)
+  expect(light.accent).toMatch(/295\)$/)
+  expect(light.title).toContain('Bricolage')
+  await page.getByText('Oscuro', { exact: true }).click()
+  expect((await looks()).page).not.toBe(light.page)
+})
+
+test('on the phone the menu says where you are and takes you elsewhere', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/telas/nueva')
+  await expect(page.getByRole('button', { name: 'Sección' })).toContainText(
+    'Telas',
+  )
+  await choose(page, 'Sección', 'Lanas')
+  await expect(page).toHaveURL(/\/lanas$/)
+  await expect(page.getByRole('heading', { name: 'Lanas' })).toBeVisible()
+  // Out of the menu, but the list still says where you are.
+  await page.goto('/tareas')
+  await expect(page.getByRole('button', { name: 'Sección' })).toContainText(
+    'Tareas y compras',
+  )
 })

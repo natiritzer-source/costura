@@ -34,10 +34,10 @@
 
 **Interfaces — Produces:** los mismos nombres de `classes.ts`; colores `blush` y `blush-ink`; letra `font-title`; `E2E_PORT` para correr grupos de E2E en paralelo.
 
-- [ ] Test E2E «the theme is violet on white»: en `/ajustes`, el fondo de `body` es blanco en claro y otro en oscuro, y el `h1` usa Bricolage. Falla.
-- [ ] Instalar y escribir el tema. Importar solo los estilos de HeroUI que se usan. `I18nProvider` en `es`.
-- [ ] `classes.ts` con las clases `button button--*` e `input` de HeroUI.
-- [ ] Pasa el test. Commit.
+- [x] Test E2E «the theme is violet on white»: en `/ajustes`, el fondo de `body` es blanco en claro y otro en oscuro, y el `h1` usa Bricolage. Falla.
+- [x] Instalar y escribir el tema. Importar solo los estilos de HeroUI que se usan. `I18nProvider` en `es`.
+- [x] `classes.ts` con las clases `button button--*` e `input` de HeroUI.
+- [x] Pasa el test. Commit.
 
 ### Task 2: Lista, confirmación y menú
 
@@ -48,14 +48,14 @@
 - `choose(scope: Page | Locator, label: string | RegExp, option: string)` para los E2E.
 - `ConfirmDialog`: las mismas props de hoy y `role="dialog"`.
 
-- [ ] Tests E2E: el menú del celular en `/telas/nueva` muestra «Telas» y lleva a Lanas; la confirmación enfoca «Cancelar», cierra con Escape, devuelve el foco y no cierra con Escape mientras elimina. Fallan los del menú.
-- [ ] Implementar y correr. Commit.
+- [x] Tests E2E: el menú del celular en `/telas/nueva` muestra «Telas» y lleva a Lanas; la confirmación enfoca «Cancelar», cierra con Escape, devuelve el foco y no cierra con Escape mientras elimina. Fallan los del menú.
+- [x] Implementar y correr. Commit.
 
 ### Task 3: Contraseña, ícono y revisión
 
 **Files:** Modify `apps/server/src/auth.ts` (solo `<style>`), `apps/web/public/favicon.svg`
 
-- [ ] Colores del tema en la página de la contraseña, en claro y oscuro, con letra del sistema: sin sesión no se pueden pedir las letras de la app.
-- [ ] Todas las páginas en 375 y 1280 px, claro y oscuro: sin desborde lateral.
-- [ ] `npm run check` y E2E completos. Medir el peso contra la base: 185 KB de JS y 8 KB de CSS comprimidos.
-- [ ] Commit.
+- [x] Colores del tema en la página de la contraseña, en claro y oscuro, con letra del sistema: sin sesión no se pueden pedir las letras de la app.
+- [x] Todas las páginas en 375 y 1280 px, claro y oscuro: sin desborde lateral.
+- [x] `npm run check` y E2E completos. Medir el peso contra la base: 185 KB de JS y 8 KB de CSS comprimidos.
+- [x] Commit.

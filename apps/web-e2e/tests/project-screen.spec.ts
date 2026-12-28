@@ -175,6 +175,7 @@ test('edit, cancel and save', async ({ page }) => {
     .getByRole('button', { name: 'Quitar el patrón Moldes bata' })
     .click()
   await page.getByRole('dialog').getByRole('button', { name: 'Quitar' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
   await expect(patterns.getByText('Moldes bata', { exact: true })).toHaveCount(
     0,
   )

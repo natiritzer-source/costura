@@ -4,13 +4,14 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const port = 4373
+// E2E_PORT lets groups of files run at once, each with its own server and data.
+const port = Number(process.env.E2E_PORT ?? 4373)
 // Each run starts with an empty fabric inventory, never your real data.
 const dataDir = mkdtempSync(path.join(tmpdir(), 'costura-e2e-'))
 
 export default defineConfig({
   testDir: './tests',
-  outputDir: '../../test-results',
+  outputDir: `../../test-results/${port}`,
   // Tests share one server and one data folder: run them in order.
   fullyParallel: false,
   workers: 1,

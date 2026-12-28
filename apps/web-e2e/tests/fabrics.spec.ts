@@ -56,8 +56,27 @@ test('add, edit and delete a fabric', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Eliminar', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '¿Eliminar Lino · verde?' })
+  // The safe answer has the focus; Escape closes and gives the focus back.
+  const cancel = dialog.getByRole('button', { name: 'Cancelar' })
+  await expect(cancel).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  const remove = page.getByRole('button', { name: /^Eliminar/ })
+  await expect(remove).toBeFocused()
+  await remove.click()
+  // While it deletes, Escape does not close it.
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/api/fabrics/*', async (route) => {
+    if (route.request().method() === 'DELETE') await held
+    await route.continue()
+  })
   await expect(dialog).toBeVisible()
   await dialog.getByRole('button', { name: 'Eliminar tela' }).click()
+  await expect(dialog.getByText('Eliminando…')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeVisible()
+  release()
   await expect(page).toHaveURL(/\/telas$/)
   await expect(page.getByText('Todavía no has cargado telas.')).toBeVisible()
 })

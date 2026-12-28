@@ -18,9 +18,15 @@
     "format:check": "prettier --check \"apps/**/*.{ts,tsx,css,json,html}\" \"*.{json,js}\""
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.1",
     "@fontsource-variable/figtree": "^5.3.1",
+    "@heroui/react": "^3.2.9",
+    "@heroui/styles": "^3.2.9",
+    "@internationalized/date": "^3.12.4",
     "lucide-react": "^1.90.0",
     "react": "^19.2.6",
+    "react-aria": "^3.54.0",
+    "react-aria-components": "^1.23.0",
     "react-dom": "^19.2.6",
     "react-router-dom": "^7.17.0"
   },

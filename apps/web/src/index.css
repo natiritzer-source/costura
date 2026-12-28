@@ -1,48 +1,95 @@
+@layer theme, base, components, utilities;
 @import 'tailwindcss';
+
+/* HeroUI (CO-97). Only the parts in use: add a component's file when you use it. */
+@import '@heroui/styles/base' layer(base);
+@import '@heroui/styles/themes/shared/theme.css';
+@import '@heroui/styles/themes/default/variables.css' layer(theme);
+@import '@heroui/styles/utilities';
+@import '@heroui/styles/variants';
+@import '@heroui/styles/base/overlay-motion.css';
+@import '@heroui/styles/components/button.css' layer(components);
+@import '@heroui/styles/components/input.css' layer(components);
+@import '@heroui/styles/components/select.css' layer(components);
+@import '@heroui/styles/components/popover.css' layer(components);
+@import '@heroui/styles/components/header.css' layer(components);
+@import '@heroui/styles/components/list-box.css' layer(components);
+@import '@heroui/styles/components/list-box-item.css' layer(components);
+@import '@heroui/styles/components/list-box-section.css' layer(components);
+@import '@heroui/styles/components/alert-dialog.css' layer(components);
+
 @import '@fontsource-variable/figtree';
+@import '@fontsource-variable/bricolage-grotesque';
 
 /* Dark mode follows the `dark` class on <html> (see components/preferences.ts). */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Costura's own palette: deep teal accent on warm neutrals. Semantic names,
-   so components never need dark: variants for the basics. */
+/* Costura's theme: violet on white, a touch of pink only for scraps. These are
+   HeroUI's variables, so its components and the pages share one palette. */
 :root {
-  --bg: #f6f3ee;
-  --card: #ffffff;
-  --ink: #1f1c19;
-  --muted: #6b645c;
-  --line: #e4ded5;
-  --brand: #1f5f5b;
-  --brand-ink: #ffffff;
-  --brand-soft: #e3efed;
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b645c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  --hint: #fbf6ea;
-  --hint-line: #eadfc4;
+  --radius: 0.75rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.25 0.05 300);
+  --surface: oklch(1 0 0);
+  --surface-foreground: var(--foreground);
+  --overlay: oklch(1 0 0);
+  --overlay-foreground: var(--foreground);
+  --muted: oklch(0.5 0.035 300);
+  --default: oklch(0.957 0.016 300);
+  --default-foreground: var(--foreground);
+  --accent: oklch(0.52 0.21 295);
+  --accent-foreground: oklch(1 0 0);
+  --field-background: oklch(1 0 0);
+  --field-foreground: var(--foreground);
+  --field-placeholder: var(--muted);
+  --field-border: oklch(0.87 0.03 300);
+  --field-border-width: 1px;
+  --field-shadow: none;
+  --danger: oklch(0.55 0.21 25);
+  --danger-foreground: oklch(1 0 0);
+  --border: oklch(0.91 0.018 300);
+  --separator: oklch(0.93 0.014 300);
+  --focus: var(--accent);
+  --blush: oklch(0.93 0.04 350);
+  --blush-ink: oklch(0.42 0.14 355);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23675f76' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --hint: oklch(0.975 0.01 300);
+  --hint-line: var(--border);
 }
 .dark {
-  --bg: #161412;
-  --card: #201d1a;
-  --ink: #f2eee8;
-  --muted: #a69d92;
-  --line: #36312c;
-  --brand: #5fb3aa;
-  --brand-ink: #0f1f1d;
-  --brand-soft: #1d3331;
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a69d92' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  --hint: #262118;
-  --hint-line: #4a3f28;
+  --background: oklch(0.18 0.022 300);
+  --foreground: oklch(0.95 0.01 300);
+  --surface: oklch(0.23 0.028 300);
+  --overlay: oklch(0.26 0.03 300);
+  --muted: oklch(0.74 0.03 300);
+  --default: oklch(0.31 0.035 300);
+  --accent: oklch(0.76 0.13 298);
+  --accent-foreground: oklch(0.2 0.06 300);
+  --field-background: oklch(0.26 0.03 300);
+  --field-border: oklch(0.38 0.035 300);
+  --danger: oklch(0.55 0.21 25);
+  --border: oklch(0.34 0.035 300);
+  --separator: oklch(0.32 0.03 300);
+  --blush: oklch(0.37 0.08 355);
+  --blush-ink: oklch(0.91 0.045 350);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23afa6bd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --hint: oklch(0.26 0.03 300);
 }
 
+/* Costura's names for the same colors, used by the pages. */
 @theme inline {
   --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
-  --color-bg: var(--bg);
-  --color-card: var(--card);
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-brand: var(--brand);
-  --color-brand-ink: var(--brand-ink);
-  --color-brand-soft: var(--brand-soft);
+  --font-title:
+    'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--background);
+  --color-card: var(--surface);
+  --color-ink: var(--foreground);
+  --color-line: var(--border);
+  --color-brand: var(--accent);
+  --color-brand-ink: var(--accent-foreground);
+  --color-brand-soft: var(--default);
+  --color-blush: var(--blush);
+  --color-blush-ink: var(--blush-ink);
   --color-hint: var(--hint);
   --color-hint-line: var(--hint-line);
 }
@@ -56,6 +103,11 @@
   }
   body {
     @apply bg-bg font-sans text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-title;
   }
 }
 

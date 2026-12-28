@@ -39,13 +39,19 @@ function loginPage(error: string, next: string) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Costura · Entrar</title>
 <style>
-  body { font-family: system-ui, sans-serif; background: #faf7f2; color: #222; display: grid; place-items: center; min-height: 100vh; margin: 0; }
-  form { background: #fff; padding: 2rem; border-radius: 12px; box-shadow: 0 1px 4px #0002; width: min(20rem, 90vw); display: grid; gap: .75rem; }
-  h1 { margin: 0 0 .5rem; font-size: 1.4rem; }
-  input, button { font: inherit; padding: .6rem .75rem; border-radius: 8px; }
-  input { border: 1px solid #bbb; }
-  button { border: 0; background: #222; color: #fff; cursor: pointer; }
-  p { margin: 0; color: #b00020; }
+  /* The app's colors (apps/web/src/index.css). Its fonts need a session. */
+  :root { color-scheme: light dark; --bg: oklch(1 0 0); --card: oklch(1 0 0); --ink: oklch(0.25 0.05 300); --line: oklch(0.91 0.018 300); --field: oklch(0.87 0.03 300); --brand: oklch(0.52 0.21 295); --brand-ink: oklch(1 0 0); --error: #b00020; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: oklch(0.18 0.022 300); --card: oklch(0.23 0.028 300); --ink: oklch(0.95 0.01 300); --line: oklch(0.34 0.035 300); --field: oklch(0.38 0.035 300); --brand: oklch(0.76 0.13 298); --brand-ink: oklch(0.2 0.06 300); --error: #ffb4ab; }
+  }
+  body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--ink); display: grid; place-items: center; min-height: 100vh; margin: 0; }
+  form { box-sizing: border-box; background: var(--card); padding: 2rem; border: 1px solid var(--line); border-radius: 1.5rem; width: min(22rem, 90vw); display: grid; gap: .75rem; }
+  h1 { margin: 0 0 .5rem; font-size: 1.6rem; }
+  input, button { font: inherit; font-size: 1rem; padding: .6rem 1rem; border-radius: 99px; box-sizing: border-box; width: 100%; }
+  input { border: 1px solid var(--field); background: transparent; color: inherit; }
+  button { border: 0; background: var(--brand); color: var(--brand-ink); font-weight: 500; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  p { margin: 0; color: var(--error); }
 </style>
 </head>
 <body>

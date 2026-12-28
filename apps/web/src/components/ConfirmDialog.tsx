@@ -1,5 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
-import { buttonDanger, buttonSecondary } from './classes.ts'
+import { AlertDialog, Button } from '@heroui/react'
 import { ErrorMessage } from './ui.tsx'
 
 type Props = {
@@ -14,7 +13,7 @@ type Props = {
   onCancel: () => void
 }
 
-// Native <dialog>: focus trap, Escape to close and focus return come with it.
+// HeroUI keeps the focus inside, closes with Escape and gives the focus back.
 export default function ConfirmDialog({
   open,
   title,
@@ -26,54 +25,38 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }: Props) {
-  const ref = useRef<HTMLDialogElement>(null)
-  // A page may have more than one dialog: each needs its own title id.
-  const titleId = useId()
-  useEffect(() => {
-    const dialog = ref.current
-    if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
-    if (!open && dialog.open) dialog.close()
-  }, [open])
-
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault()
-        if (!busy) onCancel()
+    <AlertDialog.Backdrop
+      isOpen={open}
+      isKeyboardDismissDisabled={busy}
+      onOpenChange={(next) => {
+        if (!next && !busy) onCancel()
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl bg-card p-6 text-ink backdrop:bg-black/50"
     >
-      <h2 id={titleId} className="text-lg font-semibold">
-        {title}
-      </h2>
-      <p className="mt-2 text-muted">{message}</p>
-      {error && (
-        <div className="mt-4">
-          <ErrorMessage>{error}</ErrorMessage>
-        </div>
-      )}
-      <div className="mt-6 flex justify-end gap-3">
-        <button
-          type="button"
-          className={buttonSecondary}
-          onClick={onCancel}
-          disabled={busy}
-          autoFocus
-        >
-          {cancelLabel}
-        </button>
-        <button
-          type="button"
-          className={buttonDanger}
-          onClick={onConfirm}
-          disabled={busy}
-        >
-          {busy ? 'Eliminando…' : confirmLabel}
-        </button>
-      </div>
-    </dialog>
+      <AlertDialog.Container size="sm">
+        <AlertDialog.Dialog role="dialog">
+          <AlertDialog.Header>
+            <AlertDialog.Heading>{title}</AlertDialog.Heading>
+          </AlertDialog.Header>
+          <AlertDialog.Body className="space-y-4">
+            <p>{message}</p>
+            {error && <ErrorMessage>{error}</ErrorMessage>}
+          </AlertDialog.Body>
+          <AlertDialog.Footer>
+            <Button
+              variant="tertiary"
+              onPress={onCancel}
+              isDisabled={busy}
+              autoFocus
+            >
+              {cancelLabel}
+            </Button>
+            <Button variant="danger" onPress={onConfirm} isDisabled={busy}>
+              {busy ? 'Eliminando…' : confirmLabel}
+            </Button>
+          </AlertDialog.Footer>
+        </AlertDialog.Dialog>
+      </AlertDialog.Container>
+    </AlertDialog.Backdrop>
   )
 }

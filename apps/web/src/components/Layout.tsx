@@ -8,6 +8,7 @@ import {
 } from 'react-router-dom'
 import { iconButton } from './classes.ts'
 import { nextTheme, useTheme, type ThemeMode } from './preferences.ts'
+import Select from './Select.tsx'
 import { GROUPS, SETTINGS, sectionFor, type Section } from './sections.ts'
 
 const THEME_LABEL: Record<ThemeMode, string> = {
@@ -16,6 +17,16 @@ const THEME_LABEL: Record<ThemeMode, string> = {
   system: 'Modo del sistema',
 }
 const THEME_ICON = { light: Sun, dark: Moon, system: Monitor }
+
+// The same menu as a list, for the phone. A section out of the menu is listed
+// while you are in it, so the list always says where you are.
+const menuFor = (current: Section) =>
+  [...GROUPS, { label: null, sections: [SETTINGS] }].map((g) => ({
+    group: g.label,
+    options: g.sections
+      .filter((s) => !s.hidden || s === current)
+      .map((s) => ({ value: s.path, label: s.label })),
+  }))
 
 function ThemeButton() {
   const [mode, setMode] = useTheme()
@@ -38,11 +49,9 @@ function Logo() {
   return (
     <Link
       to="/"
-      className="flex items-center gap-2 text-xl font-bold tracking-tight text-ink"
+      className="flex items-center gap-2 font-title text-2xl font-bold tracking-tight text-ink"
     >
-      <span className="flex size-8 items-center justify-center rounded-lg bg-brand text-brand-ink">
-        <Scissors className="size-4" aria-hidden />
-      </span>
+      <Scissors className="size-5 text-brand" aria-hidden />
       Costura
     </Link>
   )
@@ -55,18 +64,16 @@ function NavItem({ section }: { section: Section }) {
       to={path}
       end={path === '/'}
       className={({ isActive }) =>
-        `flex items-center gap-3 rounded-lg px-3 py-2 font-medium ${
+        `flex items-center gap-3 rounded-full px-4 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
           isActive
-            ? 'bg-brand-soft text-brand'
+            ? 'bg-brand text-brand-ink'
             : 'text-muted hover:bg-brand-soft hover:text-ink'
         }`
       }
     >
       <Icon className="size-5" aria-hidden />
       {label}
-      {soon && (
-        <span className="ml-auto text-xs font-normal text-muted">pronto</span>
-      )}
+      {soon && <span className="ml-auto text-xs font-normal">pronto</span>}
     </NavLink>
   )
 }
@@ -79,15 +86,15 @@ export default function Layout() {
   return (
     <div className="min-h-dvh lg:flex">
       {/* Computer: fixed sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-5 overflow-y-auto border-r border-line bg-card px-4 py-5 lg:flex">
-        <Logo />
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 overflow-y-auto px-4 py-6 lg:flex">
+        <div className="px-4">
+          <Logo />
+        </div>
         <nav aria-label="Secciones" className="flex flex-col gap-4">
           {GROUPS.map((group) => (
             <div key={group.label ?? 'top'} className="flex flex-col gap-1">
               {group.label && (
-                <p className="px-3 text-xs font-semibold tracking-wide text-muted uppercase">
-                  {group.label}
-                </p>
+                <p className="px-4 text-sm text-muted">{group.label}</p>
               )}
               {group.sections
                 .filter((s) => !s.hidden)
@@ -106,40 +113,15 @@ export default function Layout() {
       </aside>
 
       {/* Phone and tablet: top bar with the section menu */}
-      <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-card/95 px-4 py-2.5 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-10 flex items-center gap-3 bg-bg px-4 py-3 lg:hidden">
         <Logo />
-        <label className="sr-only" htmlFor="section-menu">
-          Sección
-        </label>
-        <select
-          id="section-menu"
-          className="ml-auto min-w-0 rounded-lg border border-line bg-card px-3 py-2 font-medium text-brand"
+        <Select
+          label="Sección"
+          className="ml-auto w-36 min-w-0"
           value={current.path}
-          onChange={(e) => navigate(e.target.value)}
-        >
-          {GROUPS.map((group) =>
-            group.label ? (
-              <optgroup key={group.label} label={group.label}>
-                {group.sections
-                  .filter((s) => !s.hidden)
-                  .map((s) => (
-                    <option key={s.path} value={s.path}>
-                      {s.label}
-                    </option>
-                  ))}
-              </optgroup>
-            ) : (
-              group.sections
-                .filter((s) => !s.hidden)
-                .map((s) => (
-                  <option key={s.path} value={s.path}>
-                    {s.label}
-                  </option>
-                ))
-            ),
-          )}
-          <option value={SETTINGS.path}>{SETTINGS.label}</option>
-        </select>
+          onChange={navigate}
+          options={menuFor(current)}
+        />
         <ThemeButton />
       </header>
 
