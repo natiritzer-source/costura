@@ -1,6 +1,7 @@
 // With something in a list, «Agregar…» is at its top right; what it opens is
 // right below and can be closed. Deletes what it makes.
 import { expect, test, type Locator } from '@playwright/test'
+import { openGroup } from './group.ts'
 import { startEditing } from './project.ts'
 
 // At the right end of the box, above everything already added.
@@ -61,6 +62,7 @@ test('adding one more is always at the top right', async ({ page }) => {
 
   // Rows: the new one is ready to be filled.
   await page.goto('/lanas/nueva')
+  await openGroup(page, 'Cómo es')
   const fibers = page.getByRole('group', { name: 'Composición' })
   await fibers.getByRole('button', { name: 'Agregar fibra' }).click()
   const fiber = fibers.getByLabel('Fibra 1', { exact: true })

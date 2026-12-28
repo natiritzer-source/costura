@@ -1,9 +1,11 @@
 // Add or edit a filament spool: what it is, how much it has, how to print it.
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
-import { X } from 'lucide-react'
+import { Link2, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import Select from '../../components/Select.tsx'
 import CommonFields from '../../components/CommonFields.tsx'
+import FormGroup from '../../components/FormGroup.tsx'
+import { useFormGroups } from '../../components/useFormGroups.ts'
 import {
   buttonPrimary,
   buttonSecondary,
@@ -22,6 +24,8 @@ import {
   type Filament,
   type FilamentInput,
 } from './types.ts'
+
+type Group = 'filament' | 'amount' | 'order'
 
 type Props = {
   initial?: Filament
@@ -121,6 +125,12 @@ export default function FilamentForm({
   const [shared, setShared] = useState(() => toDraft(initial))
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  // What you always know is open; the rest opens when you want it.
+  const { group, show } = useFormGroups<Group>({
+    filament: true,
+    amount: true,
+    order: false,
+  })
   const info = findMaterial(material)
 
   const parsed = Object.fromEntries(
@@ -209,19 +219,31 @@ export default function FilamentForm({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
+    // An error opens the group it is in.
+    const fail = (message: string, group: Group) => {
+      show(group)
+      setError(message)
+    }
     if (
       ![texts.name, texts.brand, texts.color].some((t) => t.trim()) &&
       !material
     )
-      return setError('Escribe el nombre, la marca, el material o el color.')
+      return fail(
+        'Escribe el nombre, la marca, el material o el color.',
+        'filament',
+      )
     const wrong = NUMBER_KEYS.find((k) => Number.isNaN(parsed[k]))
     if (wrong)
-      return setError(
+      return fail(
         `${NUMBER_LABELS[wrong]}: tiene que ser un número (por ejemplo 1000).`,
+        'amount',
       )
     const common = fromDraft(shared)
     if (!common)
-      return setError('El precio tiene que ser un número (por ejemplo 1.200).')
+      return fail(
+        'El precio tiene que ser un número (por ejemplo 1.200).',
+        'amount',
+      )
     setSaving(true)
     try {
       await onSubmit({
@@ -244,33 +266,37 @@ export default function FilamentForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-      <section className={`${card} space-y-5 p-5`}>
-        <h2 className="text-lg font-semibold">Qué es</h2>
-        <Field
-          label="Link del producto"
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <div className={`${card} space-y-2 p-5`}>
+        <label
           htmlFor={`${id}-storeUrl`}
-          hint="Opcional. De cualquier tienda: Amazon, Bambu Lab, Mercado Libre…"
+          className="flex items-center gap-2 font-medium"
         >
-          <div className="flex flex-wrap gap-2">
-            <div className="min-w-56 flex-1">
-              {textInput('storeUrl', 500, {
-                placeholder: 'https://…',
-                type: 'url',
-              })}
-            </div>
-            <button
-              type="button"
-              className={buttonSecondary}
-              disabled={
-                importing || !/^https?:\/\/\S+$/i.test(texts.storeUrl.trim())
-              }
-              onClick={fromLink}
-            >
-              {importing ? 'Importando…' : 'Importar'}
-            </button>
+          <Link2 className="size-4" aria-hidden />
+          Importar desde un link
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <div className="min-w-56 flex-1">
+            {textInput('storeUrl', 500, {
+              placeholder: 'https://…',
+              type: 'url',
+            })}
           </div>
-        </Field>
+          <button
+            type="button"
+            className={buttonSecondary}
+            disabled={
+              importing || !/^https?:\/\/\S+$/i.test(texts.storeUrl.trim())
+            }
+            onClick={fromLink}
+          >
+            {importing ? 'Importando…' : 'Importar'}
+          </button>
+        </div>
+        <p className="text-sm text-muted">
+          Pega el link del filamento en la tienda y se completa lo que diga la
+          página. El link queda guardado.
+        </p>
         {imported && (
           <p
             role="status"
@@ -279,6 +305,19 @@ export default function FilamentForm({
             {imported.text}
           </p>
         )}
+      </div>
+
+      <FormGroup
+        title="El filamento"
+        summary={[
+          texts.name,
+          info?.label,
+          texts.brand,
+          texts.color,
+          diameterText(diameter),
+        ]}
+        {...group('filament')}
+      >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
             label="Material"
@@ -381,10 +420,17 @@ export default function FilamentForm({
             </Select>
           </Field>
         </div>
-      </section>
+      </FormGroup>
 
-      <section className={`${card} space-y-5 p-5`}>
-        <h2 className="text-lg font-semibold">Compra y orden</h2>
+      <FormGroup
+        title="Cantidad y compra"
+        summary={[
+          numbers.grams && `${numbers.grams} g`,
+          shared.price && `${shared.price} la bobina`,
+          texts.store,
+        ]}
+        {...group('amount')}
+      >
         <div className="grid gap-4 sm:grid-cols-2">
           {numberField(
             'grams',
@@ -399,11 +445,24 @@ export default function FilamentForm({
           </Field>
         </div>
         <CommonFields
+          part="purchase"
           value={shared}
           onChange={setShared}
           priceLabel="Precio por bobina"
           priceHint="Lo que cuesta una bobina."
         />
+      </FormGroup>
+
+      <FormGroup
+        title="Orden y notas"
+        summary={[
+          shared.location,
+          ...shared.tags,
+          texts.notes.trim() && 'con notas',
+        ]}
+        {...group('order')}
+      >
+        <CommonFields part="storage" value={shared} onChange={setShared} />
         <Field label="Notas" htmlFor={`${id}-notes`}>
           <textarea
             id={`${id}-notes`}
@@ -414,7 +473,7 @@ export default function FilamentForm({
             onChange={(e) => setTexts((t) => ({ ...t, notes: e.target.value }))}
           />
         </Field>
-      </section>
+      </FormGroup>
 
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <div className="flex gap-3">

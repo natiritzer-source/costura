@@ -1,7 +1,7 @@
 // Fill a spool from its product link (CO-75): the server reads the page (see
 // apps/server/src/import/filament-page.ts, where `ImportedFilament` comes
 // from: change both together).
-import { request } from '../../lib/api.ts'
+import { readStore } from '../../components/importLink.ts'
 import type { Material } from './types.ts'
 
 export type ImportedFilament = {
@@ -18,14 +18,7 @@ export type ImportedFilament = {
 }
 
 export const importFilament = (url: string) =>
-  request<{ site: string; filament: ImportedFilament }>(
-    '/api/import/filament',
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url }),
-    },
-  )
+  readStore<{ filament: ImportedFilament }>('filament', url)
 
 // What was found, in words, to say what the button filled.
 export function foundText(f: ImportedFilament): string {

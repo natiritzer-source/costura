@@ -299,7 +299,7 @@ export function textLines(html: string, extra: string): string[] {
 export function labelled(lines: string[]): Map<string, string> {
   const map = new Map<string, string>()
   for (const line of lines) {
-    const m = /^([^:]{2,30}):\s*(.+)$/.exec(line)
+    const m = /^([^:]{2,30}):[\s:]*(.+)$/.exec(line)
     if (!m) continue
     const label = m[1].trim().toLowerCase()
     if (!map.has(label)) map.set(label, m[2].trim())
@@ -437,14 +437,14 @@ function typeOf(texts: string[]): string {
   return ''
 }
 
-function colorOf(value: string): string {
+export function colorOf(value: string): string {
   if (!value) return ''
   for (const [label, words] of COLORS)
     if (words.some((w) => hasWord(value, w))) return label
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
 
-function careOf(html: string, lines: string[]): string {
+export function careOf(html: string, lines: string[]): string {
   const titles = [...html.matchAll(/\stitle=["']([^"']+)["']/gi)].map((m) =>
     clean(m[1]),
   )
@@ -455,7 +455,9 @@ function careOf(html: string, lines: string[]): string {
   else if (/handwäsche|hand ?wash|lavar a mano/i.test(text))
     add('Lavar a mano.')
   else {
-    const m = /(?:wasch\w*|lavar|wash\w*)[^\d\n]{0,20}(\d{2})\s*°/i.exec(text)
+    const m = /(?:wasch\w*|lavar|wash\w*)[^\d\n]{0,20}(\d{2})\s*[°º]/i.exec(
+      text,
+    )
     if (m) add(`Lavar a ${m[1]} °C.`)
   }
   if (/nicht\s+bleichen|do not bleach|no usar lejía|no blanquear/i.test(text))

@@ -3,7 +3,7 @@ import { stockMeters } from '../fabrics/stock.ts'
 import type { Fabric } from '../fabrics/types.ts'
 import type { Project } from '../projects/types.ts'
 import { remaining, usedMeters } from '../projects/usage.ts'
-import { metersLeft } from '../yarns/format.ts'
+import { gramsLeft } from '../yarns/format.ts'
 import type { Yarn } from '../yarns/types.ts'
 
 type Item = { id: string; updatedAt: string; archived: boolean }
@@ -13,8 +13,7 @@ export function summary(
     Pick<Fabric, 'meters'> &
     Partial<Pick<Fabric, 'log' | 'scrap'>>)[],
   notions: Item[],
-  yarns: (Item &
-    Pick<Yarn, 'balls' | 'looseGrams' | 'ballGrams' | 'ballMeters'>)[],
+  yarns: (Item & Pick<Yarn, 'balls' | 'looseGrams' | 'ballGrams'>)[],
   projects: Pick<Project, 'id' | 'title' | 'status' | 'fabrics' | 'notions'>[],
 ) {
   const active = fabrics.filter((f) => !f.archived)
@@ -38,7 +37,7 @@ export function summary(
       ) / 100,
     notions: notions.filter((n) => !n.archived).length,
     yarns: activeYarns.length,
-    yarnMeters: activeYarns.reduce((sum, y) => sum + (metersLeft(y) ?? 0), 0),
+    yarnGrams: activeYarns.reduce((sum, y) => sum + (gramsLeft(y) ?? 0), 0),
     inProgress: projects.filter((p) => p.status === 'inProgress').length,
   }
 }

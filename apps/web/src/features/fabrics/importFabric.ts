@@ -1,8 +1,7 @@
 // Import a fabric from a store link: the server reads the page (see
 // apps/server/src/import/fabric-page.ts, where `Imported` comes from: change both together).
-import { request } from '../../lib/api.ts'
-import { uploadPhoto } from '../../components/photos/upload.ts'
-import type { FabricInput, Photo } from './types.ts'
+import { readStore } from '../../components/importLink.ts'
+import type { FabricInput } from './types.ts'
 
 export type Imported = {
   name: string
@@ -19,27 +18,8 @@ export type Imported = {
   care: string
 }
 
-const post = (url: string) => ({
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ url }),
-})
-
 export const importFabric = (url: string) =>
-  request<{ site: string; fabric: Imported }>('/api/import/fabric', post(url))
-
-// The store's photo, resized and uploaded like one picked by hand.
-export async function importPhoto(url: string): Promise<Photo> {
-  let res: Response
-  try {
-    res = await fetch('/api/import/image', post(url))
-  } catch {
-    throw new Error('No se pudo traer la foto.')
-  }
-  if (!res.ok) throw new Error('No se pudo traer la foto.')
-  const blob = await res.blob()
-  return uploadPhoto(new File([blob], 'tela', { type: blob.type }))
-}
+  readStore<{ fabric: Imported }>('fabric', url)
 
 // Only what the page gave: an empty value never overwrites the form.
 export function toPrefill(f: Imported): Partial<FabricInput> {

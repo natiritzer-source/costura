@@ -32,7 +32,9 @@ import type { YarnStore } from './yarns/store.ts'
 import { validateYarnInput } from './yarns/validate.ts'
 import { extractFabric } from './import/fabric-page.ts'
 import { extractFilament } from './import/filament-page.ts'
+import { extractNotion } from './import/notion-page.ts'
 import { extractProject } from './import/project-page.ts'
+import { extractYarn } from './import/yarn-page.ts'
 import {
   REFUSED,
   ReadError,
@@ -115,13 +117,27 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   }
 }
 
-const MAX_PAGE = 2 * 1024 * 1024
+// Some shops send almost 3 MB of page (Hobbii).
+const MAX_PAGE = 5 * 1024 * 1024
 
 async function linkFrom(req: IncomingMessage): Promise<string> {
   const { url } = ((await readJson(req)) ?? {}) as { url?: unknown }
   if (typeof url !== 'string' || !url.trim())
     throw new HttpError(400, 'Pega el link de la tela.')
   return url.trim()
+}
+
+type StorePage = {
+  name: string
+  store: string
+  price: number | null
+  imageUrl: string
+}
+// Some shops answer robots with an empty page that only says their name
+// (Mercado Libre): there is no product in it.
+function isWall({ name, store, price, imageUrl }: StorePage): boolean {
+  const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\d]/gu, '')
+  return price === null && !imageUrl && (!name || plain(name) === plain(store))
 }
 
 // A page that cannot be read answers with the reader's message.
@@ -319,6 +335,31 @@ export function createApi({
     ]
   }
 
+  // Fills a new item from a store's product page: «/api/import/fabric»…
+  const fromStore = (
+    key: string,
+    extract: (html: string, pageUrl: string) => StorePage,
+  ): Route => ({
+    pattern: `/api/import/${key}`,
+    methods: {
+      POST: async (req) => {
+        const url = await linkFrom(req)
+        const page = await reading(() =>
+          readPage(url, { accept: 'html', maxBytes: MAX_PAGE }),
+        )
+        const found = extract(decodeHtml(page), page.url)
+        if (isWall(found)) throw new HttpError(422, REFUSED)
+        return {
+          status: 200,
+          body: {
+            site: new URL(page.url).hostname.replace(/^www\./, ''),
+            [key]: found,
+          },
+        }
+      },
+    },
+  })
+
   const routes: Route[] = [
     {
       pattern: '/api/health',
@@ -502,44 +543,10 @@ export function createApi({
         },
       },
     },
-    {
-      // Fills a new fabric from a store's product page.
-      pattern: '/api/import/fabric',
-      methods: {
-        POST: async (req) => {
-          const url = await linkFrom(req)
-          const page = await reading(() =>
-            readPage(url, { accept: 'html', maxBytes: MAX_PAGE }),
-          )
-          return {
-            status: 200,
-            body: {
-              site: new URL(page.url).hostname.replace(/^www\./, ''),
-              fabric: extractFabric(decodeHtml(page), page.url),
-            },
-          }
-        },
-      },
-    },
-    {
-      // Fills a filament spool from a store's product page (CO-75).
-      pattern: '/api/import/filament',
-      methods: {
-        POST: async (req) => {
-          const url = await linkFrom(req)
-          const page = await reading(() =>
-            readPage(url, { accept: 'html', maxBytes: MAX_PAGE }),
-          )
-          return {
-            status: 200,
-            body: {
-              site: new URL(page.url).hostname.replace(/^www\./, ''),
-              filament: extractFilament(decodeHtml(page), page.url),
-            },
-          }
-        },
-      },
-    },
+    fromStore('fabric', extractFabric),
+    fromStore('filament', extractFilament),
+    fromStore('yarn', extractYarn),
+    fromStore('notion', extractNotion),
     {
       // Fills a project from its own page (CO-88): title, picture, description.
       pattern: '/api/import/project',

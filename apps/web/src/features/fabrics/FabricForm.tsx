@@ -12,6 +12,7 @@ import {
 import AddSection from '../../components/AddSection.tsx'
 import CommonFields from '../../components/CommonFields.tsx'
 import FormGroup from '../../components/FormGroup.tsx'
+import { useFormGroups } from '../../components/useFormGroups.ts'
 import { fromDraft, toDraft } from '../../components/commonDraft.ts'
 import { ErrorMessage, SourceTag } from '../../components/ui.tsx'
 import {
@@ -210,15 +211,13 @@ export default function FabricForm({
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   // What you always know is open; the rest opens when you want it.
-  const [open, setOpen] = useState<Record<Group, boolean>>({
+  const { group, show } = useFormGroups<Group>({
     fabric: true,
     amount: true,
     looks: false,
     care: false,
     order: false,
   })
-  const toggle = (group: Group, value: boolean) =>
-    setOpen((current) => ({ ...current, [group]: value }))
 
   const type = typeChoice === OTHER_TYPE ? otherType.trim() : typeChoice
   const composition = rows
@@ -248,7 +247,7 @@ export default function FabricForm({
     setError(null)
     // An error opens the group it is in.
     const fail = (message: string, ...groups: Group[]) => {
-      groups.forEach((g) => toggle(g, true))
+      show(...groups)
       setError(message)
     }
     if (!type && !name.trim())
@@ -325,8 +324,7 @@ export default function FabricForm({
       <FormGroup
         title="La tela"
         summary={[name, type && typeLabel(type), color]}
-        open={open.fabric}
-        onToggle={(o) => toggle('fabric', o)}
+        {...group('fabric')}
       >
         <PhotoPicker
           photos={photos}
@@ -404,8 +402,7 @@ export default function FabricForm({
           commonDraft.price && `${commonDraft.price} el metro`,
           store,
         ]}
-        open={open.amount}
-        onToggle={(o) => toggle('amount', o)}
+        {...group('amount')}
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Metros (largo)" htmlFor={`${id}-meters`}>
@@ -471,8 +468,7 @@ export default function FabricForm({
           drape && DRAPE_LABELS[drape],
           sheerness && SHEERNESS_LABELS[sheerness],
         ]}
-        open={open.looks}
-        onToggle={(o) => toggle('looks', o)}
+        {...group('looks')}
       >
         <fieldset className="space-y-2">
           <legend className="sr-only">Composición</legend>
@@ -644,8 +640,7 @@ export default function FabricForm({
       <FormGroup
         title="Cuidado y costura"
         summary={[ease && EASE_LABELS[ease], care, shrinkage]}
-        open={open.care}
-        onToggle={(o) => toggle('care', o)}
+        {...group('care')}
         hint
       >
         <p className="text-sm text-muted">
@@ -764,8 +759,7 @@ export default function FabricForm({
           ...commonDraft.tags,
           notes.trim() && 'con notas',
         ]}
-        open={open.order}
-        onToggle={(o) => toggle('order', o)}
+        {...group('order')}
       >
         <CommonFields
           part="storage"

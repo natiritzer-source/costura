@@ -2,7 +2,13 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { suggestedCare, THICKNESSES } from './catalog.ts'
 import { filterYarns, NO_FILTERS, sortYarns } from './filter.ts'
-import { metersLeft, stockText, stepBalls, yarnTitle } from './format.ts'
+import {
+  gramsLeft,
+  metersLeft,
+  stockText,
+  stepBalls,
+  yarnTitle,
+} from './format.ts'
 import { YARN_DEFAULTS, type Yarn } from './types.ts'
 
 const yarn = (over: Partial<Yarn> = {}): Yarn => ({
@@ -19,6 +25,18 @@ test('meters left: whole balls plus the started one', () => {
   assert.equal(metersLeft(yarn({ ...ball, balls: 3 })), 360)
   assert.equal(metersLeft(yarn({ ...ball, looseGrams: 25 })), 60)
   assert.equal(metersLeft(yarn({ ...ball, balls: 0 })), 0)
+})
+
+test('grams left: balls by their weight, or unknown without it', () => {
+  assert.equal(gramsLeft(yarn({ ballGrams: 50, balls: 3 })), 150)
+  assert.equal(
+    gramsLeft(yarn({ ballGrams: 50, balls: 3, looseGrams: 20 })),
+    170,
+  )
+  assert.equal(gramsLeft(yarn({ looseGrams: 20 })), 20)
+  assert.equal(gramsLeft(yarn({ ballGrams: 50, balls: 0 })), 0)
+  assert.equal(gramsLeft(yarn({ balls: 3 })), null)
+  assert.equal(gramsLeft(yarn({ ballGrams: 50 })), null)
 })
 
 test('meters left is unknown without the data, and never invents the started ball', () => {
@@ -55,7 +73,7 @@ test('the title uses the name, or brand and color', () => {
   assert.equal(yarnTitle(yarn({ color: 'rojo' })), 'Lana · rojo')
 })
 
-test('filters by thickness (lace is 0), fiber, color and words; sorts by meters', () => {
+test('filters by thickness (lace is 0), fiber, color and words; sorts by grams', () => {
   const list = [
     yarn({
       id: 'lace',
@@ -63,7 +81,7 @@ test('filters by thickness (lace is 0), fiber, color and words; sorts by meters'
       thickness: 0,
       color: 'Rojo',
       composition: [{ fiber: 'mohair', percent: 100 }],
-      ballMeters: 400,
+      ballGrams: 100,
       balls: 1,
     }),
     yarn({
@@ -84,7 +102,7 @@ test('filters by thickness (lace is 0), fiber, color and words; sorts by meters'
   assert.deepEqual(ids({ query: '4512' }), ['dk'])
   assert.deepEqual(ids({ archived: true }), ['old'])
   assert.deepEqual(
-    sortYarns(list, 'meters').map((y) => y.id),
+    sortYarns(list, 'grams').map((y) => y.id),
     ['lace', 'dk', 'old'],
   )
 })

@@ -110,7 +110,7 @@ export default function HomePage() {
           to="/lanas"
           icon={Spool}
           value={String(totals.yarns)}
-          label={`${totals.yarns === 1 ? 'lana' : 'lanas'}${totals.yarnMeters ? ` · quedan ${num(totals.yarnMeters)} m` : ''}`}
+          label={`${totals.yarns === 1 ? 'lana' : 'lanas'}${totals.yarnGrams ? ` · quedan ${num(totals.yarnGrams)} g` : ''}`}
         />
         <Stat
           to="/merceria"

@@ -18,6 +18,7 @@ test('notions: add by category, −/+, filter, duplicate, archive and delete', a
   await page.getByLabel('Diámetro (mm)').fill('15')
   await page.getByLabel('Tipo').fill('4 agujeros')
   await page.getByLabel('Color', { exact: true }).fill('nácar')
+  await openGroup(page, 'Orden y notas')
   await page.getByLabel('Dónde lo guardas').fill('Lata de galletas')
   await page.getByLabel('Etiquetas').fill('camisa')
   await page.getByLabel('Etiquetas').press('Enter')

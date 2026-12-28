@@ -21,9 +21,9 @@ test('summary counts what is not archived, meters left and projects in progress'
     [fabric('a', '1', 2.5), fabric('b', '2', null), fabric('c', '3', 10, true)],
     [notion('x', '1'), notion('y', '2', true)],
     [
-      { ...YARN_DEFAULTS, ...notion('l', '1'), ballMeters: 120, balls: 2 },
+      { ...YARN_DEFAULTS, ...notion('l', '1'), ballGrams: 50, balls: 2 },
       { ...YARN_DEFAULTS, ...notion('m', '1') },
-      { ...YARN_DEFAULTS, ...notion('n', '1', true), ballMeters: 9, balls: 9 },
+      { ...YARN_DEFAULTS, ...notion('n', '1', true), ballGrams: 9, balls: 9 },
     ],
     [
       {
@@ -41,7 +41,7 @@ test('summary counts what is not archived, meters left and projects in progress'
     meters: 1.5,
     notions: 1,
     yarns: 2,
-    yarnMeters: 240,
+    yarnGrams: 100,
     inProgress: 1,
   })
   assert.deepEqual(summary([], [], [], []), {
@@ -49,7 +49,7 @@ test('summary counts what is not archived, meters left and projects in progress'
     meters: 0,
     notions: 0,
     yarns: 0,
-    yarnMeters: 0,
+    yarnGrams: 0,
     inProgress: 0,
   })
 })

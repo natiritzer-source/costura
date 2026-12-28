@@ -23,6 +23,12 @@ const readPage: PageReader = async (url, { accept }) => {
     throw new ReadError('La tienda tardó demasiado en responder.', 504)
   if (url.endsWith('.svg'))
     return { url, type: 'image/svg+xml', body: Buffer.from('<svg/>') }
+  if (url.includes('muro'))
+    return {
+      url,
+      type: 'text/html',
+      body: Buffer.from('<html><head><title>Tienda</title></head></html>'),
+    }
   if (accept === 'image')
     return { url, type: 'image/png', body: Buffer.from('png-bytes') }
   return {
@@ -157,4 +163,19 @@ test('import a project: title, picture and description of its page', async () =>
     (await post('project', { url: 'http://privada.local/x' })).status,
     400,
   )
+})
+
+test('yarns and notions are read too, and an empty shop page is refused', async () => {
+  for (const what of ['yarn', 'notion']) {
+    const res = await post(what, { url: 'https://www.tienda.com.ar/producto' })
+    assert.equal(res.status, 200)
+    const body = (await res.json()) as Record<string, Record<string, unknown>>
+    assert.equal(body.site, 'tienda.com.ar')
+    assert.equal(body[what].name, 'Popelina rayada')
+    assert.equal(body[what].price, 9.5)
+    assert.equal(body[what].imageUrl, 'https://www.tienda.com.ar/f.jpg')
+  }
+  const wall = await post('yarn', { url: 'https://www.tienda.com.ar/muro' })
+  assert.equal(wall.status, 422)
+  assert.deepEqual(await wall.json(), { error: REFUSED })
 })

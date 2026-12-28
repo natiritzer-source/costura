@@ -42,6 +42,7 @@ import {
   compositionText,
   gaugeText,
   looseUncounted,
+  gramsLeft,
   metersLeft,
   num,
   stepBalls,
@@ -69,6 +70,7 @@ function Details({ initial }: { initial: Yarn }) {
   const [dialogError, setDialogError] = useState<string | null>(null)
   const title = yarnTitle(yarn)
   const left = metersLeft(yarn)
+  const grams = gramsLeft(yarn)
   const usual = findThickness(yarn.thickness)
   const careIdea = yarn.care ? null : suggestedCare(yarn.composition)
   const label = gaugeText(yarn.gaugeStitches, yarn.gaugeRows)
@@ -188,6 +190,10 @@ function Details({ initial }: { initial: Yarn }) {
               <p className="text-2xl font-semibold" aria-live="polite">
                 {stockText(yarn) || 'Sin dato'}
               </p>
+              {/* Meters only for yarns saved with them, before CO-100. */}
+              {grams !== null && Boolean(yarn.balls) && (
+                <p>{num(grams)} g en total</p>
+              )}
               {left !== null && <p>{num(left)} m en total</p>}
               {looseUncounted(yarn) && (
                 <p className="text-sm text-muted">

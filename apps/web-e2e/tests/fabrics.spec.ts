@@ -208,3 +208,30 @@ test('the fabric form is in groups: closed ones say what they hold, an error ope
   await expect(page.getByRole('alert')).toContainText('tienen que ser números')
   await expect(page.getByLabel('Elasticidad (%)')).toBeVisible()
 })
+
+test('yarns, filaments and notions have the same groups', async ({ page }) => {
+  for (const [path, titles] of [
+    [
+      '/lanas/nueva',
+      [
+        'La lana',
+        'Cantidad y compra',
+        'Cómo es',
+        'Para tejer y cuidado',
+        'Orden y notas',
+      ],
+    ],
+    [
+      '/filamentos/nuevo',
+      ['El filamento', 'Cantidad y compra', 'Orden y notas'],
+    ],
+    ['/merceria/nueva', ['Qué es', 'Cantidad y compra', 'Orden y notas']],
+  ] as const) {
+    await page.goto(path)
+    await expect(page.locator('details h2')).toHaveText([...titles])
+    await expect(page.locator('details[open] h2')).toHaveText(
+      titles.slice(0, 2),
+    )
+    await expect(page.locator('summary').last()).toContainText('Sin datos')
+  }
+})

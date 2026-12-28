@@ -15,6 +15,15 @@ type Stock = Pick<Yarn, 'balls' | 'looseGrams' | 'ballGrams' | 'ballMeters'>
 export const looseUncounted = (y: Stock) =>
   Boolean(y.looseGrams && y.ballMeters && !y.ballGrams)
 
+// Grams left: whole balls plus the started one. Null when it cannot be known.
+export function gramsLeft(
+  y: Pick<Yarn, 'balls' | 'looseGrams' | 'ballGrams'>,
+): number | null {
+  if (y.balls && !y.ballGrams) return null
+  if (y.balls === null && y.looseGrams === null) return null
+  return (y.balls ?? 0) * (y.ballGrams ?? 0) + (y.looseGrams ?? 0)
+}
+
 // Meters left, or null when the label data or the amount is missing.
 export function metersLeft(y: Stock): number | null {
   if (!y.ballMeters) return null

@@ -107,7 +107,7 @@ export default function YarnsListPage() {
         <div className={`${card} space-y-3 p-10 text-center`}>
           <p className="text-lg font-medium">Todavía no has cargado lanas.</p>
           <p className="text-muted">
-            Anota cuántos ovillos tienes y de qué lote, y sabrás cuántos metros
+            Anota cuántos ovillos tienes y cuánto pesan, y sabrás cuántos gramos
             te quedan para tejer.
           </p>
           <Link to="/lanas/nueva" className={buttonPrimary}>
@@ -234,7 +234,7 @@ export default function YarnsListPage() {
                 >
                   <option value="recent">Recientes</option>
                   <option value="name">Nombre</option>
-                  <option value="meters">Más metros</option>
+                  <option value="grams">Más gramos</option>
                 </Select>
                 <ViewToggle view={view} onChange={setView} />
               </div>

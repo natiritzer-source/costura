@@ -3,10 +3,11 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import Select from '../../components/Select.tsx'
 import CommonFields from '../../components/CommonFields.tsx'
+import FormGroup from '../../components/FormGroup.tsx'
+import { useFormGroups } from '../../components/useFormGroups.ts'
 import {
   buttonPrimary,
   buttonSecondary,
-  card,
   input,
 } from '../../components/classes.ts'
 import { fromDraft, toDraft } from '../../components/commonDraft.ts'
@@ -15,6 +16,7 @@ import PhotoPicker from '../../components/photos/PhotoPicker.tsx'
 import { ErrorMessage } from '../../components/ui.tsx'
 import {
   CATEGORIES,
+  categoryLabel,
   cleanInput,
   fieldsFor,
   findCategory,
@@ -30,8 +32,12 @@ import {
   type NotionInput,
 } from './types.ts'
 
+type Group = 'notion' | 'amount' | 'order'
+
 type Props = {
   initial?: Notion
+  // Values to start a new one with, imported from a store link.
+  prefill?: Partial<NotionInput>
   submitLabel: string
   cancelTo: string
   onSubmit: (input: NotionInput) => Promise<void>
@@ -67,39 +73,45 @@ function Field({
 
 export default function NotionForm({
   initial,
+  prefill,
   submitLabel,
   cancelTo,
   onSubmit,
 }: Props) {
   const id = useId()
+  const seed: Partial<NotionInput> | undefined = initial ?? prefill
   const [category, setCategory] = useState<NotionCategory | ''>(
-    initial?.category ?? '',
+    seed?.category ?? '',
   )
   const [format, setFormat] = useState<NotionFormat | null>(
-    initial?.format ?? null,
+    seed?.format ?? null,
   )
-  const [name, setName] = useState(initial?.name ?? '')
-  const [color, setColor] = useState(initial?.color ?? '')
-  const [photos, setPhotos] = useState<Photo[]>(initial?.photos ?? [])
+  const [name, setName] = useState(seed?.name ?? '')
+  const [color, setColor] = useState(seed?.color ?? '')
+  const [photos, setPhotos] = useState<Photo[]>(seed?.photos ?? [])
   const [uploading, setUploading] = useState(false)
   const [numbers, setNumbers] = useState<Numbers>({
-    quantity: numberText(initial?.quantity ?? null),
-    length: numberText(initial?.length ?? null),
-    meters: numberText(initial?.meters ?? null),
-    width: numberText(initial?.width ?? null),
+    quantity: numberText(seed?.quantity ?? null),
+    length: numberText(seed?.length ?? null),
+    meters: numberText(seed?.meters ?? null),
+    width: numberText(seed?.width ?? null),
   })
-  const [fullness, setFullness] = useState<Fullness | ''>(
-    initial?.fullness ?? '',
-  )
+  const [fullness, setFullness] = useState<Fullness | ''>(seed?.fullness ?? '')
   const [details, setDetails] = useState<Record<string, string>>(
-    initial?.details ?? {},
+    seed?.details ?? {},
   )
-  const [store, setStore] = useState(initial?.store ?? '')
-  const [storeUrl, setStoreUrl] = useState(initial?.storeUrl ?? '')
-  const [notes, setNotes] = useState(initial?.notes ?? '')
-  const [shared, setShared] = useState(() => toDraft(initial))
+  const [store, setStore] = useState(seed?.store ?? '')
+  const [storeUrl, setStoreUrl] = useState(seed?.storeUrl ?? '')
+  const [notes, setNotes] = useState(seed?.notes ?? '')
+  const [shared, setShared] = useState(() => toDraft(seed))
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  // What you always know is open; the rest opens when you want it.
+  const { group, show } = useFormGroups<Group>({
+    notion: true,
+    amount: true,
+    order: false,
+  })
 
   const formats = category ? findCategory(category).formats : undefined
   const fields = category ? fieldsFor(category, format) : null
@@ -112,18 +124,29 @@ export default function NotionForm({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
-    if (!category) return setError('Elige la categoría.')
+    // An error opens the group it is in.
+    const fail = (message: string, group: Group) => {
+      show(group)
+      setError(message)
+    }
+    if (!category) return fail('Elige la categoría.', 'notion')
     if (uploading) return setError('Espera a que terminen de subir las fotos.')
     const parsed = Object.fromEntries(
       Object.entries(numbers).map(([k, v]) => [k, parseNumber(v)]),
     ) as Record<keyof Numbers, number | null>
     const used = fields!.measures.map((m) => m.key)
     if (used.some((k) => k !== 'fullness' && Number.isNaN(parsed[k]))) {
-      return setError('Las medidas tienen que ser números (por ejemplo 2,5).')
+      return fail(
+        'Las medidas tienen que ser números (por ejemplo 2,5).',
+        'amount',
+      )
     }
     const common = fromDraft(shared)
     if (!common)
-      return setError('El precio tiene que ser un número (por ejemplo 1.200).')
+      return fail(
+        'El precio tiene que ser un número (por ejemplo 1.200).',
+        'amount',
+      )
     setSaving(true)
     try {
       await onSubmit(
@@ -150,9 +173,22 @@ export default function NotionForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-      <section className={`${card} space-y-5 p-5`}>
-        <h2 className="text-lg font-semibold">Qué es</h2>
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <FormGroup
+        title="Qué es"
+        summary={[
+          category && categoryLabel(category),
+          details.type,
+          name,
+          color,
+        ]}
+        {...group('notion')}
+      >
+        <PhotoPicker
+          photos={photos}
+          onChange={setPhotos}
+          onBusy={setUploading}
+        />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Categoría" htmlFor={`${id}-category`}>
             <Select
@@ -192,6 +228,47 @@ export default function NotionForm({
             </fieldset>
           )}
         </div>
+        {fields && fields.details.length > 0 && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            {fields.details.map((d) => (
+              <Field key={d.key} label={d.label} htmlFor={`${id}-d-${d.key}`}>
+                {d.strict ? (
+                  <Select
+                    id={`${id}-d-${d.key}`}
+                    value={details[d.key] ?? d.options[0]}
+                    onChange={(v) => setDetails((x) => ({ ...x, [d.key]: v }))}
+                  >
+                    {d.options.map((o) => (
+                      <option key={o} value={o}>
+                        {o}
+                      </option>
+                    ))}
+                  </Select>
+                ) : (
+                  <>
+                    <input
+                      id={`${id}-d-${d.key}`}
+                      className={input}
+                      list={d.options.length ? `${id}-dl-${d.key}` : undefined}
+                      maxLength={80}
+                      value={details[d.key] ?? ''}
+                      onChange={(e) =>
+                        setDetails((x) => ({ ...x, [d.key]: e.target.value }))
+                      }
+                    />
+                    {d.options.length > 0 && (
+                      <datalist id={`${id}-dl-${d.key}`}>
+                        {d.options.map((o) => (
+                          <option key={o} value={o} />
+                        ))}
+                      </datalist>
+                    )}
+                  </>
+                )}
+              </Field>
+            ))}
+          </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
             label="Nombre"
@@ -216,16 +293,22 @@ export default function NotionForm({
             />
           </Field>
         </div>
-        <PhotoPicker
-          photos={photos}
-          onChange={setPhotos}
-          onBusy={setUploading}
-        />
-      </section>
+      </FormGroup>
 
-      {fields && (
-        <section className={`${card} space-y-5 p-5`}>
-          <h2 className="text-lg font-semibold">Cuánto tienes</h2>
+      <FormGroup
+        title="Cantidad y compra"
+        summary={[
+          ...(fields?.measures ?? []).map((m) =>
+            m.key === 'fullness'
+              ? fullness && FULLNESS_LABELS[fullness]
+              : numbers[m.key] && `${numbers[m.key]} ${m.unit}`,
+          ),
+          shared.price,
+          store,
+        ]}
+        {...group('amount')}
+      >
+        {fields && (
           <div className="grid gap-4 sm:grid-cols-3">
             {fields.measures.map((m) =>
               m.key === 'fullness' ? (
@@ -266,50 +349,8 @@ export default function NotionForm({
               ),
             )}
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {fields.details.map((d) => (
-              <Field key={d.key} label={d.label} htmlFor={`${id}-d-${d.key}`}>
-                {d.strict ? (
-                  <Select
-                    id={`${id}-d-${d.key}`}
-                    value={details[d.key] ?? d.options[0]}
-                    onChange={(v) => setDetails((x) => ({ ...x, [d.key]: v }))}
-                  >
-                    {d.options.map((o) => (
-                      <option key={o} value={o}>
-                        {o}
-                      </option>
-                    ))}
-                  </Select>
-                ) : (
-                  <>
-                    <input
-                      id={`${id}-d-${d.key}`}
-                      className={input}
-                      list={d.options.length ? `${id}-dl-${d.key}` : undefined}
-                      maxLength={80}
-                      value={details[d.key] ?? ''}
-                      onChange={(e) =>
-                        setDetails((x) => ({ ...x, [d.key]: e.target.value }))
-                      }
-                    />
-                    {d.options.length > 0 && (
-                      <datalist id={`${id}-dl-${d.key}`}>
-                        {d.options.map((o) => (
-                          <option key={o} value={o} />
-                        ))}
-                      </datalist>
-                    )}
-                  </>
-                )}
-              </Field>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className={`${card} space-y-5 p-5`}>
-        <h2 className="text-lg font-semibold">Compra y orden</h2>
+        )}
+        <CommonFields part="purchase" value={shared} onChange={setShared} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Dónde lo compraste" htmlFor={`${id}-store`}>
             <input
@@ -335,7 +376,14 @@ export default function NotionForm({
             />
           </Field>
         </div>
-        <CommonFields value={shared} onChange={setShared} />
+      </FormGroup>
+
+      <FormGroup
+        title="Orden y notas"
+        summary={[shared.location, ...shared.tags, notes.trim() && 'con notas']}
+        {...group('order')}
+      >
+        <CommonFields part="storage" value={shared} onChange={setShared} />
         <Field label="Notas" htmlFor={`${id}-notes`}>
           <textarea
             id={`${id}-notes`}
@@ -346,7 +394,7 @@ export default function NotionForm({
             onChange={(e) => setNotes(e.target.value)}
           />
         </Field>
-      </section>
+      </FormGroup>
 
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <div className="flex gap-3">

@@ -5,10 +5,11 @@ import { Link } from 'react-router-dom'
 import Select from '../../components/Select.tsx'
 import AddSection from '../../components/AddSection.tsx'
 import CommonFields from '../../components/CommonFields.tsx'
+import FormGroup from '../../components/FormGroup.tsx'
+import { useFormGroups } from '../../components/useFormGroups.ts'
 import {
   buttonPrimary,
   buttonSecondary,
-  card,
   iconButton,
   input,
   itemBox,
@@ -25,16 +26,28 @@ import {
   THICKNESSES,
   WASH_LABELS,
 } from './catalog.ts'
-import { looseUncounted, metersLeft, num, thicknessText } from './format.ts'
+import {
+  compositionText,
+  gramsLeft,
+  num,
+  stockText,
+  thicknessText,
+} from './format.ts'
 import { WASHES, YARN_DEFAULTS, type Yarn, type YarnInput } from './types.ts'
+
+type Group = 'yarn' | 'amount' | 'looks' | 'knit' | 'order'
 
 type Props = {
   initial?: Yarn
+  // Values to start a new one with, imported from a store link.
+  prefill?: Partial<YarnInput>
   submitLabel: string
   cancelTo: string
   onSubmit: (input: YarnInput) => Promise<void>
 }
 
+// Not in the form any more (CO-100), kept as they were saved: colour number,
+// dye lot, metres per ball, started ball and your own swatch.
 const TEXT_KEYS = [
   'name',
   'brand',
@@ -54,7 +67,7 @@ type TextKey = (typeof TEXT_KEYS)[number]
 const NUMBER_LABELS = {
   ballGrams: 'Gramos por ovillo',
   ballMeters: 'Metros por ovillo',
-  balls: 'Ovillos enteros',
+  balls: 'Cantidad de ovillos',
   looseGrams: 'Gramos del empezado',
   gaugeStitches: 'Puntos de la etiqueta',
   gaugeRows: 'Vueltas de la etiqueta',
@@ -95,12 +108,13 @@ function Field({
 
 export default function YarnForm({
   initial,
+  prefill,
   submitLabel,
   cancelTo,
   onSubmit,
 }: Props) {
   const id = useId()
-  const seed: YarnInput = initial ?? YARN_DEFAULTS
+  const seed: YarnInput = initial ?? { ...YARN_DEFAULTS, ...prefill }
   const [texts, setTexts] = useState(
     () =>
       Object.fromEntries(TEXT_KEYS.map((k) => [k, seed[k]])) as Record<
@@ -126,9 +140,17 @@ export default function YarnForm({
   )
   const [photos, setPhotos] = useState(seed.photos)
   const [uploading, setUploading] = useState(false)
-  const [shared, setShared] = useState(() => toDraft(initial))
+  const [shared, setShared] = useState(() => toDraft(seed))
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  // What you always know is open; the rest opens when you want it.
+  const { group, show } = useFormGroups<Group>({
+    yarn: true,
+    amount: true,
+    looks: false,
+    knit: false,
+    order: false,
+  })
 
   const parsed = Object.fromEntries(
     NUMBER_KEYS.map((k) => [k, parseNumber(numbers[k])]),
@@ -139,7 +161,7 @@ export default function YarnForm({
     balls: known(parsed.balls),
     looseGrams: known(parsed.looseGrams),
   }
-  const left = metersLeft(stock)
+  const grams = gramsLeft(stock)
   const usual = findThickness(thickness === '' ? null : Number(thickness))
 
   // Labels are shown («Merino»); known fibers are saved by their id.
@@ -152,6 +174,9 @@ export default function YarnForm({
         r.fiber.trim(),
       percent: parseNumber(r.percent),
     }))
+  const compositionSummary = compositionText(
+    composition.map((c) => ({ ...c, percent: known(c.percent) ?? 0 })),
+  )
   const total = composition.reduce((sum, c) => sum + (known(c.percent) ?? 0), 0)
   const careIdea = suggestedCare(
     composition.map((c) => ({ ...c, percent: known(c.percent) ?? 0 })),
@@ -188,23 +213,35 @@ export default function YarnForm({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
+    // An error opens the group it is in.
+    const fail = (message: string, group: Group) => {
+      show(group)
+      setError(message)
+    }
     if (![texts.name, texts.brand, texts.color].some((t) => t.trim()))
-      return setError('Escribe el nombre, la marca o el color.')
+      return fail('Escribe el nombre, la marca o el color.', 'yarn')
     if (uploading) return setError('Espera a que terminen de subir las fotos.')
     const wrong = NUMBER_KEYS.find((k) => Number.isNaN(parsed[k]))
     if (wrong)
-      return setError(
+      return fail(
         `${NUMBER_LABELS[wrong]}: tiene que ser un número (por ejemplo 2,5).`,
+        wrong in stock ? 'amount' : 'knit',
       )
     if (
       composition.some(
         (c) => !c.fiber || c.percent === null || Number.isNaN(c.percent),
       )
     )
-      return setError('Composición: cada fibra lleva su nombre y porcentaje.')
+      return fail(
+        'Composición: cada fibra lleva su nombre y porcentaje.',
+        'looks',
+      )
     const common = fromDraft(shared)
     if (!common)
-      return setError('El precio tiene que ser un número (por ejemplo 1.200).')
+      return fail(
+        'El precio tiene que ser un número (por ejemplo 1.200).',
+        'amount',
+      )
     setSaving(true)
     try {
       await onSubmit({
@@ -224,32 +261,78 @@ export default function YarnForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-      <section className={`${card} space-y-5 p-5`}>
-        <h2 className="text-lg font-semibold">Qué es</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <FormGroup
+        title="La lana"
+        summary={[texts.name, texts.brand, texts.color]}
+        {...group('yarn')}
+      >
+        <PhotoPicker
+          photos={photos}
+          onChange={setPhotos}
+          onBusy={setUploading}
+        />
+        <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Nombre" htmlFor={`${id}-name`}>
             {textInput('name', 80)}
           </Field>
           <Field label="Marca" htmlFor={`${id}-brand`}>
             {textInput('brand', 60)}
           </Field>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Color" htmlFor={`${id}-color`}>
             {textInput('color', 60)}
           </Field>
-          <Field label="Número de color" htmlFor={`${id}-colorNumber`}>
-            {textInput('colorNumber', 40)}
+        </div>
+      </FormGroup>
+
+      <FormGroup
+        title="Cantidad y compra"
+        summary={[
+          stockText(stock),
+          grams !== null && `${num(grams)} g`,
+          shared.price && `${shared.price} el ovillo`,
+          texts.store,
+        ]}
+        {...group('amount')}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          {numberField('ballGrams', 'Lo dice la etiqueta, por ejemplo 50.')}
+          {numberField('balls')}
+        </div>
+        {grams !== null && (
+          <p aria-live="polite" className="text-sm text-muted">
+            Tienes {num(grams)} g en total.
+          </p>
+        )}
+        <CommonFields
+          part="purchase"
+          value={shared}
+          onChange={setShared}
+          priceLabel="Precio por ovillo"
+          priceHint="Lo que cuesta un ovillo."
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Dónde la compraste" htmlFor={`${id}-store`}>
+            {textInput('store', 120)}
           </Field>
           <Field
-            label="Lote (partida)"
-            htmlFor={`${id}-dyeLot`}
-            hint="Si tienes ovillos de otro lote, cárgalos aparte: el color puede variar."
+            label="Link de la tienda"
+            htmlFor={`${id}-storeUrl`}
+            hint="Opcional. Empieza con https://"
           >
-            {textInput('dyeLot', 40)}
+            {textInput('storeUrl', 500)}
           </Field>
         </div>
+      </FormGroup>
+
+      <FormGroup
+        title="Cómo es"
+        summary={[
+          thickness && thicknessText(Number(thickness)),
+          compositionSummary,
+        ]}
+        {...group('looks')}
+      >
         <Field
           label="Grosor"
           htmlFor={`${id}-thickness`}
@@ -349,32 +432,18 @@ export default function YarnForm({
             </p>
           )}
         </fieldset>
-        <PhotoPicker
-          photos={photos}
-          onChange={setPhotos}
-          onBusy={setUploading}
-        />
-      </section>
+      </FormGroup>
 
-      <section className={`${card} space-y-5 p-5`}>
-        <h2 className="text-lg font-semibold">Cuánto tienes</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {numberField('ballGrams', 'Lo dice la etiqueta, por ejemplo 50.')}
-          {numberField('ballMeters', 'Lo dice la etiqueta, por ejemplo 120.')}
-          {numberField('balls')}
-          {numberField('looseGrams', 'Pesa el ovillo empezado, sin etiqueta.')}
-        </div>
-        <p aria-live="polite" className="text-sm text-muted">
-          {left === null
-            ? 'Con los metros por ovillo y cuántos tienes, calculo los metros que quedan.'
-            : `Te quedan ${num(left)} m.`}
-          {looseUncounted(stock) &&
-            ' El ovillo empezado no se puede contar sin los gramos por ovillo.'}
-        </p>
-      </section>
-
-      <section className={`${card} space-y-5 p-5`}>
-        <h2 className="text-lg font-semibold">Para tejer</h2>
+      <FormGroup
+        title="Para tejer y cuidado"
+        summary={[
+          texts.needles && `agujas ${texts.needles} mm`,
+          texts.hook && `ganchillo ${texts.hook} mm`,
+          wash && WASH_LABELS[wash],
+          texts.care,
+        ]}
+        {...group('knit')}
+      >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Agujas (mm)" htmlFor={`${id}-needles`}>
             {textInput('needles', 20, usual?.needles)}
@@ -388,16 +457,6 @@ export default function YarnForm({
           <div className="grid gap-4 sm:grid-cols-2">
             {numberField('gaugeStitches')}
             {numberField('gaugeRows')}
-          </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {numberField('myStitches')}
-            {numberField('myRows')}
-            <Field
-              label="Agujas de tu muestra (mm)"
-              htmlFor={`${id}-myNeedles`}
-            >
-              {textInput('myNeedles', 20)}
-            </Field>
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -427,28 +486,18 @@ export default function YarnForm({
             {textInput('care', 300)}
           </Field>
         </div>
-      </section>
+      </FormGroup>
 
-      <section className={`${card} space-y-5 p-5`}>
-        <h2 className="text-lg font-semibold">Compra y orden</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Dónde la compraste" htmlFor={`${id}-store`}>
-            {textInput('store', 120)}
-          </Field>
-          <Field
-            label="Link de la tienda"
-            htmlFor={`${id}-storeUrl`}
-            hint="Opcional. Empieza con https://"
-          >
-            {textInput('storeUrl', 500)}
-          </Field>
-        </div>
-        <CommonFields
-          value={shared}
-          onChange={setShared}
-          priceLabel="Precio por ovillo"
-          priceHint="Lo que cuesta un ovillo."
-        />
+      <FormGroup
+        title="Orden y notas"
+        summary={[
+          shared.location,
+          ...shared.tags,
+          texts.notes.trim() && 'con notas',
+        ]}
+        {...group('order')}
+      >
+        <CommonFields part="storage" value={shared} onChange={setShared} />
         <Field label="Notas" htmlFor={`${id}-notes`}>
           <textarea
             id={`${id}-notes`}
@@ -459,7 +508,7 @@ export default function YarnForm({
             onChange={(e) => setTexts((t) => ({ ...t, notes: e.target.value }))}
           />
         </Field>
-      </section>
+      </FormGroup>
 
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <div className="flex gap-3">

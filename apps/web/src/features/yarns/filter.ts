@@ -1,7 +1,7 @@
 // Search, filters and sort order for the yarn list.
 import { normalize } from '../fabrics/catalog.ts'
 import { fiberLabel } from './catalog.ts'
-import { metersLeft, thicknessText, yarnTitle } from './format.ts'
+import { gramsLeft, thicknessText, yarnTitle } from './format.ts'
 import type { Yarn } from './types.ts'
 
 export type Filters = {
@@ -13,7 +13,7 @@ export type Filters = {
   tag: string
   archived: boolean
 }
-export type SortOrder = 'recent' | 'name' | 'meters'
+export type SortOrder = 'recent' | 'name' | 'grams'
 
 export const NO_FILTERS: Filters = {
   query: '',
@@ -61,8 +61,8 @@ export function sortYarns(yarns: Yarn[], order: SortOrder): Yarn[] {
   const list = [...yarns]
   if (order === 'name')
     return list.sort((a, b) => yarnTitle(a).localeCompare(yarnTitle(b), 'es'))
-  if (order === 'meters')
-    return list.sort((a, b) => (metersLeft(b) ?? -1) - (metersLeft(a) ?? -1))
+  if (order === 'grams')
+    return list.sort((a, b) => (gramsLeft(b) ?? -1) - (gramsLeft(a) ?? -1))
   return list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 }
 

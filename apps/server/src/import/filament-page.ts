@@ -87,7 +87,7 @@ function gramsOf(texts: string[]): number | null {
   return null
 }
 
-function brandOf(product: Json | null, html: string): string {
+export function brandOf(product: Json | null, html: string): string {
   const b = product?.brand
   const name =
     typeof b === 'string'
