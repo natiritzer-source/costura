@@ -2,6 +2,7 @@
 // scrap and back (CO-42). Each change is saved at once.
 import { useId, useState, type FormEvent } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
+import Select from '../../components/Select.tsx'
 import {
   buttonDanger,
   buttonSecondary,
@@ -80,18 +81,21 @@ function EntryForm({
     <form onSubmit={submit} className="space-y-2" noValidate>
       <div className="flex flex-wrap items-end gap-2">
         <div className="w-36">
-          <label htmlFor={`${id}-kind`} className="text-sm text-muted">
+          <label
+            id={`${id}-kind-label`}
+            htmlFor={`${id}-kind`}
+            className="text-sm text-muted"
+          >
             Qué pasó
           </label>
-          <select
+          <Select
             id={`${id}-kind`}
-            className={input}
             value={draft.kind}
-            onChange={(e) => set({ kind: e.target.value as Draft['kind'] })}
+            onChange={(v) => set({ kind: v as Draft['kind'] })}
           >
             <option value="added">Agregué</option>
             <option value="used">Usé</option>
-          </select>
+          </Select>
         </div>
         <div className="w-24">
           <label htmlFor={`${id}-meters`} className="text-sm text-muted">
@@ -193,19 +197,20 @@ export default function MeterLog({ fabric, busy, onSave }: Props) {
             </button>
           ) : (
             <>
-              <label htmlFor={`${scrapId}-scrap`} className="text-sm">
+              <label
+                id={`${scrapId}-scrap-label`}
+                htmlFor={`${scrapId}-scrap`}
+                className="text-sm"
+              >
                 Convertir en retazo
               </label>
-              <select
+              <Select
                 id={`${scrapId}-scrap`}
-                className="rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink"
+                className="w-44"
                 value=""
                 disabled={busy}
-                onChange={(e) =>
-                  e.target.value &&
-                  save({ scrap: e.target.value as Scrap }).catch(
-                    () => undefined,
-                  )
+                onChange={(v) =>
+                  v && save({ scrap: v as Scrap }).catch(() => undefined)
                 }
               >
                 <option value="">Elige el tamaño…</option>
@@ -214,7 +219,7 @@ export default function MeterLog({ fabric, busy, onSave }: Props) {
                     {SCRAP_LABELS[s]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </>
           )}
         </div>

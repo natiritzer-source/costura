@@ -111,7 +111,7 @@ export default function ImageEditor({
         e.preventDefault()
         if (!busy) onClose()
       }}
-      className="m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-xl overflow-y-auto rounded-xl bg-card p-4 text-ink backdrop:bg-black/50 sm:p-6"
+      className="m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-xl overflow-y-auto rounded-3xl bg-card p-4 text-ink backdrop:bg-black/50 sm:p-6"
     >
       <h2 className="text-lg font-semibold">Ajustar foto</h2>
       <p className="mt-1 text-sm text-muted">
@@ -122,7 +122,7 @@ export default function ImageEditor({
         aria-label="Mover la foto"
         tabIndex={0}
         style={{ aspectRatio: ratio, maxWidth: `${50 * ratio}dvh` }}
-        className="relative mx-auto mt-4 w-full cursor-grab touch-none overflow-hidden rounded-lg bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:cursor-grabbing"
+        className="relative mx-auto mt-4 w-full cursor-grab touch-none overflow-hidden rounded-xl bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:cursor-grabbing"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId)
           drag.current = { x: e.clientX, y: e.clientY }
@@ -155,7 +155,7 @@ export default function ImageEditor({
       <div className="mt-4 flex flex-wrap items-center gap-4">
         {listPreview && (
           <figure className="space-y-1 text-center text-xs text-muted">
-            <div className="relative size-20 overflow-hidden rounded-lg border border-line">
+            <div className="relative size-20 overflow-hidden rounded-xl border border-line">
               <div
                 style={{ aspectRatio: ratio }}
                 className="absolute top-0 left-1/2 h-full -translate-x-1/2 overflow-hidden"

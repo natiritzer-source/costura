@@ -9,6 +9,8 @@
 @import '@heroui/styles/variants';
 @import '@heroui/styles/base/overlay-motion.css';
 @import '@heroui/styles/components/button.css' layer(components);
+@import '@heroui/styles/components/toggle-button.css' layer(components);
+@import '@heroui/styles/components/toggle-button-group.css' layer(components);
 @import '@heroui/styles/components/input.css' layer(components);
 @import '@heroui/styles/components/select.css' layer(components);
 @import '@heroui/styles/components/popover.css' layer(components);
@@ -50,6 +52,7 @@
   --border: oklch(0.91 0.018 300);
   --separator: oklch(0.93 0.014 300);
   --focus: var(--accent);
+  --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l5 5L19 7.5'/%3E%3C/svg%3E");
   --blush: oklch(0.93 0.04 350);
   --blush-ink: oklch(0.42 0.14 355);
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23675f76' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -70,6 +73,7 @@
   --danger: oklch(0.55 0.21 25);
   --border: oklch(0.34 0.035 300);
   --separator: oklch(0.32 0.03 300);
+  --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23180a2b' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l5 5L19 7.5'/%3E%3C/svg%3E");
   --blush: oklch(0.37 0.08 355);
   --blush-ink: oklch(0.91 0.045 350);
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23afa6bd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -109,22 +113,60 @@
   h3 {
     @apply font-title;
   }
+
+  /* The browser's own checks and radios, looking like HeroUI's. */
+  input:is([type='checkbox'], [type='radio']) {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    appearance: none;
+    border: 1px solid color-mix(in oklch, var(--muted) 70%, transparent);
+    border-radius: 0.375rem;
+    background: var(--field-background) center / 80% no-repeat;
+    cursor: pointer;
+  }
+  input[type='radio'] {
+    border-radius: 50%;
+  }
+  input:is([type='checkbox'], [type='radio']):checked {
+    border-color: var(--accent);
+    background-color: var(--accent);
+  }
+  input[type='checkbox']:checked {
+    background-image: var(--check);
+  }
+  input[type='radio']:checked {
+    box-shadow: inset 0 0 0 0.25rem var(--accent);
+    background-color: var(--accent-foreground);
+  }
+  input:is([type='checkbox'], [type='radio']):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  input:is([type='checkbox'], [type='radio']):disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 }
 
-/* The browser glues its own arrow to the right border and ignores the padding.
-   This one sits as far from the border as the text on the other side. Outside
-   the layers on purpose: it wins over the padding classes of each select. */
-select {
-  appearance: none;
-  padding-right: 2.25rem;
-  background-image: var(--chevron);
-  background-position: right 0.75rem center;
-  background-repeat: no-repeat;
-  background-size: 1rem;
-  text-overflow: ellipsis;
+/* Where a photo ends, cut with pinking shears. */
+@utility pinked {
+  --tooth: 12px;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
+      50% 100% / var(--tooth) 51% repeat-x,
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth) / 2) no-repeat;
+}
+@utility pinked-left {
+  --tooth: 12px;
+  mask:
+    conic-gradient(from 45deg at left, #0000, #000 1deg 89deg, #0000 90deg) 0
+      50% / 51% var(--tooth) repeat-y,
+    linear-gradient(#000 0 0) right / calc(100% - var(--tooth) / 2) 100%
+      no-repeat;
 }
 
-/* The same arrow in the fields with suggestions, instead of a black triangle. */
+/* The arrow of the lists in the fields with suggestions, instead of a black triangle. */
 input[list]::-webkit-calendar-picker-indicator {
   width: 1rem;
   height: 1rem;

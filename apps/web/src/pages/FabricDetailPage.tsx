@@ -205,7 +205,7 @@ function Details({ initial }: { initial: Fabric }) {
         <section className={`${card} px-5 py-2`}>
           <h2 className="sr-only">Tus datos</h2>
           <dl className="divide-y divide-line">
-            <Row label="Tipo">{typeLabel(fabric.type)}</Row>
+            <Row label="Tipo">{typeLabel(fabric.type) || empty}</Row>
             <Row label="Composición">
               {fabric.composition.length
                 ? compositionText(fabric.composition)
@@ -275,7 +275,7 @@ function Details({ initial }: { initial: Fabric }) {
         }}
       />
 
-      <section className="rounded-xl border border-hint-line bg-hint px-5 py-3">
+      <section className="rounded-2xl border border-hint-line bg-hint px-5 py-3">
         <h2 className="pt-2 text-lg font-semibold">Para trabajarla</h2>
         <dl className="divide-y divide-hint-line">
           <Row

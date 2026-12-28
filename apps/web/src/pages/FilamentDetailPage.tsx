@@ -184,7 +184,7 @@ function Details({ initial }: { initial: Filament }) {
       {error && <ErrorMessage>{error}</ErrorMessage>}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="aspect-[4/3] overflow-hidden rounded-xl">
+        <div className="aspect-[4/3] overflow-hidden rounded-2xl">
           <SpoolArt hex={filament.colorHex} />
         </div>
         <div className="space-y-4">

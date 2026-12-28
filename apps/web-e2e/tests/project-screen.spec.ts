@@ -1,5 +1,6 @@
 // CO-87: one screen to create, see and edit a project. Deletes what it makes.
 import { expect, test, type Page } from '@playwright/test'
+import { choose } from './choose.ts'
 import { saveProject, startEditing } from './project.ts'
 
 const region = (page: Page, name: string) =>
@@ -192,7 +193,7 @@ test('edit, cancel and save', async ({ page }) => {
 
   // Status and a task done are changes too: kept only after «Guardar».
   await startEditing(page)
-  await page.getByLabel('Estado').selectOption('inProgress')
+  await choose(page.getByLabel('Estado'), 'inProgress')
   await addTask(page, 'Cortar')
   await region(page, 'Tareas').getByRole('checkbox', { name: 'Cortar' }).check()
   await saveProject(page)

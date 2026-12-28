@@ -2,6 +2,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import Select from '../../components/Select.tsx'
 import CommonFields from '../../components/CommonFields.tsx'
 import {
   buttonPrimary,
@@ -72,7 +73,7 @@ function Field({
 }) {
   return (
     <div className="space-y-1">
-      <label htmlFor={htmlFor} className="font-medium">
+      <label id={`${htmlFor}-label`} htmlFor={htmlFor} className="font-medium">
         {label}
       </label>
       {children}
@@ -273,7 +274,7 @@ export default function FilamentForm({
         {imported && (
           <p
             role="status"
-            className={`rounded-lg border p-3 text-sm ${imported.ok ? 'border-line bg-brand-soft' : 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200'}`}
+            className={`rounded-xl border p-3 text-sm ${imported.ok ? 'border-line bg-brand-soft' : 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200'}`}
           >
             {imported.text}
           </p>
@@ -284,12 +285,11 @@ export default function FilamentForm({
             htmlFor={`${id}-material`}
             hint={info?.note || undefined}
           >
-            <select
+            <Select
               id={`${id}-material`}
-              className={input}
               value={material ?? ''}
-              onChange={(e) =>
-                setMaterial(MATERIALS.find((m) => m === e.target.value) ?? null)
+              onChange={(v) =>
+                setMaterial(MATERIALS.find((m) => m === v) ?? null)
               }
             >
               <option value="">Sin dato</option>
@@ -298,7 +298,7 @@ export default function FilamentForm({
                   {m.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="Marca" htmlFor={`${id}-brand`}>
             {textInput('brand', 60)}
@@ -350,7 +350,7 @@ export default function FilamentForm({
               {colorHex && (
                 <button
                   type="button"
-                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted hover:text-ink"
+                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-muted hover:text-ink"
                   aria-label="Quitar la muestra del color"
                   title="Quitar la muestra"
                   onClick={() => {
@@ -367,13 +367,10 @@ export default function FilamentForm({
             </p>
           </div>
           <Field label="Diámetro" htmlFor={`${id}-diameter`}>
-            <select
+            <Select
               id={`${id}-diameter`}
-              className={input}
-              value={diameter ?? ''}
-              onChange={(e) =>
-                setDiameter(e.target.value ? Number(e.target.value) : null)
-              }
+              value={String(diameter ?? '')}
+              onChange={(v) => setDiameter(v ? Number(v) : null)}
             >
               <option value="">Sin dato</option>
               {DIAMETERS.map((d) => (
@@ -381,7 +378,7 @@ export default function FilamentForm({
                   {diameterText(d)}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         </div>
       </section>

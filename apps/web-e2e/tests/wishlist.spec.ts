@@ -2,6 +2,7 @@
 // filaments to buy; from Telas, from the wishlist and from a project. Deletes
 // what it makes.
 import { expect, test, type Page } from '@playwright/test'
+import { choose } from './choose.ts'
 import { saveProject, startEditing } from './project.ts'
 
 type Wish = { id: string; name: string; kind: string; bought: boolean }
@@ -44,7 +45,7 @@ test('a wish from Telas lives in the wishlist, not in Telas', async ({
   await page.goto('/telas')
   await page.getByRole('link', { name: 'Agregar a la wishlist' }).click()
   await expect(page).toHaveURL(/\/wishlist/)
-  await expect(page.getByLabel('Tipo').first()).toHaveValue('fabric')
+  await expect(page.getByLabel('Tipo').first()).toContainText('Tela')
   await page.getByLabel('Nombre').fill(LINK)
   await page.getByLabel('Nombre').blur()
   await expect(page.getByLabel('Nombre')).toHaveValue('Gabardina azul')
@@ -76,9 +77,9 @@ test('bought wishes go to «Compradas», and the kind filters', async ({
   await expect(page.getByText('4 ovillos')).toBeVisible()
   await expect(page.getByText('500 g')).toBeVisible()
 
-  await page.getByLabel('Tipo').selectOption('filament')
+  await choose(page.getByLabel('Tipo'), 'filament')
   await expect(page.getByText('Merino gris')).toHaveCount(0)
-  await page.getByLabel('Tipo').selectOption('')
+  await choose(page.getByLabel('Tipo'), '')
 
   // Checked, it leaves the pending list.
   await page.getByRole('checkbox', { name: 'Comprada: Merino gris' }).click()

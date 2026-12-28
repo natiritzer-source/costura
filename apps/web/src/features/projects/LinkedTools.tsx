@@ -52,7 +52,7 @@ export function UploadButton({
       {text ?? (
         <span
           role="tooltip"
-          className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 rounded-md bg-ink px-2 py-1 text-xs font-medium text-card opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+          className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 rounded-full bg-ink px-2 py-1 text-xs font-medium text-card opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
         >
           {tip}
         </span>

@@ -1,6 +1,7 @@
 // Cropping a cover: what is in the frame is what is saved, and the whole photo
 // can come back. Deletes what it makes.
 import { expect, test, type Page } from '@playwright/test'
+import { choose } from './choose.ts'
 
 // Red on the left, blue on the right, between white bars.
 const photo = async (page: Page) =>
@@ -46,7 +47,7 @@ const corners = (page: Page, src: string) =>
 test('a cover is zoomed, turned, and put back', async ({ page }) => {
   await page.goto('/telas/nueva')
   await page.getByLabel('Nombre').fill('Con bordes')
-  await page.getByLabel('Tipo de tela').selectOption('viscosa')
+  await choose(page.getByLabel('Tipo de tela'), 'viscosa')
   await page.locator('input[type=file]').setInputFiles({
     name: 'tela.png',
     mimeType: 'image/png',

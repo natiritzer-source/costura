@@ -17,7 +17,7 @@ export default function FabricEditPage() {
       {state.kind === 'error' && <ErrorMessage>{state.message}</ErrorMessage>}
       {state.kind === 'ok' && (
         <>
-          <h1 className="text-3xl font-semibold">
+          <h1 className="text-3xl font-bold tracking-tight">
             Editar {fabricTitle(state.item)}
           </h1>
           <FabricForm

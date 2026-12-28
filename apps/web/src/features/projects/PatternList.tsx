@@ -237,7 +237,7 @@ export default function PatternList({
                       {p.files.map((f) => (
                         <li
                           key={f.id}
-                          className={`flex max-w-full items-center rounded-lg border bg-card ${open === f ? 'border-brand text-brand' : 'border-line'}`}
+                          className={`flex max-w-full items-center rounded-full border bg-card ${open === f ? 'border-brand text-brand' : 'border-line'}`}
                         >
                           <button
                             type="button"

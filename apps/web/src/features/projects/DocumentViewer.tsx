@@ -36,7 +36,7 @@ export default function DocumentViewer({
       className={
         full
           ? 'fixed inset-0 z-50 flex flex-col bg-card'
-          : 'flex h-[80vh] w-full flex-col overflow-hidden rounded-lg border border-line bg-card'
+          : 'flex h-[80vh] w-full flex-col overflow-hidden rounded-xl border border-line bg-card'
       }
     >
       <div className="flex flex-wrap items-center gap-2 border-b border-line p-2">

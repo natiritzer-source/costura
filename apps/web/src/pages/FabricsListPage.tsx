@@ -1,20 +1,17 @@
 import { useEffect, useState } from 'react'
-import {
-  Heart,
-  LayoutGrid,
-  List,
-  Plus,
-  Search,
-  SlidersHorizontal,
-} from 'lucide-react'
+import { Heart, Plus, Search, SlidersHorizontal } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import Select from '../components/Select.tsx'
 import {
   buttonPrimary,
   buttonSecondary,
   card,
+  filter,
+  filterBar,
   input,
 } from '../components/classes.ts'
 import { usePreference } from '../components/preferences.ts'
+import ViewToggle from '../components/ViewToggle.tsx'
 import LocationTagFilters from '../components/LocationTagFilters.tsx'
 import { ErrorMessage, Page } from '../components/ui.tsx'
 import { listFabrics } from '../features/fabrics/api.ts'
@@ -46,9 +43,6 @@ type State =
   | { kind: 'error'; message: string }
   | { kind: 'ok'; fabrics: Fabric[] }
 
-const select =
-  'rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink'
-
 // A filter select: «all» first, then every value of a fixed list.
 function FilterSelect<T extends string>({
   id,
@@ -67,14 +61,14 @@ function FilterSelect<T extends string>({
 }) {
   return (
     <>
-      <label className="sr-only" htmlFor={id}>
+      <label className="sr-only" id={`${id}-label`} htmlFor={id}>
         {label}
       </label>
-      <select
+      <Select
         id={id}
-        className={select}
+        className={filter}
         value={value}
-        onChange={(e) => onChange(e.target.value as T | '')}
+        onChange={(v) => onChange(v as T | '')}
       >
         <option value="">{all}</option>
         {(Object.keys(labels) as T[]).map((k) => (
@@ -82,7 +76,7 @@ function FilterSelect<T extends string>({
             {labels[k]}
           </option>
         ))}
-      </select>
+      </Select>
     </>
   )
 }
@@ -196,15 +190,19 @@ export default function FabricsListPage() {
                 placeholder="Buscar en telas"
               />
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="sr-only" htmlFor="filter-type">
+            <div className={filterBar}>
+              <label
+                className="sr-only"
+                id="filter-type-label"
+                htmlFor="filter-type"
+              >
                 Tipo
               </label>
-              <select
+              <Select
                 id="filter-type"
-                className={select}
+                className={filter}
                 value={filters.type}
-                onChange={(e) => set({ type: e.target.value })}
+                onChange={(v) => set({ type: v })}
               >
                 <option value="">Todos los tipos</option>
                 {typesIn(fabrics).map((t) => (
@@ -212,15 +210,19 @@ export default function FabricsListPage() {
                     {t.label}
                   </option>
                 ))}
-              </select>
-              <label className="sr-only" htmlFor="filter-fiber">
+              </Select>
+              <label
+                className="sr-only"
+                id="filter-fiber-label"
+                htmlFor="filter-fiber"
+              >
                 Fibra principal
               </label>
-              <select
+              <Select
                 id="filter-fiber"
-                className={select}
+                className={filter}
                 value={filters.fiber}
-                onChange={(e) => set({ fiber: e.target.value })}
+                onChange={(v) => set({ fiber: v })}
               >
                 <option value="">Todas las fibras</option>
                 {FIBERS.map((f) => (
@@ -228,15 +230,19 @@ export default function FabricsListPage() {
                     {f.label}
                   </option>
                 ))}
-              </select>
-              <label className="sr-only" htmlFor="filter-ease">
+              </Select>
+              <label
+                className="sr-only"
+                id="filter-ease-label"
+                htmlFor="filter-ease"
+              >
                 Facilidad
               </label>
-              <select
+              <Select
                 id="filter-ease"
-                className={select}
+                className={filter}
                 value={filters.ease}
-                onChange={(e) => set({ ease: e.target.value as Ease | '' })}
+                onChange={(v) => set({ ease: v as Ease | '' })}
               >
                 <option value="">Cualquier facilidad</option>
                 {(Object.keys(EASE_LABELS) as Ease[]).map((k) => (
@@ -244,7 +250,7 @@ export default function FabricsListPage() {
                     {EASE_LABELS[k]}
                   </option>
                 ))}
-              </select>
+              </Select>
               <LocationTagFilters
                 items={fabrics}
                 location={filters.location}
@@ -253,7 +259,7 @@ export default function FabricsListPage() {
               />
               <button
                 type="button"
-                className={`${select} inline-flex items-center gap-1.5 ${more || moreFiltered(filters) ? 'border-brand text-brand' : ''}`}
+                className={`${buttonSecondary} w-full sm:w-auto ${more || moreFiltered(filters) ? 'text-brand' : ''}`}
                 aria-expanded={more}
                 aria-controls="more-filters"
                 onClick={() => setMore((m) => !m)}
@@ -267,56 +273,30 @@ export default function FabricsListPage() {
                     type="checkbox"
                     checked={filters.archived}
                     onChange={(e) => set({ archived: e.target.checked })}
-                    className="size-4 accent-brand"
+                    className="size-4"
                   />
                   Archivadas ({archivedCount})
                 </label>
               )}
-              <div className="ml-auto flex items-center gap-2">
-                <label className="sr-only" htmlFor="sort">
+              <div className="col-span-2 flex items-center gap-2 sm:ml-auto">
+                <label className="sr-only" id="sort-label" htmlFor="sort">
                   Ordenar
                 </label>
-                <select
+                <Select
                   id="sort"
-                  className={select}
+                  className={filter}
                   value={order}
-                  onChange={(e) => setOrder(e.target.value as SortOrder)}
+                  onChange={(v) => setOrder(v as SortOrder)}
                 >
                   <option value="recent">Recientes</option>
                   <option value="name">Nombre</option>
                   <option value="meters">Más metros</option>
-                </select>
-                <div
-                  className="flex rounded-lg border border-line bg-card p-0.5"
-                  role="group"
-                  aria-label="Vista"
-                >
-                  {(
-                    [
-                      ['list', List, 'Ver en lista'],
-                      ['grid', LayoutGrid, 'Ver en cuadrícula'],
-                    ] as const
-                  ).map(([value, Icon, label]) => (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={view === value}
-                      aria-label={label}
-                      title={label}
-                      onClick={() => setView(value)}
-                      className={`rounded-md p-1.5 ${view === value ? 'bg-brand-soft text-brand' : 'text-muted hover:text-ink'}`}
-                    >
-                      <Icon className="size-5" aria-hidden />
-                    </button>
-                  ))}
-                </div>
+                </Select>
+                <ViewToggle view={view} onChange={setView} />
               </div>
             </div>
             {more && (
-              <div
-                id="more-filters"
-                className="flex flex-wrap items-center gap-2"
-              >
+              <div id="more-filters" className={filterBar}>
                 <FilterSelect
                   id="filter-quantity"
                   label="Cantidad"
@@ -394,7 +374,7 @@ export default function FabricsListPage() {
             <ul
               className={
                 view === 'grid'
-                  ? 'grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'
+                  ? 'grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4'
                   : 'grid auto-rows-fr gap-3 md:grid-cols-2'
               }
             >

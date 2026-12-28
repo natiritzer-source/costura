@@ -17,7 +17,7 @@ export default function Gallery({
   const current = photos[Math.min(index, photos.length - 1)]
   if (!current) {
     return (
-      <div className="flex aspect-[4/3] items-center justify-center rounded-xl bg-brand-soft text-brand/60">
+      <div className="flex aspect-[4/3] items-center justify-center rounded-2xl bg-brand-soft text-brand/60">
         <Icon className="size-12" aria-hidden />
       </div>
     )
@@ -27,7 +27,7 @@ export default function Gallery({
       <img
         src={fileUrl(current.full)}
         alt={title}
-        className="aspect-[4/3] w-full rounded-xl object-cover"
+        className="aspect-[4/3] w-full rounded-2xl object-cover"
       />
       {photos.length > 1 && (
         <ul className="flex gap-2 overflow-x-auto">
@@ -38,7 +38,7 @@ export default function Gallery({
                 onClick={() => setIndex(i)}
                 aria-label={`Ver foto ${i + 1}`}
                 aria-current={p === current}
-                className={`size-16 overflow-hidden rounded-lg border-2 ${p === current ? 'border-brand' : 'border-transparent'}`}
+                className={`size-16 overflow-hidden rounded-xl border-2 ${p === current ? 'border-brand' : 'border-transparent'}`}
               >
                 <img
                   src={fileUrl(p.thumb)}

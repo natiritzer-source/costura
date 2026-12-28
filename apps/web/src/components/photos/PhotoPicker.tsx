@@ -85,7 +85,7 @@ export default function PhotoPicker({ photos, onChange, onBusy }: Props) {
         {photos.map((p, i) => (
           <li
             key={p.full}
-            className="relative size-24 overflow-hidden rounded-lg border border-line"
+            className="relative size-24 overflow-hidden rounded-xl border border-line"
           >
             <img
               src={fileUrl(p.thumb)}
@@ -93,7 +93,7 @@ export default function PhotoPicker({ photos, onChange, onBusy }: Props) {
               className="size-full object-cover"
             />
             {i === 0 ? (
-              <span className="absolute bottom-1 left-1 rounded bg-card/90 px-1.5 text-xs font-medium">
+              <span className="absolute bottom-1 left-1 rounded-full bg-card/90 px-2 text-xs font-medium">
                 Portada
               </span>
             ) : (
@@ -102,7 +102,7 @@ export default function PhotoPicker({ photos, onChange, onBusy }: Props) {
                 title="Usar como portada"
                 aria-label={`Usar la foto ${i + 1} como portada`}
                 onClick={() => onChange([p, ...photos.filter((x) => x !== p)])}
-                className="absolute bottom-1 left-1 rounded bg-card/90 p-1 text-ink hover:text-brand"
+                className="absolute bottom-1 left-1 rounded-full bg-card/90 p-1 text-ink hover:text-brand"
               >
                 <Star className="size-4" aria-hidden />
               </button>
@@ -113,7 +113,7 @@ export default function PhotoPicker({ photos, onChange, onBusy }: Props) {
               aria-label={`Ajustar la foto ${i + 1}`}
               disabled={uploading > 0}
               onClick={() => setAdjusting(p)}
-              className="absolute top-1 left-1 rounded bg-card/90 p-1 text-ink hover:text-brand disabled:opacity-50"
+              className="absolute top-1 left-1 rounded-full bg-card/90 p-1 text-ink hover:text-brand disabled:opacity-50"
             >
               <Crop className="size-4" aria-hidden />
             </button>
@@ -122,7 +122,7 @@ export default function PhotoPicker({ photos, onChange, onBusy }: Props) {
               title="Quitar foto"
               aria-label={`Quitar la foto ${i + 1}`}
               onClick={() => onChange(photos.filter((x) => x !== p))}
-              className="absolute top-1 right-1 rounded bg-card/90 p-1 text-ink hover:text-red-700"
+              className="absolute top-1 right-1 rounded-full bg-card/90 p-1 text-ink hover:text-red-700"
             >
               <X className="size-4" aria-hidden />
             </button>
@@ -131,14 +131,14 @@ export default function PhotoPicker({ photos, onChange, onBusy }: Props) {
         {Array.from({ length: uploading }, (_, i) => (
           <li
             key={`up-${i}`}
-            className="flex size-24 animate-pulse items-center justify-center rounded-lg bg-brand-soft text-xs text-muted"
+            className="flex size-24 animate-pulse items-center justify-center rounded-xl bg-brand-soft text-xs text-muted"
           >
             Subiendo…
           </li>
         ))}
         {!has && (
           <li>
-            <label className="flex size-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-line text-sm text-muted focus-within:outline-2 focus-within:outline-brand hover:border-brand hover:text-brand">
+            <label className="flex size-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-line text-sm text-muted focus-within:outline-2 focus-within:outline-brand hover:border-brand hover:text-brand">
               <ImagePlus className="size-6" aria-hidden />
               Agregar
               {fileInput}

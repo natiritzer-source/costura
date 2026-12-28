@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Plus, Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import Select from '../components/Select.tsx'
 import {
   buttonPrimary,
   buttonSecondary,
   card,
+  filter,
+  filterBar,
   input,
 } from '../components/classes.ts'
 import { usePreference } from '../components/preferences.ts'
@@ -37,9 +40,6 @@ type State =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
   | { kind: 'ok'; projects: Project[] }
-
-const select =
-  'rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink'
 
 export default function ProjectsListPage() {
   const [state, setState] = useState<State>({ kind: 'loading' })
@@ -168,17 +168,19 @@ export default function ProjectsListPage() {
                 placeholder="Buscar proyectos"
               />
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="sr-only" htmlFor="filter-status">
+            <div className={filterBar}>
+              <label
+                className="sr-only"
+                id="filter-status-label"
+                htmlFor="filter-status"
+              >
                 Estado
               </label>
-              <select
+              <Select
                 id="filter-status"
-                className={select}
+                className={filter}
                 value={filters.status}
-                onChange={(e) =>
-                  set({ status: e.target.value as ProjectStatus | '' })
-                }
+                onChange={(v) => set({ status: v as ProjectStatus | '' })}
               >
                 <option value="">Todos los estados</option>
                 {STATUSES.map((s) => (
@@ -186,19 +188,21 @@ export default function ProjectsListPage() {
                     {STATUS_LABELS[s]}
                   </option>
                 ))}
-              </select>
+              </Select>
               {crafts.length > 1 && (
                 <>
-                  <label className="sr-only" htmlFor="filter-craft">
+                  <label
+                    className="sr-only"
+                    id="filter-craft-label"
+                    htmlFor="filter-craft"
+                  >
                     Tipo
                   </label>
-                  <select
+                  <Select
                     id="filter-craft"
-                    className={select}
+                    className={filter}
                     value={filters.craft}
-                    onChange={(e) =>
-                      set({ craft: e.target.value as Craft | '' })
-                    }
+                    onChange={(v) => set({ craft: v as Craft | '' })}
                   >
                     <option value="">Todos los tipos</option>
                     {crafts.map((c) => (
@@ -206,19 +210,23 @@ export default function ProjectsListPage() {
                         {CRAFT_LABELS[c]}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </>
               )}
               {madeFor.length > 0 && (
                 <>
-                  <label className="sr-only" htmlFor="filter-person">
+                  <label
+                    className="sr-only"
+                    id="filter-person-label"
+                    htmlFor="filter-person"
+                  >
                     Para quién
                   </label>
-                  <select
+                  <Select
                     id="filter-person"
-                    className={select}
+                    className={filter}
                     value={filters.person}
-                    onChange={(e) => set({ person: e.target.value })}
+                    onChange={(v) => set({ person: v })}
                   >
                     <option value="">Para cualquiera</option>
                     {madeFor.map((p) => (
@@ -226,19 +234,23 @@ export default function ProjectsListPage() {
                         Para {p.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </>
               )}
               {tags.length > 0 && (
                 <>
-                  <label className="sr-only" htmlFor="filter-tag">
+                  <label
+                    className="sr-only"
+                    id="filter-tag-label"
+                    htmlFor="filter-tag"
+                  >
                     Etiqueta
                   </label>
-                  <select
+                  <Select
                     id="filter-tag"
-                    className={select}
+                    className={filter}
                     value={filters.tag}
-                    onChange={(e) => set({ tag: e.target.value })}
+                    onChange={(v) => set({ tag: v })}
                   >
                     <option value="">Cualquier etiqueta</option>
                     {tags.map((t) => (
@@ -246,24 +258,24 @@ export default function ProjectsListPage() {
                         {t}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </>
               )}
-              <div className="ml-auto flex items-center gap-2">
-                <label className="sr-only" htmlFor="sort">
+              <div className="col-span-2 flex items-center gap-2 sm:ml-auto">
+                <label className="sr-only" id="sort-label" htmlFor="sort">
                   Ordenar
                 </label>
-                <select
+                <Select
                   id="sort"
-                  className={select}
+                  className={filter}
                   value={order}
-                  onChange={(e) => setOrder(e.target.value as SortOrder)}
+                  onChange={(v) => setOrder(v as SortOrder)}
                 >
                   <option value="updated">Actualizados</option>
                   <option value="created">Creados</option>
                   <option value="deadline">Fecha límite</option>
                   <option value="status">Estado</option>
-                </select>
+                </Select>
                 <ViewToggle view={view} onChange={setView} />
               </div>
             </div>
@@ -289,7 +301,7 @@ export default function ProjectsListPage() {
             <ul
               className={
                 view === 'grid'
-                  ? 'grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'
+                  ? 'grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4'
                   : 'grid auto-rows-fr gap-3 md:grid-cols-2'
               }
             >

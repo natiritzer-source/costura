@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Plus, Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import Select from '../components/Select.tsx'
 import {
   buttonPrimary,
   buttonSecondary,
   card,
+  filter,
+  filterBar,
   input,
 } from '../components/classes.ts'
 import LocationTagFilters from '../components/LocationTagFilters.tsx'
@@ -30,9 +33,6 @@ type State =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
   | { kind: 'ok'; notions: Notion[] }
-
-const select =
-  'rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink'
 
 export default function NotionsListPage() {
   const [state, setState] = useState<State>({ kind: 'loading' })
@@ -135,17 +135,19 @@ export default function NotionsListPage() {
                 placeholder="Buscar en mercería"
               />
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="sr-only" htmlFor="filter-category">
+            <div className={filterBar}>
+              <label
+                className="sr-only"
+                id="filter-category-label"
+                htmlFor="filter-category"
+              >
                 Categoría
               </label>
-              <select
+              <Select
                 id="filter-category"
-                className={select}
+                className={filter}
                 value={filters.category}
-                onChange={(e) =>
-                  set({ category: e.target.value as NotionCategory | '' })
-                }
+                onChange={(v) => set({ category: v as NotionCategory | '' })}
               >
                 <option value="">Todas las categorías</option>
                 {CATEGORIES.map((c) => (
@@ -153,7 +155,7 @@ export default function NotionsListPage() {
                     {c.label}
                   </option>
                 ))}
-              </select>
+              </Select>
               <LocationTagFilters
                 items={notions}
                 location={filters.location}
@@ -166,24 +168,24 @@ export default function NotionsListPage() {
                     type="checkbox"
                     checked={filters.archived}
                     onChange={(e) => set({ archived: e.target.checked })}
-                    className="size-4 accent-brand"
+                    className="size-4"
                   />
                   Archivadas ({archivedCount})
                 </label>
               )}
-              <div className="ml-auto flex items-center gap-2">
-                <label className="sr-only" htmlFor="sort">
+              <div className="col-span-2 flex items-center gap-2 sm:ml-auto">
+                <label className="sr-only" id="sort-label" htmlFor="sort">
                   Ordenar
                 </label>
-                <select
+                <Select
                   id="sort"
-                  className={select}
+                  className={filter}
                   value={order}
-                  onChange={(e) => setOrder(e.target.value as SortOrder)}
+                  onChange={(v) => setOrder(v as SortOrder)}
                 >
                   <option value="recent">Recientes</option>
                   <option value="name">Nombre</option>
-                </select>
+                </Select>
                 <ViewToggle view={view} onChange={setView} />
               </div>
             </div>
@@ -205,7 +207,7 @@ export default function NotionsListPage() {
             <ul
               className={
                 view === 'grid'
-                  ? 'grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'
+                  ? 'grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4'
                   : 'grid auto-rows-fr gap-3 md:grid-cols-2'
               }
             >

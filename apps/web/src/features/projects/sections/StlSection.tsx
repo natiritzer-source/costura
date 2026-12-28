@@ -1,6 +1,7 @@
 // The STL section of a 3D project (CO-87): its models and their files, the
 // pieces to print and how it is printed, in one card.
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import Select from '../../../components/Select.tsx'
 import AddSection from '../../../components/AddSection.tsx'
 import { buttonSecondary, input, itemBox } from '../../../components/classes.ts'
 import { newPiece, PIECE_LABELS, piecesText } from '../print3d.ts'
@@ -140,6 +141,7 @@ export default function StlSection({
                   />
                   <div className="space-y-1">
                     <label
+                      id={`piece-${p.id}-label`}
                       htmlFor={`piece-${p.id}`}
                       className="text-sm text-muted"
                     >
@@ -148,16 +150,13 @@ export default function StlSection({
                     {!editing ? (
                       <p>{PIECE_LABELS[p.state]}</p>
                     ) : (
-                      <select
+                      <Select
                         id={`piece-${p.id}`}
-                        className={input}
                         value={p.state}
                         disabled={busy}
-                        onChange={(e) =>
+                        onChange={(v) =>
                           set({
-                            state:
-                              PIECE_STATES.find((s) => s === e.target.value) ??
-                              'todo',
+                            state: PIECE_STATES.find((s) => s === v) ?? 'todo',
                           })
                         }
                       >
@@ -166,7 +165,7 @@ export default function StlSection({
                             {PIECE_LABELS[s]}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     )}
                   </div>
                   <Remove

@@ -85,7 +85,7 @@ export default function PersonForm({
                 <input
                   type="radio"
                   name={`${id}-kind`}
-                  className="accent-brand"
+
                   checked={kind === k}
                   onChange={() => setKind(k)}
                 />
@@ -111,7 +111,7 @@ export default function PersonForm({
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
-              className="size-4 accent-brand"
+              className="size-4"
               checked={isMe}
               onChange={(e) => setIsMe(e.target.checked)}
             />

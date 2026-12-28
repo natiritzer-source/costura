@@ -2,6 +2,7 @@
 // live; a suggested field the user changes becomes "tuyo".
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import Select from '../../components/Select.tsx'
 import {
   buttonPrimary,
   buttonSecondary,
@@ -94,7 +95,11 @@ function Field({
 }) {
   return (
     <div className="space-y-1">
-      <label htmlFor={htmlFor} className="flex items-center gap-2 font-medium">
+      <label
+        id={`${htmlFor}-label`}
+        htmlFor={htmlFor}
+        className="flex items-center gap-2 font-medium"
+      >
         {label}
       </label>
       {children}
@@ -119,19 +124,14 @@ function Choice<T extends string>({
 }) {
   return (
     <Field label={label} htmlFor={id}>
-      <select
-        id={id}
-        className={input}
-        value={value}
-        onChange={(e) => onChange(e.target.value as T | '')}
-      >
+      <Select id={id} value={value} onChange={(v) => onChange(v as T | '')}>
         <option value="">Sin dato</option>
         {(Object.keys(labels) as T[]).map((k) => (
           <option key={k} value={k}>
             {labels[k]}
           </option>
         ))}
-      </select>
+      </Select>
     </Field>
   )
 }
@@ -315,11 +315,10 @@ export default function FabricForm({
         />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Tipo de tela" htmlFor={`${id}-type`}>
-            <select
+            <Select
               id={`${id}-type`}
-              className={input}
               value={typeChoice}
-              onChange={(e) => setTypeChoice(e.target.value)}
+              onChange={(v) => setTypeChoice(v)}
             >
               <option value="">Elige un tipo…</option>
               {TYPE_GROUPS.map((g) => (
@@ -332,7 +331,7 @@ export default function FabricForm({
                 </optgroup>
               ))}
               <option value={OTHER_TYPE}>Otro…</option>
-            </select>
+            </Select>
           </Field>
           {typeChoice === OTHER_TYPE && (
             <Field label="¿Qué tela es?" htmlFor={`${id}-other-type`}>
@@ -385,26 +384,24 @@ export default function FabricForm({
               >
                 <div className="min-w-36 flex-1">
                   <label
+                    id={`${id}-fiber-${r.key}-label`}
                     htmlFor={`${id}-fiber-${r.key}`}
                     className="text-sm text-muted"
                   >
                     Fibra {i + 1}
                   </label>
-                  <select
+                  <Select
                     id={`${id}-fiber-${r.key}`}
                     autoFocus={r.key === added}
-                    className={input}
                     value={r.fiber}
-                    onChange={(e) =>
-                      updateRow(r.key, { fiber: e.target.value })
-                    }
+                    onChange={(v) => updateRow(r.key, { fiber: v })}
                   >
                     {FIBERS.map((f) => (
                       <option key={f.id} value={f.id}>
                         {f.label}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 {r.fiber === OTHER_FIBER && (
                   <div className="min-w-36 flex-1">
@@ -481,11 +478,10 @@ export default function FabricForm({
             />
           </Field>
           <Field label="Peso" htmlFor={`${id}-weight`}>
-            <select
+            <Select
               id={`${id}-weight`}
-              className={input}
               value={weight}
-              onChange={(e) => setWeight(e.target.value as Weight | '')}
+              onChange={(v) => setWeight(v as Weight | '')}
             >
               <option value="">Sin dato</option>
               {(Object.keys(WEIGHT_LABELS) as Weight[]).map((w) => (
@@ -493,7 +489,7 @@ export default function FabricForm({
                   {WEIGHT_LABELS[w]}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field
             label="Gramos por m²"
@@ -598,7 +594,7 @@ export default function FabricForm({
 
       <section
         aria-labelledby={`${id}-suggestions`}
-        className="space-y-4 rounded-xl border border-hint-line bg-hint p-5"
+        className="space-y-4 rounded-2xl border border-hint-line bg-hint p-5"
       >
         <div>
           <h2 id={`${id}-suggestions`} className="text-lg font-semibold">
@@ -620,13 +616,10 @@ export default function FabricForm({
           hint={!easeMine ? suggestion.ease?.reason : undefined}
         >
           <div className="flex gap-2">
-            <select
+            <Select
               id={`${id}-ease`}
-              className={input}
               value={ease ?? ''}
-              onChange={(e) =>
-                setEaseMine((e.target.value || null) as Ease | null)
-              }
+              onChange={(v) => setEaseMine((v || null) as Ease | null)}
             >
               <option value="">Sin dato</option>
               {(Object.keys(EASE_LABELS) as Ease[]).map((k) => (
@@ -634,7 +627,7 @@ export default function FabricForm({
                   {EASE_LABELS[k]}
                 </option>
               ))}
-            </select>
+            </Select>
             <UseSuggestion
               show={Boolean(easeMine && suggestion.ease)}
               onClick={() => setEaseMine(null)}

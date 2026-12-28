@@ -80,7 +80,7 @@ export function StashPanel({
               <button
                 type="button"
                 disabled={busy}
-                className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-brand-soft"
+                className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-brand-soft"
                 onClick={() => {
                   onPick(c.id)
                   onClose()
@@ -90,11 +90,11 @@ export function StashPanel({
                   <img
                     src={fileUrl(c.photo.thumb)}
                     alt=""
-                    className="size-10 shrink-0 rounded-md object-cover"
+                    className="size-10 shrink-0 rounded-lg object-cover"
                   />
                 ) : (
                   <span
-                    className="size-10 shrink-0 rounded-md bg-brand-soft"
+                    className="size-10 shrink-0 rounded-lg bg-brand-soft"
                     aria-hidden
                   />
                 )}

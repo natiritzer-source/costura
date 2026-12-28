@@ -3,7 +3,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { PackagePlus } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import { buttonSecondary, card, itemBox } from '../components/classes.ts'
+import Segmented from '../components/Segmented.tsx'
+import Select from '../components/Select.tsx'
+import {
+  buttonSecondary,
+  card,
+  filter,
+  itemBox,
+} from '../components/classes.ts'
 import { parsePrice } from '../components/commonDraft.ts'
 import { formatPrice } from '../components/format.ts'
 import { usePreference } from '../components/preferences.ts'
@@ -58,41 +65,7 @@ type State =
   | ({ kind: 'ok' } & Data)
 
 const num = (n: number) => n.toLocaleString('es', { maximumFractionDigits: 2 })
-const select =
-  'rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink'
 const looseInput = (item: LooseItem): LooseInput => toInput(item)
-
-function Segmented<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string
-  value: T
-  options: [T, string][]
-  onChange: (value: T) => void
-}) {
-  return (
-    <div
-      className="flex rounded-lg border border-line bg-card p-0.5"
-      role="group"
-      aria-label={label}
-    >
-      {options.map(([v, text]) => (
-        <button
-          key={v}
-          type="button"
-          aria-pressed={value === v}
-          onClick={() => onChange(v)}
-          className={`rounded-md px-3 py-1.5 text-sm font-medium ${value === v ? 'bg-brand-soft text-brand' : 'text-muted hover:text-ink'}`}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
-  )
-}
 
 // One task or purchase: the check, its text and what is known about it.
 function Line({
@@ -356,28 +329,28 @@ export default function ShoppingPage() {
           label="Qué ver"
           value={show}
           options={[
-            ['all', 'Todo'],
-            ['purchases', 'Compras'],
-            ['tasks', 'Tareas'],
+            { value: 'all', label: 'Todo' },
+            { value: 'purchases', label: 'Compras' },
+            { value: 'tasks', label: 'Tareas' },
           ]}
           onChange={setShow}
         />
-        <label className="sr-only" htmlFor="group-by">
+        <label className="sr-only" id="group-by-label" htmlFor="group-by">
           Agrupar
         </label>
-        <select
+        <Select
           id="group-by"
-          className={select}
+          className={filter}
           value={by}
-          onChange={(e) => setBy(e.target.value as GroupBy)}
+          onChange={(v) => setBy(v as GroupBy)}
         >
           <option value="status">Por estado del proyecto</option>
           <option value="collection">Por colección</option>
-        </select>
+        </Select>
         <label className="flex items-center gap-2 px-1 text-sm">
           <input
             type="checkbox"
-            className="size-5 accent-brand"
+            className="size-5"
             checked={hideDone}
             onChange={(e) => setHideDone(e.target.checked)}
           />
@@ -386,7 +359,7 @@ export default function ShoppingPage() {
       </div>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {message && (
-        <p role="status" className="rounded-lg bg-brand-soft p-3 text-sm">
+        <p role="status" className="rounded-xl bg-brand-soft p-3 text-sm">
           {message}
         </p>
       )}

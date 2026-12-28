@@ -18,16 +18,6 @@ const THEME_LABEL: Record<ThemeMode, string> = {
 }
 const THEME_ICON = { light: Sun, dark: Moon, system: Monitor }
 
-// The same menu as a list, for the phone. A section out of the menu is listed
-// while you are in it, so the list always says where you are.
-const menuFor = (current: Section) =>
-  [...GROUPS, { label: null, sections: [SETTINGS] }].map((g) => ({
-    group: g.label,
-    options: g.sections
-      .filter((s) => !s.hidden || s === current)
-      .map((s) => ({ value: s.path, label: s.label })),
-  }))
-
 function ThemeButton() {
   const [mode, setMode] = useTheme()
   const Icon = THEME_ICON[mode]
@@ -120,8 +110,25 @@ export default function Layout() {
           className="ml-auto w-36 min-w-0"
           value={current.path}
           onChange={navigate}
-          options={menuFor(current)}
-        />
+        >
+          {/* A section out of the menu is listed while you are in it. */}
+          {[...GROUPS, { label: null, sections: [SETTINGS] }].map((group) => {
+            const options = group.sections
+              .filter((s) => !s.hidden || s === current)
+              .map((s) => (
+                <option key={s.path} value={s.path}>
+                  {s.label}
+                </option>
+              ))
+            return group.label ? (
+              <optgroup key={group.label} label={group.label}>
+                {options}
+              </optgroup>
+            ) : (
+              options
+            )
+          })}
+        </Select>
         <ThemeButton />
       </header>
 

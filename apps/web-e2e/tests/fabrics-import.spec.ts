@@ -50,8 +50,10 @@ test('import a fabric from a store link, review it and save it', async ({
   await expect(page.getByLabel('Nombre', { exact: true })).toHaveValue(
     'SE Mousseline apricot',
   )
-  await expect(page.getByLabel('Tipo de tela')).toHaveValue('gasa')
-  await expect(page.getByLabel('Fibra 1', { exact: true })).toHaveValue('seda')
+  await expect(page.getByLabel('Tipo de tela')).toContainText('Gasa')
+  await expect(page.getByLabel('Fibra 1', { exact: true })).toContainText(
+    'Seda',
+  )
   await expect(page.getByLabel('% de la fibra 1')).toHaveValue('100')
   await expect(page.getByLabel('Ancho (cm)')).toHaveValue('140')
   await expect(page.getByLabel('Color', { exact: true })).toHaveValue('Naranja')

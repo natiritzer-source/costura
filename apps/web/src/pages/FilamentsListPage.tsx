@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Plus, Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import Select from '../components/Select.tsx'
 import {
   buttonPrimary,
   buttonSecondary,
   card,
+  filter,
+  filterBar,
   input,
 } from '../components/classes.ts'
 import LocationTagFilters from '../components/LocationTagFilters.tsx'
@@ -33,9 +36,6 @@ type State =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
   | { kind: 'ok'; filaments: Filament[] }
-
-const select =
-  'rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink'
 
 export default function FilamentsListPage() {
   const [state, setState] = useState<State>({ kind: 'loading' })
@@ -190,17 +190,21 @@ export default function FilamentsListPage() {
                 placeholder="Buscar en filamentos"
               />
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={filterBar}>
               {materials.length > 0 && (
                 <>
-                  <label className="sr-only" htmlFor="filter-material">
+                  <label
+                    className="sr-only"
+                    id="filter-material-label"
+                    htmlFor="filter-material"
+                  >
                     Material
                   </label>
-                  <select
+                  <Select
                     id="filter-material"
-                    className={select}
+                    className={filter}
                     value={filters.material}
-                    onChange={(e) => set({ material: e.target.value })}
+                    onChange={(v) => set({ material: v })}
                   >
                     <option value="">Todos los materiales</option>
                     {materials.map((m) => (
@@ -208,19 +212,23 @@ export default function FilamentsListPage() {
                         {materialLabel(m.id)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </>
               )}
               {colors.length > 0 && (
                 <>
-                  <label className="sr-only" htmlFor="filter-color">
+                  <label
+                    className="sr-only"
+                    id="filter-color-label"
+                    htmlFor="filter-color"
+                  >
                     Color
                   </label>
-                  <select
+                  <Select
                     id="filter-color"
-                    className={select}
+                    className={filter}
                     value={filters.color}
-                    onChange={(e) => set({ color: e.target.value })}
+                    onChange={(v) => set({ color: v })}
                   >
                     <option value="">Todos los colores</option>
                     {colors.map((c) => (
@@ -228,7 +236,7 @@ export default function FilamentsListPage() {
                         {c}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </>
               )}
               <LocationTagFilters
@@ -243,25 +251,25 @@ export default function FilamentsListPage() {
                     type="checkbox"
                     checked={filters.archived}
                     onChange={(e) => set({ archived: e.target.checked })}
-                    className="size-4 accent-brand"
+                    className="size-4"
                   />
                   Archivados ({archivedCount})
                 </label>
               )}
-              <div className="ml-auto flex items-center gap-2">
-                <label className="sr-only" htmlFor="sort">
+              <div className="col-span-2 flex items-center gap-2 sm:ml-auto">
+                <label className="sr-only" id="sort-label" htmlFor="sort">
                   Ordenar
                 </label>
-                <select
+                <Select
                   id="sort"
-                  className={select}
+                  className={filter}
                   value={order}
-                  onChange={(e) => setOrder(e.target.value as SortOrder)}
+                  onChange={(v) => setOrder(v as SortOrder)}
                 >
                   <option value="recent">Recientes</option>
                   <option value="name">Nombre</option>
                   <option value="grams">Más gramos</option>
-                </select>
+                </Select>
                 <ViewToggle view={view} onChange={setView} />
               </div>
             </div>
@@ -283,7 +291,7 @@ export default function FilamentsListPage() {
             <ul
               className={
                 view === 'grid'
-                  ? 'grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'
+                  ? 'grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4'
                   : 'grid auto-rows-fr gap-3 md:grid-cols-2'
               }
             >

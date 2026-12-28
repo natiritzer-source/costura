@@ -2,6 +2,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import Select from '../../components/Select.tsx'
 import AddSection from '../../components/AddSection.tsx'
 import CommonFields from '../../components/CommonFields.tsx'
 import {
@@ -83,7 +84,7 @@ function Field({
 }) {
   return (
     <div className="space-y-1">
-      <label htmlFor={htmlFor} className="font-medium">
+      <label id={`${htmlFor}-label`} htmlFor={htmlFor} className="font-medium">
         {label}
       </label>
       {children}
@@ -258,11 +259,10 @@ export default function YarnForm({
               : 'El número suele estar en la etiqueta, dentro de un ovillo dibujado.'
           }
         >
-          <select
+          <Select
             id={`${id}-thickness`}
-            className={input}
             value={thickness}
-            onChange={(e) => setThickness(e.target.value)}
+            onChange={(v) => setThickness(v)}
           >
             <option value="">Sin dato</option>
             {THICKNESSES.map((t) => (
@@ -270,7 +270,7 @@ export default function YarnForm({
                 {thicknessText(t.value)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
 
         <fieldset className="space-y-2">
@@ -402,13 +402,10 @@ export default function YarnForm({
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Lavado" htmlFor={`${id}-wash`}>
-            <select
+            <Select
               id={`${id}-wash`}
-              className={input}
               value={wash ?? ''}
-              onChange={(e) =>
-                setWash(WASHES.find((w) => w === e.target.value) ?? null)
-              }
+              onChange={(v) => setWash(WASHES.find((w) => w === v) ?? null)}
             >
               <option value="">Sin dato</option>
               {WASHES.map((w) => (
@@ -416,7 +413,7 @@ export default function YarnForm({
                   {WASH_LABELS[w]}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field
             label="Cuidado"

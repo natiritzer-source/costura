@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Plus, Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import Select from '../components/Select.tsx'
 import {
   buttonPrimary,
   buttonSecondary,
   card,
+  filter,
+  filterBar,
   input,
 } from '../components/classes.ts'
 import LocationTagFilters from '../components/LocationTagFilters.tsx'
@@ -30,9 +33,6 @@ type State =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
   | { kind: 'ok'; yarns: Yarn[] }
-
-const select =
-  'rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink'
 
 export default function YarnsListPage() {
   const [state, setState] = useState<State>({ kind: 'loading' })
@@ -136,15 +136,19 @@ export default function YarnsListPage() {
                 placeholder="Buscar en lanas"
               />
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="sr-only" htmlFor="filter-thickness">
+            <div className={filterBar}>
+              <label
+                className="sr-only"
+                id="filter-thickness-label"
+                htmlFor="filter-thickness"
+              >
                 Grosor
               </label>
-              <select
+              <Select
                 id="filter-thickness"
-                className={select}
+                className={filter}
                 value={filters.thickness}
-                onChange={(e) => set({ thickness: e.target.value })}
+                onChange={(v) => set({ thickness: v })}
               >
                 <option value="">Todos los grosores</option>
                 {THICKNESSES.map((t) => (
@@ -152,17 +156,21 @@ export default function YarnsListPage() {
                     {thicknessText(t.value)}
                   </option>
                 ))}
-              </select>
+              </Select>
               {fibers.length > 0 && (
                 <>
-                  <label className="sr-only" htmlFor="filter-fiber">
+                  <label
+                    className="sr-only"
+                    id="filter-fiber-label"
+                    htmlFor="filter-fiber"
+                  >
                     Fibra
                   </label>
-                  <select
+                  <Select
                     id="filter-fiber"
-                    className={select}
+                    className={filter}
                     value={filters.fiber}
-                    onChange={(e) => set({ fiber: e.target.value })}
+                    onChange={(v) => set({ fiber: v })}
                   >
                     <option value="">Todas las fibras</option>
                     {fibers.map((f) => (
@@ -170,19 +178,23 @@ export default function YarnsListPage() {
                         {fiberLabel(f)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </>
               )}
               {colors.length > 0 && (
                 <>
-                  <label className="sr-only" htmlFor="filter-color">
+                  <label
+                    className="sr-only"
+                    id="filter-color-label"
+                    htmlFor="filter-color"
+                  >
                     Color
                   </label>
-                  <select
+                  <Select
                     id="filter-color"
-                    className={select}
+                    className={filter}
                     value={filters.color}
-                    onChange={(e) => set({ color: e.target.value })}
+                    onChange={(v) => set({ color: v })}
                   >
                     <option value="">Todos los colores</option>
                     {colors.map((c) => (
@@ -190,7 +202,7 @@ export default function YarnsListPage() {
                         {c}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </>
               )}
               <LocationTagFilters
@@ -205,25 +217,25 @@ export default function YarnsListPage() {
                     type="checkbox"
                     checked={filters.archived}
                     onChange={(e) => set({ archived: e.target.checked })}
-                    className="size-4 accent-brand"
+                    className="size-4"
                   />
                   Archivadas ({archivedCount})
                 </label>
               )}
-              <div className="ml-auto flex items-center gap-2">
-                <label className="sr-only" htmlFor="sort">
+              <div className="col-span-2 flex items-center gap-2 sm:ml-auto">
+                <label className="sr-only" id="sort-label" htmlFor="sort">
                   Ordenar
                 </label>
-                <select
+                <Select
                   id="sort"
-                  className={select}
+                  className={filter}
                   value={order}
-                  onChange={(e) => setOrder(e.target.value as SortOrder)}
+                  onChange={(v) => setOrder(v as SortOrder)}
                 >
                   <option value="recent">Recientes</option>
                   <option value="name">Nombre</option>
                   <option value="meters">Más metros</option>
-                </select>
+                </Select>
                 <ViewToggle view={view} onChange={setView} />
               </div>
             </div>
@@ -245,7 +257,7 @@ export default function YarnsListPage() {
             <ul
               className={
                 view === 'grid'
-                  ? 'grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'
+                  ? 'grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4'
                   : 'grid auto-rows-fr gap-3 md:grid-cols-2'
               }
             >

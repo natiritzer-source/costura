@@ -1,5 +1,6 @@
 // Yarns. Makes its own data and deletes it.
 import { expect, test } from '@playwright/test'
+import { choose } from './choose.ts'
 
 test('yarns: add, meters left, another dye lot, filters, edit, archive and delete', async ({
   page,
@@ -17,7 +18,7 @@ test('yarns: add, meters left, another dye lot, filters, edit, archive and delet
   await page.getByLabel('Marca').fill('Ovejita')
   await page.getByLabel('Color', { exact: true }).fill('verde musgo')
   await page.getByLabel('Lote (partida)').fill('4512')
-  await page.getByLabel('Grosor').selectOption('3')
+  await choose(page.getByLabel('Grosor'), '3')
   await expect(
     page.getByText('agujas 3,75–4,5 mm', { exact: false }),
   ).toBeVisible()
@@ -68,14 +69,14 @@ test('yarns: add, meters left, another dye lot, filters, edit, archive and delet
   await page.goto('/lanas')
   await expect(page.getByText('2 lanas')).toBeVisible()
   await expect(page.getByRole('link', { name: /lote 4512/ })).toBeVisible()
-  await page.getByLabel('Color').selectOption('rojo')
+  await choose(page.getByLabel('Color'), 'rojo')
   await expect(page.getByText('1 de 2 lanas')).toBeVisible()
   await expect(page.getByRole('link', { name: /lote 4512/ })).toBeHidden()
-  await page.getByLabel('Color').selectOption('')
-  await page.getByLabel('Grosor').selectOption('0')
+  await choose(page.getByLabel('Color'), '')
+  await choose(page.getByLabel('Grosor'), '0')
   await expect(page.getByText('Nada coincide con tu búsqueda.')).toBeVisible()
   await page.getByRole('button', { name: 'Limpiar filtros' }).click()
-  await page.getByLabel('Fibra').selectOption('merino')
+  await choose(page.getByLabel('Fibra'), 'merino')
   await expect(page.getByText('2 lanas')).toBeVisible()
 
   await page.goto('/')

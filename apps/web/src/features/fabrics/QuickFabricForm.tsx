@@ -1,5 +1,6 @@
 // The quick form (CO-43): in the shop, only what is needed to find it again.
 import { useId, useState, type FormEvent } from 'react'
+import Select from '../../components/Select.tsx'
 import { buttonPrimary, card, input } from '../../components/classes.ts'
 import { ErrorMessage } from '../../components/ui.tsx'
 import { TYPE_GROUPS } from './fabricTypes.ts'
@@ -67,15 +68,14 @@ export default function QuickFabricForm({
           />
         </div>
         <div className="space-y-1">
-          <label htmlFor={`${id}-type`} className="font-medium">
+          <label
+            id={`${id}-type-label`}
+            htmlFor={`${id}-type`}
+            className="font-medium"
+          >
             Tipo de tela
           </label>
-          <select
-            id={`${id}-type`}
-            className={input}
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-          >
+          <Select id={`${id}-type`} value={type} onChange={(v) => setType(v)}>
             <option value="">Sin elegir</option>
             {TYPE_GROUPS.map((g) => (
               <optgroup key={g.label} label={g.label}>
@@ -86,7 +86,7 @@ export default function QuickFabricForm({
                 ))}
               </optgroup>
             ))}
-          </select>
+          </Select>
         </div>
         <div className="space-y-1">
           <label htmlFor={`${id}-meters`} className="font-medium">

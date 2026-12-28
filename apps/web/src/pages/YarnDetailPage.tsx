@@ -218,7 +218,7 @@ function Details({ initial }: { initial: Yarn }) {
               </button>
             </div>
           </section>
-          <section className={`${card} px-5 py-2`}>
+          <section className={`${card} px-5 py-2 has-[dl:empty]:hidden`}>
             <h2 className="sr-only">Datos</h2>
             <dl className="divide-y divide-line">
               {yarn.brand && <Row label="Marca">{yarn.brand}</Row>}

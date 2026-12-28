@@ -1,5 +1,6 @@
 // The size by eye, and the table used to recommend one from measurements.
 import { useId } from 'react'
+import Select from '../../components/Select.tsx'
 import { input } from '../../components/classes.ts'
 import { LETTERS, TABLE_LABELS, adviceFor, adviceText } from './sizes.ts'
 import type { TakeDraft } from './takeDraft.ts'
@@ -53,17 +54,20 @@ export default function SizeFields({
         </p>
       </div>
       <div className="space-y-1">
-        <label htmlFor={`${id}-table`} className="font-medium">
+        <label
+          id={`${id}-table-label`}
+          htmlFor={`${id}-table`}
+          className="font-medium"
+        >
           Tabla de talles
         </label>
-        <select
+        <Select
           id={`${id}-table`}
-          className={input}
           value={value.sizeTable ?? ''}
-          onChange={(e) =>
+          onChange={(v) =>
             onChange({
               ...value,
-              sizeTable: (e.target.value || null) as SizeTable | null,
+              sizeTable: (v || null) as SizeTable | null,
             })
           }
         >
@@ -73,7 +77,7 @@ export default function SizeFields({
               {TABLE_LABELS[t]}
             </option>
           ))}
-        </select>
+        </Select>
         <p className="text-sm text-muted">
           Con ella se recomienda un talle según el busto, la cintura y la
           cadera.

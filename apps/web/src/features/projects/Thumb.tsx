@@ -4,7 +4,7 @@ import { fileUrl } from '../../lib/api.ts'
 import { isPdf } from './patterns.ts'
 import type { PatternFile } from './types.ts'
 
-const box = 'size-14 shrink-0 overflow-hidden rounded-md border border-line'
+const box = 'size-14 shrink-0 overflow-hidden rounded-lg border border-line'
 
 export function Thumb({
   photo,

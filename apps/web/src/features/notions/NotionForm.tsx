@@ -1,6 +1,7 @@
 // Add or edit a notion. The category decides which measures and details show.
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import Select from '../../components/Select.tsx'
 import CommonFields from '../../components/CommonFields.tsx'
 import {
   buttonPrimary,
@@ -55,7 +56,7 @@ function Field({
 }) {
   return (
     <div className="space-y-1">
-      <label htmlFor={htmlFor} className="font-medium">
+      <label id={`${htmlFor}-label`} htmlFor={htmlFor} className="font-medium">
         {label}
       </label>
       {children}
@@ -154,13 +155,10 @@ export default function NotionForm({
         <h2 className="text-lg font-semibold">Qué es</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Categoría" htmlFor={`${id}-category`}>
-            <select
+            <Select
               id={`${id}-category`}
-              className={input}
               value={category}
-              onChange={(e) =>
-                chooseCategory(e.target.value as NotionCategory | '')
-              }
+              onChange={(v) => chooseCategory(v as NotionCategory | '')}
             >
               <option value="">Elige una categoría…</option>
               {CATEGORIES.map((c) => (
@@ -168,7 +166,7 @@ export default function NotionForm({
                   {c.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           {formats && (
             <fieldset className="space-y-1">
@@ -177,7 +175,7 @@ export default function NotionForm({
                 {formats.map((f) => (
                   <label
                     key={f.id}
-                    className={`cursor-pointer rounded-lg border px-3 py-2 ${format === f.id ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-card'}`}
+                    className={`cursor-pointer rounded-full border px-4 py-2 ${format === f.id ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-card'}`}
                   >
                     <input
                       type="radio"
@@ -232,13 +230,10 @@ export default function NotionForm({
             {fields.measures.map((m) =>
               m.key === 'fullness' ? (
                 <Field key={m.key} label={m.label} htmlFor={`${id}-fullness`}>
-                  <select
+                  <Select
                     id={`${id}-fullness`}
-                    className={input}
                     value={fullness}
-                    onChange={(e) =>
-                      setFullness(e.target.value as Fullness | '')
-                    }
+                    onChange={(v) => setFullness(v as Fullness | '')}
                   >
                     <option value="">Sin dato</option>
                     {FULLNESS.map((f) => (
@@ -246,7 +241,7 @@ export default function NotionForm({
                         {FULLNESS_LABELS[f]}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </Field>
               ) : (
                 <Field
@@ -275,20 +270,17 @@ export default function NotionForm({
             {fields.details.map((d) => (
               <Field key={d.key} label={d.label} htmlFor={`${id}-d-${d.key}`}>
                 {d.strict ? (
-                  <select
+                  <Select
                     id={`${id}-d-${d.key}`}
-                    className={input}
                     value={details[d.key] ?? d.options[0]}
-                    onChange={(e) =>
-                      setDetails((x) => ({ ...x, [d.key]: e.target.value }))
-                    }
+                    onChange={(v) => setDetails((x) => ({ ...x, [d.key]: v }))}
                   >
                     {d.options.map((o) => (
                       <option key={o} value={o}>
                         {o}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 ) : (
                   <>
                     <input

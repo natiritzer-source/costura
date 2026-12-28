@@ -2,6 +2,7 @@
 // scale (CO-73). Each change is saved at once.
 import { useId, useState, type FormEvent } from 'react'
 import { Pencil, Scale, Trash2 } from 'lucide-react'
+import Select from '../../components/Select.tsx'
 import {
   buttonDanger,
   buttonSecondary,
@@ -81,18 +82,21 @@ function EntryForm({
     <form onSubmit={submit} className="space-y-2" noValidate>
       <div className="flex flex-wrap items-end gap-2">
         <div className="w-32">
-          <label htmlFor={`${id}-kind`} className="text-sm text-muted">
+          <label
+            id={`${id}-kind-label`}
+            htmlFor={`${id}-kind`}
+            className="text-sm text-muted"
+          >
             Qué pasó
           </label>
-          <select
+          <Select
             id={`${id}-kind`}
-            className={input}
             value={draft.kind}
-            onChange={(e) => set({ kind: e.target.value as Draft['kind'] })}
+            onChange={(v) => set({ kind: v as Draft['kind'] })}
           >
             <option value="used">Usé</option>
             <option value="added">Agregué</option>
-          </select>
+          </Select>
         </div>
         <div className="w-24">
           <label htmlFor={`${id}-grams`} className="text-sm text-muted">

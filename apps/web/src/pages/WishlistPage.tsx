@@ -3,12 +3,9 @@
 import { useEffect, useState } from 'react'
 import { Heart, Pencil, Plus } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
-import {
-  buttonPrimary,
-  card,
-  iconButton,
-  input,
-} from '../components/classes.ts'
+import Segmented from '../components/Segmented.tsx'
+import Select from '../components/Select.tsx'
+import { buttonPrimary, card, iconButton } from '../components/classes.ts'
 import ConfirmDialog from '../components/ConfirmDialog.tsx'
 import { ErrorMessage, Page } from '../components/ui.tsx'
 import { listProjects } from '../features/projects/api.ts'
@@ -137,14 +134,18 @@ export default function WishlistPage() {
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1">
-          <label htmlFor="wish-kind" className="text-sm text-muted">
+          <label
+            id="wish-kind-label"
+            htmlFor="wish-kind"
+            className="text-sm text-muted"
+          >
             Tipo
           </label>
-          <select
+          <Select
             id="wish-kind"
-            className={input}
+            className="w-44"
             value={filterKind ?? ''}
-            onChange={(e) => setParam('tipo', e.target.value)}
+            onChange={(v) => setParam('tipo', v)}
           >
             <option value="">Todos</option>
             {WISH_KINDS.map((k) => (
@@ -152,34 +153,20 @@ export default function WishlistPage() {
                 {KIND_LABELS[k]}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
-        <div
-          role="group"
-          aria-label="Estado"
-          className="inline-flex overflow-hidden rounded-lg border border-line"
-        >
-          {[
-            { label: `Pendientes (${pending})`, value: '', on: !showBought },
+        <Segmented
+          label="Estado"
+          value={showBought ? 'compradas' : ''}
+          options={[
+            { value: '', label: `Pendientes (${pending})` },
             {
-              label: `Compradas (${ofKind.length - pending})`,
               value: 'compradas',
-              on: showBought,
+              label: `Compradas (${ofKind.length - pending})`,
             },
-          ].map((b) => (
-            <button
-              key={b.value}
-              type="button"
-              aria-pressed={b.on}
-              className={`px-4 py-2 text-sm font-medium ${
-                b.on ? 'bg-brand text-brand-ink' : 'bg-card hover:bg-brand-soft'
-              }`}
-              onClick={() => setParam('estado', b.value)}
-            >
-              {b.label}
-            </button>
-          ))}
-        </div>
+          ]}
+          onChange={(v) => setParam('estado', v)}
+        />
       </div>
 
       {error && <ErrorMessage>{error}</ErrorMessage>}
@@ -250,7 +237,7 @@ export default function WishlistPage() {
                   <label className="flex items-center gap-2 text-sm">
                     <input
                       type="checkbox"
-                      className="size-5 accent-brand"
+                      className="size-5"
                       checked={w.bought}
                       disabled={busy}
                       aria-label={`Comprada: ${w.name}`}

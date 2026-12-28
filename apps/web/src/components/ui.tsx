@@ -1,4 +1,4 @@
-// Small shared pieces. Plain Tailwind, minimal design on purpose.
+// Small shared pieces.
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { buttonSecondary } from './classes.ts'
@@ -15,7 +15,7 @@ export function ErrorMessage({ children }: { children: ReactNode }) {
   return (
     <p
       role="alert"
-      className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+      className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
     >
       {children}
     </p>
@@ -24,11 +24,11 @@ export function ErrorMessage({ children }: { children: ReactNode }) {
 
 export function SourceTag({ source }: { source: 'suggested' | 'mine' }) {
   return source === 'suggested' ? (
-    <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900/50 dark:text-amber-100">
+    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900/50 dark:text-amber-100">
       sugerido
     </span>
   ) : (
-    <span className="rounded bg-brand-soft px-1.5 py-0.5 text-xs font-medium text-brand">
+    <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
       tuyo
     </span>
   )

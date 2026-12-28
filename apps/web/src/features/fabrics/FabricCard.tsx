@@ -34,6 +34,7 @@ export default function FabricCard({
         used ? `Usaste ${meters(used)} en proyectos` : '',
       ]}
       badge={fabric.scrap ? 'Retazo' : left !== null ? meters(left) : null}
+      scrap={fabric.scrap !== null}
       photo={fabric.photos[0]}
       icon={Layers}
       view={view}

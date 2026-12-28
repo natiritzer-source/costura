@@ -1,9 +1,9 @@
 // «Dónde lo guardas» and «Etiqueta» filters, built from the items on the list.
 // Only shown when there is something to choose.
+import Select from './Select.tsx'
+import { filter } from './classes.ts'
 import type { Common } from './common.ts'
 
-const select =
-  'rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink'
 const unique = (values: string[]) =>
   [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'))
 
@@ -26,14 +26,18 @@ export default function LocationTagFilters({
     <>
       {locations.length > 0 && (
         <>
-          <label className="sr-only" htmlFor="filter-location">
+          <label
+            className="sr-only"
+            id="filter-location-label"
+            htmlFor="filter-location"
+          >
             Dónde lo guardas
           </label>
-          <select
+          <Select
             id="filter-location"
-            className={select}
+            className={filter}
             value={location}
-            onChange={(e) => onChange({ location: e.target.value })}
+            onChange={(v) => onChange({ location: v })}
           >
             <option value="">Cualquier lugar</option>
             {locations.map((l) => (
@@ -41,19 +45,19 @@ export default function LocationTagFilters({
                 {l}
               </option>
             ))}
-          </select>
+          </Select>
         </>
       )}
       {tags.length > 0 && (
         <>
-          <label className="sr-only" htmlFor="filter-tag">
+          <label className="sr-only" id="filter-tag-label" htmlFor="filter-tag">
             Etiqueta
           </label>
-          <select
+          <Select
             id="filter-tag"
-            className={select}
+            className={filter}
             value={tag}
-            onChange={(e) => onChange({ tag: e.target.value })}
+            onChange={(v) => onChange({ tag: v })}
           >
             <option value="">Todas las etiquetas</option>
             {tags.map((t) => (
@@ -61,7 +65,7 @@ export default function LocationTagFilters({
                 {t}
               </option>
             ))}
-          </select>
+          </Select>
         </>
       )}
     </>

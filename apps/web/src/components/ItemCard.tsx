@@ -1,5 +1,5 @@
-// A card on a stash list (fabrics, notions, yarns): photo or icon, a badge with the
-// amount, title and a few lines of facts. In a list or a grid.
+// A card on a stash list (fabrics, notions, yarns): photo or icon cut with pinking
+// shears, title, a few lines of facts and the amount. In a list or a grid.
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -11,6 +11,8 @@ type Props = {
   title: string
   lines: string[]
   badge: string | null
+  // A scrap: its badge stands out from the ones with an amount.
+  scrap?: boolean
   photo: Photo | undefined
   icon: LucideIcon
   // Drawn instead of the photo or the icon (a filament's spool).
@@ -20,11 +22,10 @@ type Props = {
 
 function Cover({
   photo,
-  badge,
   icon: Icon,
   art,
   className,
-}: Pick<Props, 'photo' | 'badge' | 'icon' | 'art'> & { className: string }) {
+}: Pick<Props, 'photo' | 'icon' | 'art'> & { className: string }) {
   return (
     <div className={`relative overflow-hidden bg-brand-soft ${className}`}>
       {art ? (
@@ -42,11 +43,6 @@ function Cover({
           <Icon className="size-8" aria-hidden />
         </div>
       )}
-      {badge && (
-        <span className="absolute top-2 right-2 rounded-full bg-card/90 px-2.5 py-0.5 text-sm font-semibold text-ink shadow-sm">
-          {badge}
-        </span>
-      )}
     </div>
   )
 }
@@ -56,49 +52,64 @@ export default function ItemCard({
   title,
   lines,
   badge,
+  scrap,
   photo,
   icon,
   art,
   view,
 }: Props) {
   const base =
-    'group w-full overflow-hidden rounded-xl border border-line bg-card transition hover:border-brand focus-visible:outline-2 focus-visible:outline-brand'
+    'group w-full overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
+  // The amount is not said twice: it goes in the badge.
   const facts = (
     <ul className="space-y-0.5 text-sm text-muted">
-      {lines.filter(Boolean).map((line) => (
-        <li key={line}>{line}</li>
-      ))}
+      {lines
+        .filter((l) => l && l !== badge)
+        .map((line) => (
+          <li key={line}>{line}</li>
+        ))}
     </ul>
+  )
+  const amount = badge && (
+    <span
+      className={`mt-auto self-start rounded-full px-3 py-0.5 text-sm font-semibold ${scrap ? 'bg-blush text-blush-ink' : 'bg-brand-soft text-ink'}`}
+    >
+      {badge}
+    </span>
   )
   if (view === 'grid') {
     return (
       <Link to={to} className={`${base} flex flex-col`}>
         <Cover
           photo={photo}
-          badge={badge}
           icon={icon}
           art={art}
-          className="aspect-[4/3]"
+          className="pinked aspect-[4/3] shrink-0"
         />
-        <div className="space-y-1 p-3">
-          <h2 className="leading-snug font-semibold">{title}</h2>
+        <div className="flex flex-1 flex-col gap-2 p-4 pt-3">
+          <h2 className="leading-snug font-semibold group-hover:text-brand">
+            {title}
+          </h2>
           {facts}
+          {amount}
         </div>
       </Link>
     )
   }
   return (
     <Link to={to} className={`${base} flex min-h-32`}>
-      <div className="min-w-0 flex-1 space-y-1.5 p-4">
-        <h2 className="text-lg leading-snug font-semibold">{title}</h2>
+      <div className="flex min-w-0 flex-1 flex-col gap-2 p-4">
+        <h2 className="text-lg leading-snug font-semibold group-hover:text-brand">
+          {title}
+        </h2>
         {facts}
+        {amount}
       </div>
       <Cover
         photo={photo}
-        badge={badge}
         icon={icon}
         art={art}
-        className="w-32 shrink-0 sm:w-44"
+        className="pinked-left w-32 shrink-0 sm:w-44"
       />
     </Link>
   )

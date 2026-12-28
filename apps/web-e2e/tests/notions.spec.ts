@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { choose } from './choose.ts'
 
 test('notions: add by category, −/+, filter, duplicate, archive and delete', async ({
   page,
@@ -10,7 +11,7 @@ test('notions: add by category, −/+, filter, duplicate, archive and delete', a
   await page
     .getByRole('link', { name: 'Agregar mercería', exact: true })
     .click()
-  await page.getByLabel('Categoría').selectOption('button')
+  await choose(page.getByLabel('Categoría'), 'button')
   await expect(page.getByLabel('Diámetro (mm)')).toBeVisible()
   await page.getByLabel('Cantidad (u)').fill('6')
   await page.getByLabel('Diámetro (mm)').fill('15')
@@ -33,9 +34,9 @@ test('notions: add by category, −/+, filter, duplicate, archive and delete', a
 
   // A spool of thread: tracked by how full it is; the zipper format switch.
   await page.goto('/merceria/nueva')
-  await page.getByLabel('Categoría').selectOption('thread')
+  await choose(page.getByLabel('Categoría'), 'thread')
   await expect(page.getByText('Un carretel')).toBeVisible()
-  await page.getByLabel('Cuánto queda').selectOption('half')
+  await choose(page.getByLabel('Cuánto queda'), 'half')
   await page.getByLabel('Color', { exact: true }).fill('negro')
   await page.getByRole('button', { name: 'Guardar', exact: true }).click()
   await expect(
@@ -46,13 +47,13 @@ test('notions: add by category, −/+, filter, duplicate, archive and delete', a
 
   await page.goto('/merceria')
   await expect(page.getByText('2 cosas')).toBeVisible()
-  await page.getByLabel('Categoría').selectOption('thread')
+  await choose(page.getByLabel('Categoría'), 'thread')
   await expect(page.getByText('1 de 2 cosas')).toBeVisible()
   await expect(page.getByRole('link', { name: /Botón/ })).toBeHidden()
-  await page.getByLabel('Categoría').selectOption('')
-  await page.getByLabel('Etiqueta').selectOption('camisa')
+  await choose(page.getByLabel('Categoría'), '')
+  await choose(page.getByLabel('Etiqueta'), 'camisa')
   await expect(page.getByRole('link', { name: /Hilo/ })).toBeHidden()
-  await page.getByLabel('Etiqueta').selectOption('')
+  await choose(page.getByLabel('Etiqueta'), '')
 
   await page.getByRole('link', { name: /Botón 4 agujeros/ }).click()
   await page.getByRole('button', { name: 'Duplicar' }).click()
@@ -77,7 +78,7 @@ test('fabrics keep where they are stored and tags, and filter by them', async ({
   page,
 }) => {
   await page.goto('/telas/nueva')
-  await page.getByLabel('Tipo de tela').selectOption('lino')
+  await choose(page.getByLabel('Tipo de tela'), 'lino')
   await page.getByLabel('Precio').fill('12.500')
   await page.getByLabel('Dónde lo guardas').fill('Caja azul')
   await page.getByLabel('Etiquetas').fill('verano')
@@ -87,7 +88,7 @@ test('fabrics keep where they are stored and tags, and filter by them', async ({
   await expect(page.getByText('Caja azul')).toBeVisible()
 
   await page.goto('/telas/nueva')
-  await page.getByLabel('Tipo de tela').selectOption('denim')
+  await choose(page.getByLabel('Tipo de tela'), 'denim')
   await page.getByRole('button', { name: 'Guardar tela' }).click()
 
   await page.goto('/ajustes')
@@ -96,7 +97,7 @@ test('fabrics keep where they are stored and tags, and filter by them', async ({
   await expect(page.getByText(/Última copia:/)).toBeVisible()
 
   await page.goto('/telas')
-  await page.getByLabel('Etiqueta').selectOption('verano')
+  await choose(page.getByLabel('Etiqueta'), 'verano')
   await expect(page.getByRole('link', { name: /Lino/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /Denim/ })).toBeHidden()
 })

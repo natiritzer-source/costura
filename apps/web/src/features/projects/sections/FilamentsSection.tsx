@@ -141,7 +141,7 @@ export default function FilamentsSection({
                 <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
                   <div className="flex basis-full items-center gap-3 self-center @2xl:min-w-36 @2xl:flex-1 @2xl:basis-0">
                     {spool ? (
-                      <span className="size-14 shrink-0 overflow-hidden rounded-md border border-line">
+                      <span className="size-14 shrink-0 overflow-hidden rounded-lg border border-line">
                         <SpoolArt hex={spool.colorHex} className="size-full" />
                       </span>
                     ) : (

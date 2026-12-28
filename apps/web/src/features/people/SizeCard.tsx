@@ -55,10 +55,7 @@ export default function SizeCard({
       {advice && advice.parts.length > 0 && (
         <ul className="flex flex-wrap gap-2 text-sm">
           {advice.parts.map((p) => (
-            <li
-              key={p.key}
-              className="rounded-full border border-line bg-bg/50 px-3 py-1"
-            >
+            <li key={p.key} className="rounded-full bg-brand-soft px-3 py-1">
               {keyLabel(p.key, table!)} {num(p.cm)} cm:{' '}
               <strong>{p.size ?? 'fuera de la tabla'}</strong>
             </li>

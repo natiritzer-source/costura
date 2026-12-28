@@ -1,6 +1,7 @@
 // Runs last (files run in name order). Makes its own fabric so it does not
 // depend on what the other files leave behind.
 import { expect, test } from '@playwright/test'
+import { choose } from './choose.ts'
 import { saveProject, startEditing } from './project.ts'
 
 test('projects: create, use a fabric, what is left, filters and a deleted fabric', async ({
@@ -34,7 +35,7 @@ test('projects: create, use a fabric, what is left, filters and a deleted fabric
   ).toBeVisible()
   await page.getByLabel('Usé (m)').fill('1,2')
   await page.getByLabel('Usé (m)').press('Enter')
-  await page.getByLabel('Estado').selectOption('paused')
+  await choose(page.getByLabel('Estado'), 'paused')
   await saveProject(page)
   await expect(page.getByText('Pausado')).toBeVisible()
 
@@ -57,13 +58,13 @@ test('projects: create, use a fabric, what is left, filters and a deleted fabric
 
   await page.goto('/proyectos')
   await expect(page.getByText('2 proyectos')).toBeVisible()
-  await page.getByLabel('Estado').selectOption('paused')
+  await choose(page.getByLabel('Estado'), 'paused')
   await expect(
     page.getByRole('link', { name: /Camisa de prueba/ }),
   ).toBeVisible()
   await expect(page.getByRole('link', { name: /Falda/ })).toHaveCount(0)
-  await page.getByLabel('Estado').selectOption('')
-  await page.getByLabel('Para quién').selectOption({ label: 'Para Abuela' })
+  await choose(page.getByLabel('Estado'), '')
+  await choose(page.getByLabel('Para quién'), { label: 'Para Abuela' })
   await expect(page.getByText('1 de 2 proyectos')).toBeVisible()
 
   await page.goto('/')
@@ -144,7 +145,7 @@ test('project materials: needed, missing, to buy and link, create from the proje
   await startEditing(page)
   await telas.getByRole('button', { name: 'Agregar tela' }).click()
   await telas.getByRole('link', { name: 'Crear tela nueva' }).click()
-  await page.getByLabel('Tipo de tela').selectOption('entretela')
+  await choose(page.getByLabel('Tipo de tela'), 'entretela')
   await page.getByLabel('Color', { exact: true }).fill('blanca')
   await page.getByRole('button', { name: 'Guardar tela' }).click()
   await expect(page).toHaveURL(new RegExp(`/proyectos/${project.id}$`))

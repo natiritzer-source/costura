@@ -2,6 +2,7 @@
 // much. Pasting a link where the name goes fills both.
 import { useId, useState, type FormEvent } from 'react'
 import { Heart } from 'lucide-react'
+import Select from '../../components/Select.tsx'
 import {
   buttonPrimary,
   buttonSecondary,
@@ -89,21 +90,24 @@ export default function WishForm({
     >
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1">
-          <label htmlFor={`${id}-kind`} className="text-sm text-muted">
+          <label
+            id={`${id}-kind-label`}
+            htmlFor={`${id}-kind`}
+            className="text-sm text-muted"
+          >
             Tipo
           </label>
-          <select
+          <Select
             id={`${id}-kind`}
-            className={input}
             value={form.kind}
-            onChange={(e) => set({ kind: e.target.value as WishKind })}
+            onChange={(v) => set({ kind: v as WishKind })}
           >
             {WISH_KINDS.map((k) => (
               <option key={k} value={k}>
                 {KIND_LABELS[k]}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div className="min-w-48 flex-1 space-y-1">
           <label htmlFor={`${id}-name`} className="text-sm text-muted">

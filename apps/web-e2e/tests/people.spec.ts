@@ -1,5 +1,6 @@
 // Measurements. Makes its own data, so it does not depend on the other files.
 import { expect, test } from '@playwright/test'
+import { choose } from './choose.ts'
 
 test('measurements: a person, two takes with changes, own measures, history, edit and delete', async ({
   page,
@@ -136,7 +137,7 @@ test('a size by eye, and one recommended from the measurements', async ({
   // The other table, from «Editar».
   await page.getByRole('link', { name: 'Editar' }).click()
   await expect(page.getByLabel('Talle a ojo')).toHaveValue('M')
-  await page.getByLabel('Tabla de talles').selectOption('men')
+  await choose(page.getByLabel('Tabla de talles'), 'men')
   // It answers while you type.
   await expect(
     page.getByText('Talle recomendado con estas medidas: S arriba, M abajo'),

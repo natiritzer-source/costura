@@ -1,5 +1,6 @@
 // The project's tasks and purchases (CO-33). Every change is saved at once.
 import { useId, useState, type FormEvent } from 'react'
+import Select from '../../components/Select.tsx'
 import {
   buttonSecondary,
   card,
@@ -40,7 +41,6 @@ const KIND_LABELS: Record<PurchaseKind, string> = {
   notion: 'Mercería',
   other: 'Otro',
 }
-const select = 'rounded-lg border border-line bg-card px-3 py-2 text-ink'
 const numberText = (n: number | null) =>
   n === null ? '' : String(n).replace('.', ',')
 
@@ -60,7 +60,7 @@ export function Check({
   return (
     <input
       type="checkbox"
-      className="size-6 shrink-0 accent-brand"
+      className="size-6 shrink-0"
       checked={checked}
       disabled={busy || !editing}
       aria-label={label}
@@ -235,16 +235,20 @@ export function TaskList({
       <div className="flex flex-wrap items-center gap-2">
         {editing && templates.length > 0 && (
           <>
-            <label htmlFor={`${id}-template`} className="sr-only">
+            <label
+              id={`${id}-template-label`}
+              htmlFor={`${id}-template`}
+              className="sr-only"
+            >
               Usar tareas preestablecidas
             </label>
-            <select
+            <Select
               id={`${id}-template`}
-              className={select}
+              className="w-full sm:w-72"
               value=""
               disabled={busy}
-              onChange={(e) => {
-                const template = templates.find((x) => x.id === e.target.value)
+              onChange={(v) => {
+                const template = templates.find((x) => x.id === v)
                 if (!template) return
                 const tasks = withTemplate(project.tasks, template.tasks)
                   .slice(project.tasks.length)
@@ -258,7 +262,7 @@ export function TaskList({
                   {x.name} ({x.tasks.length})
                 </option>
               ))}
-            </select>
+            </Select>
           </>
         )}
         {project.tasks.length > 0 && !naming && (
@@ -351,19 +355,23 @@ export function PurchaseItem({
         </div>
       )}
       <div className="space-y-1">
-        <label htmlFor={`${id}-kind`} className="text-sm text-muted">
+        <label
+          id={`${id}-kind-label`}
+          htmlFor={`${id}-kind`}
+          className="text-sm text-muted"
+        >
           Qué es
         </label>
-        <select
+        <Select
           id={`${id}-kind`}
-          className={`${select} block`}
+          className="w-40"
           value={purchase.kind}
           disabled={locked}
-          onChange={(e) =>
+          onChange={(v) =>
             onChange({
-              kind: e.target.value as PurchaseKind,
+              kind: v as PurchaseKind,
               itemId: null,
-              meters: e.target.value === 'fabric' ? purchase.meters : null,
+              meters: v === 'fabric' ? purchase.meters : null,
             })
           }
         >
@@ -372,19 +380,23 @@ export function PurchaseItem({
               {KIND_LABELS[k]}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       {purchase.kind !== 'other' && (
         <div className="min-w-40 flex-1 space-y-1">
-          <label htmlFor={`${id}-item`} className="text-sm text-muted">
+          <label
+            id={`${id}-item-label`}
+            htmlFor={`${id}-item`}
+            className="text-sm text-muted"
+          >
             {purchase.kind === 'fabric' ? 'De tu tela' : 'De tu mercería'}
           </label>
-          <select
+          <Select
             id={`${id}-item`}
-            className={`${select} block w-full`}
+
             value={purchase.itemId ?? ''}
             disabled={locked}
-            onChange={(e) => onChange({ itemId: e.target.value || null })}
+            onChange={(v) => onChange({ itemId: v || null })}
           >
             <option value="">Nueva, no la tengo</option>
             {items.map((x) => (
@@ -392,7 +404,7 @@ export function PurchaseItem({
                 {x.title}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
     </>
@@ -532,7 +544,7 @@ export function PurchaseList({
         />
       )}
       {editing && missing.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-hint-line bg-hint p-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-hint-line bg-hint p-3">
           <p className="flex-1 text-sm">
             Los materiales dicen que te{' '}
             {missing.length === 1

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { choose } from './choose.ts'
 
 // A tiny real PNG (2×2, teal), so the browser can read and resize it.
 const PNG = Buffer.from(
@@ -11,15 +12,15 @@ test('add, edit and delete a fabric', async ({ page }) => {
   await expect(page.getByText('Todavía no has cargado telas.')).toBeVisible()
 
   await page.getByRole('link', { name: 'Agregar tela', exact: true }).click()
-  await page.getByLabel('Tipo de tela').selectOption('lino')
+  await choose(page.getByLabel('Tipo de tela'), 'lino')
   await page.getByRole('button', { name: 'Agregar fibra' }).click()
-  await page.getByLabel('Fibra 1', { exact: true }).selectOption('lino')
+  await choose(page.getByLabel('Fibra 1', { exact: true }), 'lino')
   await page.getByLabel('% de la fibra 1').fill('100')
   await page.getByLabel('Color', { exact: true }).fill('azul marino')
   await page.getByLabel('Metros (largo)').fill('2,5')
   await page.getByLabel('Ancho (cm)').fill('140')
   // Suggestions follow the type and composition.
-  await expect(page.getByLabel(/^Facilidad/)).toHaveValue('medium')
+  await expect(page.getByLabel(/^Facilidad/)).toContainText('Media')
   await expect(page.getByLabel('Lavado y cuidado')).toHaveValue(/30 °C/)
   await expect(page.getByText('Camisa · Pantalón ancho')).toBeVisible()
   await page.getByRole('button', { name: 'Guardar tela' }).click()
@@ -47,7 +48,7 @@ test('add, edit and delete a fabric', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Editar' }).click()
   await page.getByLabel('Color', { exact: true }).fill('verde')
-  await page.getByLabel(/^Facilidad/).selectOption('easy')
+  await choose(page.getByLabel(/^Facilidad/), 'easy')
   await page.getByRole('button', { name: 'Guardar cambios' }).click()
   await expect(
     page.getByRole('heading', { name: 'Lino · verde' }),
@@ -84,7 +85,7 @@ test('add, edit and delete a fabric', async ({ page }) => {
 test('photo, grid, filters, duplicate and archive', async ({ page }) => {
   await page.goto('/telas/nueva')
   await page.getByLabel('Nombre').fill('Lunares')
-  await page.getByLabel('Tipo de tela').selectOption('viscosa')
+  await choose(page.getByLabel('Tipo de tela'), 'viscosa')
   await page
     .locator('input[type=file]')
     .setInputFiles({ name: 'tela.png', mimeType: 'image/png', buffer: PNG })
@@ -95,7 +96,7 @@ test('photo, grid, filters, duplicate and archive', async ({ page }) => {
 
   // A second fabric, to see the filters narrow the list.
   await page.goto('/telas/nueva')
-  await page.getByLabel('Tipo de tela').selectOption('denim')
+  await choose(page.getByLabel('Tipo de tela'), 'denim')
   await page.getByRole('button', { name: 'Guardar tela' }).click()
   await expect(page.getByRole('heading', { name: 'Denim' })).toBeVisible()
 
@@ -109,10 +110,10 @@ test('photo, grid, filters, duplicate and archive', async ({ page }) => {
   await expect(
     page.getByRole('button', { name: 'Ver en cuadrícula' }),
   ).toHaveAttribute('aria-pressed', 'true')
-  await page.getByLabel('Tipo', { exact: true }).selectOption('denim')
+  await choose(page.getByLabel('Tipo', { exact: true }), 'denim')
   await expect(page.getByText('1 de 2 telas')).toBeVisible()
   await expect(card).toBeHidden()
-  await page.getByLabel('Tipo', { exact: true }).selectOption('')
+  await choose(page.getByLabel('Tipo', { exact: true }), '')
 
   await card.click()
   await page.getByRole('button', { name: 'Duplicar' }).click()

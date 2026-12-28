@@ -4,6 +4,7 @@
 // place, while seeing.
 import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import Select from '../../components/Select.tsx'
 import { TagInput } from '../../components/CommonFields.tsx'
 import { card, input } from '../../components/classes.ts'
 import Gallery from '../../components/photos/Gallery.tsx'
@@ -49,7 +50,7 @@ function Field({
 }) {
   return (
     <div className="space-y-1">
-      <label htmlFor={htmlFor} className="font-medium">
+      <label id={`${htmlFor}-label`} htmlFor={htmlFor} className="font-medium">
         {label}
       </label>
       {children}
@@ -190,12 +191,11 @@ function Fields({ value: p, onChange, onUploading }: Props) {
           </Field>
         </div>
         <Field label="Estado" htmlFor={`${id}-status`}>
-          <select
+          <Select
             id={`${id}-status`}
-            className={input}
             value={p.status}
-            onChange={(e) => {
-              const status = e.target.value as ProjectStatus
+            onChange={(v) => {
+              const status = v as ProjectStatus
               const today = new Date().toLocaleDateString('sv')
               // Starting or finishing fills in the date if it was empty.
               onChange({
@@ -214,7 +214,7 @@ function Fields({ value: p, onChange, onUploading }: Props) {
                 {statusLabel(s, p.craft)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
       </div>
       <fieldset>
@@ -225,7 +225,7 @@ function Fields({ value: p, onChange, onUploading }: Props) {
             return (
               <label
                 key={c}
-                className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 ${p.craft === c ? 'border-brand bg-brand-soft' : 'border-line'}`}
+                className={`flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 ${p.craft === c ? 'border-brand bg-brand-soft' : 'border-line'}`}
               >
                 <input
                   type="radio"
@@ -233,7 +233,6 @@ function Fields({ value: p, onChange, onUploading }: Props) {
                   value={c}
                   checked={p.craft === c}
                   onChange={() => onChange({ craft: c })}
-                  className="accent-brand"
                 />
                 <Icon className="size-4" aria-hidden />
                 {CRAFT_LABELS[c]}
@@ -316,13 +315,10 @@ function OrganizationFields({
         </div>
         {collections.length > 0 && (
           <Field label="Colección" htmlFor={`${id}-collection`}>
-            <select
+            <Select
               id={`${id}-collection`}
-              className={input}
               value={p.collectionId ?? ''}
-              onChange={(e) =>
-                onChange({ collectionId: e.target.value || null })
-              }
+              onChange={(v) => onChange({ collectionId: v || null })}
             >
               <option value="">Sin colección</option>
               {collections.map((c) => (
@@ -331,7 +327,7 @@ function OrganizationFields({
                   {c.hidden ? ' (oculta)' : ''}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         )}
       </div>

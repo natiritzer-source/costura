@@ -1,6 +1,7 @@
 // CO-33, CO-44 and CO-37: tasks and purchases, collections and the shopping list.
 // Makes its own data and removes it, so it does not depend on the other files.
 import { expect, test, type APIRequestContext } from '@playwright/test'
+import { choose } from './choose.ts'
 import { saveProject, startEditing } from './project.ts'
 
 async function clear(request: APIRequestContext, path: string) {
@@ -87,10 +88,12 @@ test('a project has tasks, reusable tasks and purchases', async ({ page }) => {
   ).json()) as { id: string }
   await page.goto(`/proyectos/${other.id}`)
   await startEditing(page)
-  await page
-    .getByRole('region', { name: 'Tareas' })
-    .getByLabel('Usar tareas preestablecidas')
-    .selectOption({ label: 'Vestido (3)' })
+  await choose(
+    page
+      .getByRole('region', { name: 'Tareas' })
+      .getByLabel('Usar tareas preestablecidas'),
+    { label: 'Vestido (3)' },
+  )
   await expect(page.getByRole('checkbox', { name: 'Coser' })).toBeVisible()
   await expect(page.getByRole('checkbox', { name: 'Coser' })).not.toBeChecked()
   await saveProject(page)
@@ -132,7 +135,7 @@ test('collections: create, order, hide, move a project and delete', async ({
   // Move the shirt into «Verano 2027» from its page.
   await page.goto(`/proyectos/${shirt.id}`)
   await startEditing(page)
-  await page.getByLabel('Colección').selectOption({ label: 'Verano 2027' })
+  await choose(page.getByLabel('Colección'), { label: 'Verano 2027' })
   await saveProject(page)
   await expect(page.getByText('Verano 2027')).toBeVisible()
   await page.goto('/proyectos')
@@ -255,7 +258,7 @@ test('Tareas y compras: every list together, loose ones, and into the stash', as
   await page.getByLabel('Ocultar lo hecho').uncheck()
 
   // By collection: everything is «Sin colección».
-  await page.getByLabel('Agrupar').selectOption('collection')
+  await choose(page.getByLabel('Agrupar'), 'collection')
   await expect(
     page.getByRole('heading', { name: 'Sin colección', exact: true, level: 2 }),
   ).toBeVisible()

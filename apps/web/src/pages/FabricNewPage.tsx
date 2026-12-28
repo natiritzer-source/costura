@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Link2 } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import Segmented from '../components/Segmented.tsx'
 import { usePreference } from '../components/preferences.ts'
 import QuickFabricForm from '../features/fabrics/QuickFabricForm.tsx'
 import { fabricTitle } from '../features/fabrics/format.ts'
@@ -103,29 +104,16 @@ export default function FabricNewPage() {
   return (
     <Page>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold">Agregar tela</h1>
-        <div
-          className="flex rounded-lg border border-line bg-card p-0.5"
-          role="group"
-          aria-label="Cómo cargarla"
-        >
-          {(
-            [
-              ['quick', 'Rápida'],
-              ['full', 'Completa'],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={mode === value}
-              onClick={() => setMode(value)}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium ${mode === value ? 'bg-brand-soft text-brand' : 'text-muted hover:text-ink'}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <h1 className="text-3xl font-bold tracking-tight">Agregar tela</h1>
+        <Segmented
+          label="Cómo cargarla"
+          value={mode}
+          options={[
+            { value: 'quick', label: 'Rápida' },
+            { value: 'full', label: 'Completa' },
+          ]}
+          onChange={setMode}
+        />
       </div>
       {mode === 'quick' ? (
         <>
@@ -143,7 +131,7 @@ export default function FabricNewPage() {
           {saved.length > 0 && (
             <div
               role="status"
-              className="space-y-1 rounded-lg border border-line bg-brand-soft p-4 text-sm"
+              className="space-y-1 rounded-xl bg-brand-soft p-4 text-sm"
             >
               <p className="font-medium">
                 {saved.length === 1
@@ -175,10 +163,7 @@ export default function FabricNewPage() {
             }}
           />
           {imported && (
-            <div
-              role="status"
-              className="rounded-lg border border-line bg-brand-soft p-4 text-sm"
-            >
+            <div role="status" className="rounded-xl bg-brand-soft p-4 text-sm">
               Datos importados de {imported.site}: revisa antes de guardar.
               {imported.photoFailed &&
                 ' No se pudo traer la foto; puedes agregarla a mano.'}

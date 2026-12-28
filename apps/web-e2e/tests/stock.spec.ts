@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { choose } from './choose.ts'
 
 // CO-41, CO-42 and CO-43: how a fabric is, its meter log and scraps, and the
 // quick form. Leaves no fabrics behind for the specs after it.
@@ -15,15 +16,17 @@ test('weave, print and stretch are saved, shown and filtered', async ({
   await page.goto('/telas/nueva')
   await page.getByRole('button', { name: 'Completa' }).click()
   await page.getByLabel('Nombre').fill('Rayado de prueba')
-  await page.getByLabel('Tipo de tela').selectOption('jersey')
+  await choose(page.getByLabel('Tipo de tela'), 'jersey')
   await page.getByLabel('Metros (largo)').fill('2')
-  await page.getByLabel('Tejido').selectOption('punto')
-  await page.getByLabel('Estampado').selectOption('rayas')
+  await choose(page.getByLabel('Tejido'), 'punto')
+  await choose(page.getByLabel('Estampado'), 'rayas')
   await page.getByLabel('Elasticidad (%)').fill('30')
-  await page.getByLabel('Caída').selectOption('fluid')
-  await page.getByLabel('Transparencia').selectOption('opaque')
+  await choose(page.getByLabel('Caída'), 'fluid')
+  await choose(page.getByLabel('Transparencia'), 'opaque')
   await page.getByRole('button', { name: 'Guardar tela' }).click()
 
+  // The form shows the same words: wait for the fabric's own page.
+  await expect(page).toHaveURL(/\/telas\/[0-9a-f-]{36}$/)
   await expect(page.getByText('Punto (jersey)')).toBeVisible()
   await expect(page.getByText('Rayas')).toBeVisible()
   await expect(page.getByText('Estira 30%')).toBeVisible()
@@ -32,11 +35,11 @@ test('weave, print and stretch are saved, shown and filtered', async ({
   await page.goto('/telas')
   await page.getByLabel('Buscar en telas').fill('rayado de prueba')
   await page.getByRole('button', { name: 'Más filtros' }).click()
-  await page.getByLabel('Elasticidad').selectOption('no')
+  await choose(page.getByLabel('Elasticidad'), 'no')
   await expect(
     page.getByText('Ninguna tela coincide con tu búsqueda.'),
   ).toBeVisible()
-  await page.getByLabel('Elasticidad').selectOption('yes')
+  await choose(page.getByLabel('Elasticidad'), 'yes')
   await expect(
     page.getByRole('link', { name: /Rayado de prueba/ }),
   ).toBeVisible()
@@ -55,7 +58,7 @@ test('the meter log adds and subtracts, and a scrap goes back to meters', async 
   await page.getByRole('button', { name: 'Anotar' }).click()
   await expect(page.getByText(/Tienes 3,5 m/)).toBeVisible()
 
-  await page.getByLabel('Qué pasó').selectOption('used')
+  await choose(page.getByLabel('Qué pasó'), 'used')
   await page.getByRole('textbox', { name: 'Metros', exact: true }).fill('0,5')
   await page.getByRole('button', { name: 'Anotar' }).click()
   await expect(page.getByText(/Tienes 3 m/)).toBeVisible()
@@ -83,21 +86,21 @@ test('the meter log adds and subtracts, and a scrap goes back to meters', async 
   await page.getByRole('button', { name: 'Reiniciar', exact: true }).click()
   await expect(page.getByText(/Tienes 2 m/)).toBeVisible()
 
-  await page.getByLabel('Convertir en retazo').selectOption('medium')
+  await choose(page.getByLabel('Convertir en retazo'), 'medium')
   await expect(page.getByText('Es un retazo mediano.')).toBeVisible()
   await page.goto('/telas')
   await page.getByLabel('Buscar en telas').fill('rayado de prueba')
   await page.getByRole('button', { name: 'Más filtros' }).click()
-  await page.getByLabel('Cantidad').selectOption('scrap')
+  await choose(page.getByLabel('Cantidad'), 'scrap')
   await expect(
     page.getByRole('link', { name: /Rayado de prueba/ }),
   ).toBeVisible()
-  await page.getByLabel('Cantidad').selectOption('meters')
+  await choose(page.getByLabel('Cantidad'), 'meters')
   await expect(
     page.getByRole('link', { name: /Rayado de prueba/ }),
   ).toHaveCount(0)
 
-  await page.getByLabel('Cantidad').selectOption('')
+  await choose(page.getByLabel('Cantidad'), '')
   await page.getByRole('link', { name: /Rayado de prueba/ }).click()
   await page.getByRole('button', { name: 'Volver a metros' }).click()
   await expect(page.getByText(/Tienes 2 m/)).toBeVisible()

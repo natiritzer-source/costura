@@ -72,9 +72,7 @@ test('settings: the theme changes everywhere at once, and export downloads a fil
   expect(body.fabrics).toEqual([])
 })
 
-test('every select has its own arrow, away from the border', async ({
-  page,
-}) => {
+test('every list has its own arrow, away from the border', async ({ page }) => {
   for (const path of [
     '/telas/nueva',
     '/lanas/nueva',
@@ -82,16 +80,41 @@ test('every select has its own arrow, away from the border', async ({
     '/proyectos/nuevo',
   ]) {
     await page.goto(path)
-    const selects = page.locator('select:visible')
-    await expect(selects.first()).toBeVisible()
-    for (const style of await selects.evaluateAll((all) =>
-      all.map((el) => {
-        const s = getComputedStyle(el)
-        return [s.appearance, s.paddingRight, s.backgroundPosition]
-      }),
-    ))
-      expect(style, path).toEqual(['none', '36px', 'calc(100% - 12px) 50%'])
+    // The browser's own lists are gone: only HeroUI's, that hides one inside.
+    await expect(
+      page.locator('main [aria-haspopup=listbox]').first(),
+    ).toBeVisible()
+    const gaps = await page
+      .locator('main [aria-haspopup=listbox]')
+      .evaluateAll((all) =>
+        all.map((el) => {
+          const arrow = el.querySelector(
+            '[data-slot=select-default-indicator]',
+          )!
+          return (
+            el.getBoundingClientRect().right -
+            arrow.getBoundingClientRect().right
+          )
+        }),
+      )
+    for (const gap of gaps) {
+      expect(gap, path).toBeGreaterThanOrEqual(8)
+      expect(gap, path).toBeLessThanOrEqual(16)
+    }
   }
+})
+
+test('a list works with the keyboard alone', async ({ page }) => {
+  await page.goto('/merceria/nueva')
+  const list = page.getByRole('button', { name: /Categoría/ })
+  await list.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('listbox')).toBeVisible()
+  await page.keyboard.type('bot')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await expect(list).toContainText('Botón')
+  await expect(list).toBeFocused()
 })
 
 test('the theme is violet on white, with its own title font', async ({
@@ -139,7 +162,7 @@ test('on the phone the menu says where you are and takes you elsewhere', async (
     'Ajustes',
   ])
   await page.keyboard.press('Escape')
-  await choose(page, 'Sección', 'Lanas')
+  await choose(page.getByRole('button', { name: 'Sección' }), '/lanas')
   await expect(page).toHaveURL(/\/lanas$/)
   await expect(page.getByRole('heading', { name: 'Lanas' })).toBeVisible()
   // Out of the menu, but the list still says where you are.

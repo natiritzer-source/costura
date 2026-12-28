@@ -1,69 +1,86 @@
-// The one drop-down list of the app, on HeroUI's Select. Its label is for screen
-// readers; the chosen option says the rest.
+// The one drop-down list of the app, on HeroUI's Select. It is written like the
+// browser's: <option> and <optgroup> inside.
+import {
+  Children,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+} from 'react'
 import { Header, ListBox, Select as HeroSelect } from '@heroui/react'
 
-export type Option<T extends string> = { value: T; label: string }
-export type OptionGroup<T extends string> = {
-  group: string | null
-  options: Option<T>[]
-}
-
-type Props<T extends string> = {
-  label: string
-  value: T
-  options: Option<T>[] | OptionGroup<T>[]
-  onChange: (value: T) => void
+type Props = {
+  value: string
+  onChange: (value: string) => void
+  // <option> and <optgroup>, as in a <select>.
+  children: ReactNode
   className?: string
-}
-
-// «Todas» is the empty value, which cannot be a key of the list.
-const EMPTY = '__empty__'
-const toKey = (value: string) => value || EMPTY
-
-const Item = ({ value, label }: Option<string>) => (
-  <ListBox.Item id={toKey(value)} textValue={label}>
-    {label}
-    <ListBox.ItemIndicator />
-  </ListBox.Item>
+  disabled?: boolean
+  autoFocus?: boolean
+} & (
+  | { id: string; label?: undefined } // Named by the page's label, with id `${id}-label`.
+  | { id?: string; label: string }
 )
 
-export default function Select<T extends string>({
+type OptionProps = { value: string | number; children: ReactNode }
+type GroupProps = { label: string; children: ReactNode }
+
+// The empty value («Todas») cannot be a key of the list, and groups share one set
+// of keys with the options.
+const EMPTY = '__empty__'
+const toKey = (value: string | number) => String(value) || EMPTY
+
+const textOf = (children: ReactNode) => Children.toArray(children).join('')
+
+const items = (children: ReactNode): ReactNode =>
+  Children.toArray(children).map((child) => {
+    if (!isValidElement(child)) return null
+    if (child.type === 'optgroup') {
+      const group = (child as ReactElement<GroupProps>).props
+      return (
+        <ListBox.Section key={`__group__${group.label}`}>
+          <Header>{group.label}</Header>
+          {items(group.children)}
+        </ListBox.Section>
+      )
+    }
+    const option = (child as ReactElement<OptionProps>).props
+    const text = textOf(option.children)
+    const key = toKey(option.value)
+    return (
+      <ListBox.Item key={key} id={key} textValue={text}>
+        {text}
+        <ListBox.ItemIndicator />
+      </ListBox.Item>
+    )
+  })
+
+export default function Select({
+  id,
   label,
   value,
-  options,
   onChange,
-  className,
-}: Props<T>) {
+  children,
+  className = 'w-full',
+  disabled,
+  autoFocus,
+}: Props) {
   return (
     <HeroSelect
       aria-label={label}
+      aria-labelledby={label ? undefined : `${id}-label`}
       className={className}
+      placeholder="Sin elegir"
       value={toKey(value)}
-      onChange={(key) => onChange((key === EMPTY ? '' : key) as T)}
+      isDisabled={disabled}
+      autoFocus={autoFocus}
+      onChange={(key) => onChange(key === EMPTY ? '' : String(key ?? ''))}
     >
-      <HeroSelect.Trigger>
-        <HeroSelect.Value />
+      <HeroSelect.Trigger id={id}>
+        <HeroSelect.Value className="min-w-0 truncate" />
         <HeroSelect.Indicator />
       </HeroSelect.Trigger>
       <HeroSelect.Popover>
-        <ListBox>
-          {options.map((o, i) =>
-            'options' in o ? (
-              <ListBox.Section
-                // Groups and options share one set of keys.
-                key={`__group__${i}`}
-                aria-label={o.group ?? label}
-              >
-                {o.group && <Header>{o.group}</Header>}
-                {o.options.map((x) => (
-                  <Item key={x.value} {...x} />
-                ))}
-              </ListBox.Section>
-            ) : (
-              <Item key={o.value} {...o} />
-            ),
-          )}
-        </ListBox>
+        <ListBox>{items(children)}</ListBox>
       </HeroSelect.Popover>
     </HeroSelect>
   )
