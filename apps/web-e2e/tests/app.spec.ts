@@ -80,6 +80,10 @@ test('every list has its own arrow, away from the border', async ({ page }) => {
     '/proyectos/nuevo',
   ]) {
     await page.goto(path)
+    // The closed groups too.
+    await page
+      .locator('main details:not([open]) > summary')
+      .evaluateAll((all) => all.forEach((el) => (el as HTMLElement).click()))
     // The browser's own lists are gone: only HeroUI's, that hides one inside.
     await expect(
       page.locator('main [aria-haspopup=listbox]').first(),

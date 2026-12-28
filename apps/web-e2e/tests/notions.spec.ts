@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openGroup } from './group.ts'
 import { choose } from './choose.ts'
 
 test('notions: add by category, −/+, filter, duplicate, archive and delete', async ({
@@ -80,6 +81,7 @@ test('fabrics keep where they are stored and tags, and filter by them', async ({
   await page.goto('/telas/nueva')
   await choose(page.getByLabel('Tipo de tela'), 'lino')
   await page.getByLabel('Precio').fill('12.500')
+  await openGroup(page, 'Orden y notas')
   await page.getByLabel('Dónde lo guardas').fill('Caja azul')
   await page.getByLabel('Etiquetas').fill('verano')
   await page.getByLabel('Etiquetas').press('Enter')

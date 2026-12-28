@@ -102,11 +102,14 @@ export default function CommonFields({
   onChange,
   priceLabel = 'Precio',
   priceHint = 'Lo que pagaste en total.',
+  part,
 }: {
   value: CommonDraft
   onChange: (v: CommonDraft) => void
   priceLabel?: string
   priceHint?: string
+  // Only the purchase or only where it is kept, for a form in groups.
+  part?: 'purchase' | 'storage'
 }) {
   const id = useId()
   const meta = useMeta()
@@ -114,55 +117,63 @@ export default function CommonFields({
     onChange({ ...value, ...change })
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Field label={priceLabel} htmlFor={`${id}-price`} hint={priceHint}>
-        <input
-          id={`${id}-price`}
-          className={input}
-          inputMode="decimal"
-          value={value.price}
-          onChange={(e) => set({ price: e.target.value })}
-        />
-      </Field>
-      <Field label="Fecha de compra" htmlFor={`${id}-date`}>
-        <input
-          id={`${id}-date`}
-          type="date"
-          className={input}
-          value={value.purchasedAt}
-          onChange={(e) => set({ purchasedAt: e.target.value })}
-        />
-      </Field>
-      <Field
-        label="Dónde lo guardas"
-        htmlFor={`${id}-location`}
-        hint="Por ejemplo «Caja azul» o «Cajón del escritorio»."
-      >
-        <input
-          id={`${id}-location`}
-          className={input}
-          list={`${id}-locations`}
-          maxLength={60}
-          value={value.location}
-          onChange={(e) => set({ location: e.target.value })}
-        />
-        <datalist id={`${id}-locations`}>
-          {meta.locations.map((l) => (
-            <option key={l} value={l} />
-          ))}
-        </datalist>
-      </Field>
-      <Field
-        label="Etiquetas"
-        htmlFor={`${id}-tags`}
-        hint="Para agrupar: «verano», «para mamá»…"
-      >
-        <TagInput
-          id={`${id}-tags`}
-          tags={value.tags}
-          suggestions={meta.tags}
-          onChange={(tags) => set({ tags })}
-        />
-      </Field>
+      {part !== 'storage' && (
+        <>
+          <Field label={priceLabel} htmlFor={`${id}-price`} hint={priceHint}>
+            <input
+              id={`${id}-price`}
+              className={input}
+              inputMode="decimal"
+              value={value.price}
+              onChange={(e) => set({ price: e.target.value })}
+            />
+          </Field>
+          <Field label="Fecha de compra" htmlFor={`${id}-date`}>
+            <input
+              id={`${id}-date`}
+              type="date"
+              className={input}
+              value={value.purchasedAt}
+              onChange={(e) => set({ purchasedAt: e.target.value })}
+            />
+          </Field>
+        </>
+      )}
+      {part !== 'purchase' && (
+        <>
+          <Field
+            label="Dónde lo guardas"
+            htmlFor={`${id}-location`}
+            hint="Por ejemplo «Caja azul» o «Cajón del escritorio»."
+          >
+            <input
+              id={`${id}-location`}
+              className={input}
+              list={`${id}-locations`}
+              maxLength={60}
+              value={value.location}
+              onChange={(e) => set({ location: e.target.value })}
+            />
+            <datalist id={`${id}-locations`}>
+              {meta.locations.map((l) => (
+                <option key={l} value={l} />
+              ))}
+            </datalist>
+          </Field>
+          <Field
+            label="Etiquetas"
+            htmlFor={`${id}-tags`}
+            hint="Para agrupar: «verano», «para mamá»…"
+          >
+            <TagInput
+              id={`${id}-tags`}
+              tags={value.tags}
+              suggestions={meta.tags}
+              onChange={(tags) => set({ tags })}
+            />
+          </Field>
+        </>
+      )}
     </div>
   )
 }

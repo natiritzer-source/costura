@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openGroup } from './group.ts'
 import { choose } from './choose.ts'
 
 // CO-41, CO-42 and CO-43: how a fabric is, its meter log and scraps, and the
@@ -18,6 +19,7 @@ test('weave, print and stretch are saved, shown and filtered', async ({
   await page.getByLabel('Nombre').fill('Rayado de prueba')
   await choose(page.getByLabel('Tipo de tela'), 'jersey')
   await page.getByLabel('Metros (largo)').fill('2')
+  await openGroup(page, 'Cómo es')
   await choose(page.getByLabel('Tejido'), 'punto')
   await choose(page.getByLabel('Estampado'), 'rayas')
   await page.getByLabel('Elasticidad (%)').fill('30')

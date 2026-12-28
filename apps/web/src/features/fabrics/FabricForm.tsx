@@ -6,12 +6,12 @@ import Select from '../../components/Select.tsx'
 import {
   buttonPrimary,
   buttonSecondary,
-  card,
   input,
   itemBox,
 } from '../../components/classes.ts'
 import AddSection from '../../components/AddSection.tsx'
 import CommonFields from '../../components/CommonFields.tsx'
+import FormGroup from '../../components/FormGroup.tsx'
 import { fromDraft, toDraft } from '../../components/commonDraft.ts'
 import { ErrorMessage, SourceTag } from '../../components/ui.tsx'
 import {
@@ -25,6 +25,7 @@ import {
   findFiber,
   findType,
 } from './catalog.ts'
+import { compositionText, typeLabel } from './format.ts'
 import { TYPE_GROUPS } from './fabricTypes.ts'
 import PhotoPicker from '../../components/photos/PhotoPicker.tsx'
 import { EASE_LABELS, suggest } from './suggest.ts'
@@ -51,6 +52,8 @@ type Props = {
   cancelTo: string
   onSubmit: (input: FabricInput) => Promise<void>
 }
+
+type Group = 'fabric' | 'amount' | 'looks' | 'care' | 'order'
 
 const OTHER_FIBER = 'otra'
 let nextKey = 1
@@ -206,6 +209,16 @@ export default function FabricForm({
   )
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  // What you always know is open; the rest opens when you want it.
+  const [open, setOpen] = useState<Record<Group, boolean>>({
+    fabric: true,
+    amount: true,
+    looks: false,
+    care: false,
+    order: false,
+  })
+  const toggle = (group: Group, value: boolean) =>
+    setOpen((current) => ({ ...current, [group]: value }))
 
   const type = typeChoice === OTHER_TYPE ? otherType.trim() : typeChoice
   const composition = rows
@@ -233,8 +246,13 @@ export default function FabricForm({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
+    // An error opens the group it is in.
+    const fail = (message: string, ...groups: Group[]) => {
+      groups.forEach((g) => toggle(g, true))
+      setError(message)
+    }
     if (!type && !name.trim())
-      return setError('Escribe el nombre o elige el tipo de tela.')
+      return fail('Escribe el nombre o elige el tipo de tela.', 'fabric')
     if (uploading) return setError('Espera a que terminen de subir las fotos.')
     if (
       rows.some(
@@ -243,7 +261,7 @@ export default function FabricForm({
           Number.isNaN(parseNumber(r.percent)),
       )
     ) {
-      return setError('Completa el % de cada fibra o quita la fila.')
+      return fail('Completa el % de cada fibra o quita la fila.', 'looks')
     }
     const numbers = {
       meters: parseNumber(meters),
@@ -252,14 +270,25 @@ export default function FabricForm({
       measuredShrinkage: parseNumber(measured),
       stretchPercent: parseNumber(stretch),
     }
-    if (Object.values(numbers).some((n) => n !== null && Number.isNaN(n))) {
-      return setError(
+    const wrong = (...values: (number | null)[]) => values.some(Number.isNaN)
+    const badGroups: Group[] = [
+      ...(wrong(numbers.meters, numbers.widthCm) ? (['amount'] as const) : []),
+      ...(wrong(numbers.gsm, numbers.stretchPercent)
+        ? (['looks'] as const)
+        : []),
+      ...(wrong(numbers.measuredShrinkage) ? (['care'] as const) : []),
+    ]
+    if (badGroups.length)
+      return fail(
         'Metros, ancho, gramos, elasticidad y encogimiento medido tienen que ser números (por ejemplo 2,5).',
+        ...badGroups,
       )
-    }
     const shared = fromDraft(commonDraft)
     if (!shared)
-      return setError('El precio tiene que ser un número (por ejemplo 12.500).')
+      return fail(
+        'El precio tiene que ser un número (por ejemplo 12.500).',
+        'amount',
+      )
     setSaving(true)
     try {
       await onSubmit({
@@ -292,9 +321,18 @@ export default function FabricForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-      <section className={`${card} space-y-5 p-5`}>
-        <h2 className="text-lg font-semibold">Lo que sabes de la tela</h2>
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <FormGroup
+        title="La tela"
+        summary={[name, type && typeLabel(type), color]}
+        open={open.fabric}
+        onToggle={(o) => toggle('fabric', o)}
+      >
+        <PhotoPicker
+          photos={photos}
+          onChange={setPhotos}
+          onBusy={setUploading}
+        />
         <Field
           label="Nombre"
           htmlFor={`${id}-name`}
@@ -308,11 +346,6 @@ export default function FabricForm({
             onChange={(e) => setName(e.target.value)}
           />
         </Field>
-        <PhotoPicker
-          photos={photos}
-          onChange={setPhotos}
-          onBusy={setUploading}
-        />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Tipo de tela" htmlFor={`${id}-type`}>
             <Select
@@ -353,8 +386,94 @@ export default function FabricForm({
               onChange={(e) => setColor(e.target.value)}
             />
           </Field>
+          <Choice
+            label="Estampado"
+            id={`${id}-print`}
+            value={print}
+            labels={PRINT_LABELS}
+            onChange={setPrint}
+          />
         </div>
+      </FormGroup>
 
+      <FormGroup
+        title="Cantidad y compra"
+        summary={[
+          meters && `${meters} m`,
+          widthCm && `${widthCm} cm de ancho`,
+          commonDraft.price && `${commonDraft.price} el metro`,
+          store,
+        ]}
+        open={open.amount}
+        onToggle={(o) => toggle('amount', o)}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Metros (largo)" htmlFor={`${id}-meters`}>
+            <input
+              id={`${id}-meters`}
+              className={input}
+              inputMode="decimal"
+              value={meters}
+              onChange={(e) => setMeters(e.target.value)}
+            />
+          </Field>
+          <Field label="Ancho (cm)" htmlFor={`${id}-width`}>
+            <input
+              id={`${id}-width`}
+              className={input}
+              inputMode="decimal"
+              value={widthCm}
+              onChange={(e) => setWidthCm(e.target.value)}
+            />
+          </Field>
+        </div>
+        <CommonFields
+          part="purchase"
+          value={commonDraft}
+          onChange={setCommonDraft}
+          priceLabel="Precio por metro"
+          priceHint="Lo que cuesta un metro."
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Dónde la compraste" htmlFor={`${id}-store`}>
+            <input
+              id={`${id}-store`}
+              className={input}
+              value={store}
+              maxLength={120}
+              onChange={(e) => setStore(e.target.value)}
+            />
+          </Field>
+          <Field
+            label="Link de la tienda"
+            htmlFor={`${id}-url`}
+            hint="Opcional. Empieza con https://"
+          >
+            <input
+              id={`${id}-url`}
+              className={input}
+              type="url"
+              value={storeUrl}
+              maxLength={500}
+              onChange={(e) => setStoreUrl(e.target.value)}
+            />
+          </Field>
+        </div>
+      </FormGroup>
+
+      <FormGroup
+        title="Cómo es"
+        summary={[
+          compositionText(composition),
+          weight && WEIGHT_LABELS[weight],
+          structure && STRUCTURE_LABELS[structure],
+          stretch && `estira ${stretch}%`,
+          drape && DRAPE_LABELS[drape],
+          sheerness && SHEERNESS_LABELS[sheerness],
+        ]}
+        open={open.looks}
+        onToggle={(o) => toggle('looks', o)}
+      >
         <fieldset className="space-y-2">
           <legend className="sr-only">Composición</legend>
           <AddSection
@@ -457,26 +576,14 @@ export default function FabricForm({
             </p>
           )}
         </fieldset>
-
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Metros (largo)" htmlFor={`${id}-meters`}>
-            <input
-              id={`${id}-meters`}
-              className={input}
-              inputMode="decimal"
-              value={meters}
-              onChange={(e) => setMeters(e.target.value)}
-            />
-          </Field>
-          <Field label="Ancho (cm)" htmlFor={`${id}-width`}>
-            <input
-              id={`${id}-width`}
-              className={input}
-              inputMode="decimal"
-              value={widthCm}
-              onChange={(e) => setWidthCm(e.target.value)}
-            />
-          </Field>
+          <Choice
+            label="Tejido"
+            id={`${id}-structure`}
+            value={structure}
+            labels={STRUCTURE_LABELS}
+            onChange={setStructure}
+          />
           <Field label="Peso" htmlFor={`${id}-weight`}>
             <Select
               id={`${id}-weight`}
@@ -504,23 +611,6 @@ export default function FabricForm({
               onChange={(e) => setGsm(e.target.value)}
             />
           </Field>
-        </div>
-        <fieldset className="grid gap-4 sm:grid-cols-2">
-          <legend className="mb-2 font-semibold">Cómo es</legend>
-          <Choice
-            label="Tejido"
-            id={`${id}-structure`}
-            value={structure}
-            labels={STRUCTURE_LABELS}
-            onChange={setStructure}
-          />
-          <Choice
-            label="Estampado"
-            id={`${id}-print`}
-            value={print}
-            labels={PRINT_LABELS}
-            onChange={setPrint}
-          />
           <Field
             label="Elasticidad (%)"
             htmlFor={`${id}-stretch`}
@@ -548,63 +638,20 @@ export default function FabricForm({
             labels={SHEERNESS_LABELS}
             onChange={setSheerness}
           />
-        </fieldset>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Dónde la compraste" htmlFor={`${id}-store`}>
-            <input
-              id={`${id}-store`}
-              className={input}
-              value={store}
-              maxLength={120}
-              onChange={(e) => setStore(e.target.value)}
-            />
-          </Field>
-          <Field
-            label="Link de la tienda"
-            htmlFor={`${id}-url`}
-            hint="Opcional. Empieza con https://"
-          >
-            <input
-              id={`${id}-url`}
-              className={input}
-              type="url"
-              value={storeUrl}
-              maxLength={500}
-              onChange={(e) => setStoreUrl(e.target.value)}
-            />
-          </Field>
         </div>
-        <Field label="Notas" htmlFor={`${id}-notes`}>
-          <textarea
-            id={`${id}-notes`}
-            className={input}
-            rows={3}
-            value={notes}
-            maxLength={2000}
-            onChange={(e) => setNotes(e.target.value)}
-          />
-        </Field>
-        <CommonFields
-          value={commonDraft}
-          onChange={setCommonDraft}
-          priceLabel="Precio por metro"
-          priceHint="Lo que cuesta un metro."
-        />
-      </section>
+      </FormGroup>
 
-      <section
-        aria-labelledby={`${id}-suggestions`}
-        className="space-y-4 rounded-2xl border border-hint-line bg-hint p-5"
+      <FormGroup
+        title="Cuidado y costura"
+        summary={[ease && EASE_LABELS[ease], care, shrinkage]}
+        open={open.care}
+        onToggle={(o) => toggle('care', o)}
+        hint
       >
-        <div>
-          <h2 id={`${id}-suggestions`} className="text-lg font-semibold">
-            Sugerencias
-          </h2>
-          <p className="text-sm text-muted">
-            Se completan según el tipo y la composición. Son orientativas:
-            cámbialas si sabes algo distinto.
-          </p>
-        </div>
+        <p className="text-sm text-muted">
+          Se completa según el tipo y la composición. Es orientativo: cámbialo
+          si sabes algo distinto.
+        </p>
         <Field
           label={
             <>
@@ -708,7 +755,36 @@ export default function FabricForm({
             <p>{suggestion.ideas.join(' · ')}</p>
           </div>
         )}
-      </section>
+      </FormGroup>
+
+      <FormGroup
+        title="Orden y notas"
+        summary={[
+          commonDraft.location,
+          ...commonDraft.tags,
+          notes.trim() && 'con notas',
+        ]}
+        open={open.order}
+        onToggle={(o) => toggle('order', o)}
+      >
+        <CommonFields
+          part="storage"
+          value={commonDraft}
+          onChange={setCommonDraft}
+          priceLabel="Precio por metro"
+          priceHint="Lo que cuesta un metro."
+        />
+        <Field label="Notas" htmlFor={`${id}-notes`}>
+          <textarea
+            id={`${id}-notes`}
+            className={input}
+            rows={3}
+            value={notes}
+            maxLength={2000}
+            onChange={(e) => setNotes(e.target.value)}
+          />
+        </Field>
+      </FormGroup>
 
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <div className="flex gap-3">

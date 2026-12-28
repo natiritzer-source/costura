@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openGroup } from './group.ts'
 import { choose } from './choose.ts'
 
 // A tiny real PNG (2×2, teal), so the browser can read and resize it.
@@ -13,6 +14,7 @@ test('add, edit and delete a fabric', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Agregar tela', exact: true }).click()
   await choose(page.getByLabel('Tipo de tela'), 'lino')
+  await openGroup(page, 'Cómo es')
   await page.getByRole('button', { name: 'Agregar fibra' }).click()
   await choose(page.getByLabel('Fibra 1', { exact: true }), 'lino')
   await page.getByLabel('% de la fibra 1').fill('100')
@@ -20,6 +22,7 @@ test('add, edit and delete a fabric', async ({ page }) => {
   await page.getByLabel('Metros (largo)').fill('2,5')
   await page.getByLabel('Ancho (cm)').fill('140')
   // Suggestions follow the type and composition.
+  await openGroup(page, 'Cuidado y costura')
   await expect(page.getByLabel(/^Facilidad/)).toContainText('Media')
   await expect(page.getByLabel('Lavado y cuidado')).toHaveValue(/30 °C/)
   await expect(page.getByText('Camisa · Pantalón ancho')).toBeVisible()
@@ -48,6 +51,7 @@ test('add, edit and delete a fabric', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Editar' }).click()
   await page.getByLabel('Color', { exact: true }).fill('verde')
+  await openGroup(page, 'Cuidado y costura')
   await choose(page.getByLabel(/^Facilidad/), 'easy')
   await page.getByRole('button', { name: 'Guardar cambios' }).click()
   await expect(
@@ -168,4 +172,39 @@ test('unknown routes show the not found page', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Esta página no existe' }),
   ).toBeVisible()
+})
+
+test('the fabric form is in groups: closed ones say what they hold, an error opens its own', async ({
+  page,
+}) => {
+  await page.goto('/telas/nueva')
+  await page.getByRole('button', { name: 'Completa' }).click()
+  const group = (title: string) =>
+    page
+      .locator('details')
+      .filter({ has: page.getByRole('heading', { name: title, exact: true }) })
+  await expect(page.locator('details h2')).toHaveText([
+    'La tela',
+    'Cantidad y compra',
+    'Cómo es',
+    'Cuidado y costura',
+    'Orden y notas',
+  ])
+  for (const title of ['La tela', 'Cantidad y compra'])
+    await expect(group(title)).toHaveAttribute('open', '')
+  await expect(group('Orden y notas').locator('summary')).toContainText(
+    'Sin datos',
+  )
+
+  await page.getByLabel('Nombre').fill('Con error')
+  await openGroup(page, 'Cómo es')
+  await page.getByLabel('Elasticidad (%)').fill('mucha')
+  await openGroup(page, 'Cómo es')
+  await expect(page.getByLabel('Elasticidad (%)')).toBeHidden()
+  await expect(group('Cómo es').locator('summary')).toContainText(
+    'estira mucha%',
+  )
+  await page.getByRole('button', { name: 'Guardar tela' }).click()
+  await expect(page.getByRole('alert')).toContainText('tienen que ser números')
+  await expect(page.getByLabel('Elasticidad (%)')).toBeVisible()
 })
