@@ -108,12 +108,6 @@ test('what a project needs to buy goes to the wishlist', async ({ page }) => {
     }),
   ).toBeVisible()
 
-  // The purchases bring it, with the shop's link.
-  const purchases = region(page, 'Compras')
-  await purchases.getByRole('button', { name: 'Traer lo que falta' }).click()
-  await expect(
-    purchases.getByRole('link', { name: 'Abrir el link de Gabardina azul' }),
-  ).toHaveAttribute('href', LINK)
   await saveProject(page)
 
   expect((await wishes(page)).map((w) => [w.kind, w.name]).sort()).toEqual([

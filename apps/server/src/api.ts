@@ -163,8 +163,8 @@ async function validBody<T>(
 }
 
 type Stocked = { location: string; tags: string[] }
-// The files an item uses: its photos, and the pictures and documents of what a
-// project has.
+// The files an item uses: its photos, those of its diary, and the pictures and
+// documents of what a project has.
 function fileIds(item: object): string[] {
   const {
     photos = [],
@@ -174,14 +174,21 @@ function fileIds(item: object): string[] {
     others = [],
     models = [],
     filaments = [],
+    journal = [],
   } = item as { photos?: Photo[] } & Partial<
     Pick<
       ProjectInput,
-      'patterns' | 'fabrics' | 'notions' | 'others' | 'models' | 'filaments'
+      | 'patterns'
+      | 'fabrics'
+      | 'notions'
+      | 'others'
+      | 'models'
+      | 'filaments'
+      | 'journal'
     >
   >
   return [
-    ...photos.flatMap((p) => [
+    ...[...photos, ...journal.flatMap((e) => e.photos)].flatMap((p) => [
       p.full,
       p.thumb,
       ...(p.original ? [p.original] : []),

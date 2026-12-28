@@ -8,9 +8,13 @@ export const EditingContext = createContext(true)
 
 export const useEditing = () => useContext(EditingContext)
 
+// Lists you can add to while seeing the project too (CO-107): what is added is
+// saved right away. The rows stay as text until «Editar».
+export const AddingContext = createContext(false)
+
 // What is written in a list of the screen and not added yet (CO-87), so
 // «Guardar» adds it and leaving asks. Anywhere else nothing listens.
-export type TypedKind = 'other' | 'piece' | 'task' | 'purchase'
+export type TypedKind = 'other' | 'piece' | 'task'
 export const TypedContext = createContext<
   (kind: TypedKind, text: string) => void
 >(() => undefined)

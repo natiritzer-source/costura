@@ -22,6 +22,8 @@
 @import '@heroui/styles/components/dropdown.css' layer(components);
 @import '@heroui/styles/components/menu.css' layer(components);
 @import '@heroui/styles/components/menu-item.css' layer(components);
+@import '@heroui/styles/components/scroll-shadow.css' layer(components);
+@import '@heroui/styles/components/tabs.css' layer(components);
 
 @import '@fontsource-variable/figtree';
 @import '@fontsource-variable/bricolage-grotesque';

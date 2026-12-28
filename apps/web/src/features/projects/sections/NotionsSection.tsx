@@ -2,7 +2,7 @@
 // What is to buy goes to the wishlist (CO-93).
 import { Package } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { itemBox } from '../../../components/classes.ts'
+import { itemBox, itemThumb } from '../../../components/classes.ts'
 import AddSection from '../../../components/AddSection.tsx'
 import { ErrorMessage } from '../../../components/ui.tsx'
 import {
@@ -20,7 +20,7 @@ import { notionRow } from '../rows.ts'
 import StashPicker, { StashPanel, type Choice } from '../StashPicker.tsx'
 import { useCovers } from '../useCovers.ts'
 import { shortage, usedAmount } from '../usage.ts'
-import { Section, Status, type SectionProps } from './shared.tsx'
+import { MaterialPart, Status, type SectionProps } from './shared.tsx'
 import { amount, numberText, replace } from './numbers.ts'
 import { useLinkTools } from './useLinkTools.tsx'
 import { useAddWish, wishName } from './wishes.ts'
@@ -74,9 +74,10 @@ export default function NotionsSection({
 
   return (
     <>
-      <Section title="Mercería">
+      <MaterialPart title="Mercería">
         <AddSection
           title="Mercería"
+          level="h3"
           addLabel="Agregar mercería"
           busy={busy}
           has={project.notions.length > 0}
@@ -164,16 +165,18 @@ export default function NotionsSection({
                   key={row.notionId ?? row.wishId ?? `wanted-${i}`}
                   className={`${itemBox} space-y-2`}
                 >
-                  <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-                    <div className="flex basis-full items-center gap-3 self-center @2xl:min-w-36 @2xl:flex-1 @2xl:basis-0">
-                      <Thumb
-                        photo={
-                          notion?.photos[0]?.thumb ??
-                          (wished ? wish?.cover : row.cover)
-                        }
-                        icon={Package}
-                      />
-                      <div className="min-w-0 flex-1">
+                  <div className={itemThumb}>
+                    <Thumb
+                      photo={
+                        notion?.photos[0]?.thumb ??
+                        (wished ? wish?.cover : row.cover)
+                      }
+                      icon={Package}
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-end gap-x-3 gap-y-2 @2xl:pr-17">
+                    <div className="min-h-14 basis-full content-center self-center pr-17 @2xl:min-w-36 @2xl:flex-1 @2xl:basis-0 @2xl:pr-0">
+                      <div className="min-w-0">
                         <p className="font-medium">
                           {wished ? (
                             <WishName wish={wish} />
@@ -305,7 +308,7 @@ export default function NotionsSection({
           </ul>
         </AddSection>
         {toWishlist.error && <ErrorMessage>{toWishlist.error}</ErrorMessage>}
-      </Section>
+      </MaterialPart>
     </>
   )
 }

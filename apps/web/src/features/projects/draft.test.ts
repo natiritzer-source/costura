@@ -65,12 +65,11 @@ test('typed and not added counts in the other lists too', () => {
     other: 'Guata',
     piece: 'Tapa',
     task: 'Cortar',
-    purchase: 'Cierre',
   }
   const s = withTyped(emptyProject(), typed)
   assert.deepEqual(
-    [s.others[0].name, s.tasks[0].text, s.purchases[0].text, s.pieces.length],
-    ['Guata', 'Cortar', 'Cierre', 0],
+    [s.others[0].name, s.tasks[0].text, s.pieces.length],
+    ['Guata', 'Cortar', 0],
   )
   const p = withTyped({ ...emptyProject(), craft: 'print3d' }, typed)
   assert.equal(p.pieces[0].name, 'Tapa')

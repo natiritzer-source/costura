@@ -109,3 +109,37 @@ test('a cover is zoomed, turned, and put back', async ({ page }) => {
   const id = page.url().split('/').at(-1)
   await page.request.delete(`/api/fabrics/${id}`)
 })
+
+// The photo once covered the whole screen, over the project itself (CO-105).
+test('a project with a photo opens the project, not the photo', async ({
+  page,
+}) => {
+  await page.goto('/proyectos/nuevo')
+  await page.getByLabel('Título').fill('Con foto')
+  const general = page.getByRole('region', { name: 'General' })
+  await general.locator('input[type=file]').setInputFiles({
+    name: 'proyecto.png',
+    mimeType: 'image/png',
+    buffer: await photo(page),
+  })
+  await expect(
+    general.getByRole('img', { name: 'Foto de portada' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Crear proyecto' }).click()
+  await expect(page).toHaveURL(/\/proyectos\/[0-9a-f-]{36}$/)
+  const id = page.url().split('/').pop()
+
+  await page.goto('/proyectos')
+  await page.getByRole('link', { name: /Con foto/ }).click()
+  await expect(page.getByRole('heading', { name: 'Con foto' })).toBeVisible()
+  const picture = general.getByRole('img', { name: 'Con foto' })
+  await expect(picture).toBeVisible()
+  const [inside, box] = [
+    (await picture.boundingBox())!,
+    (await general.boundingBox())!,
+  ]
+  expect(inside.y).toBeGreaterThan(box.y)
+  expect(inside.y + inside.height).toBeLessThan(box.y + box.height)
+  expect(inside.width).toBeLessThan(box.width)
+  await page.request.delete(`/api/projects/${id}`)
+})

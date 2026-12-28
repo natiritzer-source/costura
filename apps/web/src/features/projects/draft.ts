@@ -1,26 +1,24 @@
 // The copy of a project the screen works on (CO-87): what a new one starts
 // with, what typing without «Agregar» adds, and whether it can be saved.
 import { newPattern } from './patterns.ts'
-import { newPurchase, newTask } from './lists.ts'
+import { newTask } from './lists.ts'
 import { newPiece } from './print3d.ts'
 import { otherRow } from './rows.ts'
 import { DEFAULT_PRINTER, MAX_PATTERNS, type ProjectInput } from './types.ts'
 
 // What is written in a list and not added yet: a pattern (name or link),
-// another material, a piece, a task or a purchase.
+// another material, a piece or a task.
 export type Typed = {
   pattern: string
   other: string
   piece: string
   task: string
-  purchase: string
 }
 export const NOTHING_TYPED: Typed = {
   pattern: '',
   other: '',
   piece: '',
   task: '',
-  purchase: '',
 }
 
 export const emptyProject = (): ProjectInput => ({
@@ -40,6 +38,7 @@ export const emptyProject = (): ProjectInput => ({
   others: [],
   tasks: [],
   purchases: [],
+  journal: [],
   collectionId: null,
   craft: 'sewing',
   models: [],
@@ -58,7 +57,6 @@ const typedFor = (p: ProjectInput, typed: Typed) => {
     piece: is3d ? typed.piece.trim() : '',
     other: typed.other.trim(),
     task: typed.task.trim(),
-    purchase: typed.purchase.trim(),
   }
 }
 
@@ -73,8 +71,6 @@ export function withTyped(p: ProjectInput, typed: Typed): ProjectInput {
     next.others = [...next.others, otherRow(t.other)]
   if (t.task && next.tasks.length < 100)
     next.tasks = [...next.tasks, newTask(t.task)]
-  if (t.purchase && next.purchases.length < 100)
-    next.purchases = [...next.purchases, newPurchase({ text: t.purchase })]
   return Object.values(t).some(Boolean) ? next : p
 }
 

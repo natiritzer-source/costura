@@ -501,7 +501,7 @@ export default function ShoppingPage() {
         <p className="text-muted">
           {projects.some((p) => p.tasks.length || p.purchases.length)
             ? 'Nada más que mostrar con estos filtros.'
-            : 'Tus proyectos todavía no tienen tareas ni compras. Las agregas en la página de cada proyecto.'}
+            : 'Tus proyectos todavía no tienen tareas. Las agregas en la página de cada proyecto.'}
         </p>
       )}
       {groups.map((g) => (

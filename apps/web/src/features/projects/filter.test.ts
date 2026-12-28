@@ -28,6 +28,7 @@ const project = (id: string, extra: Partial<Project> = {}): Project => ({
   printHours: null,
   tasks: [],
   purchases: [],
+  journal: [],
   collectionId: null,
   createdAt: '2026-01-01',
   updatedAt: '2026-01-01',

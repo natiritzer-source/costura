@@ -53,11 +53,11 @@ test('a sewing project is made in one go', async ({ page }) => {
     'Organización',
     'Link al proyecto',
     'Patrones',
+    'Materiales',
     'Telas',
     'Mercería',
     'Otros materiales',
     'Tareas',
-    'Compras',
   ])
   await page.getByLabel('Título').fill('Bata de lino')
   await page
@@ -105,10 +105,10 @@ test('a 3D project is made in one go', async ({ page }) => {
     'Organización',
     'Link al proyecto',
     'STL',
+    'Materiales',
     'Filamentos',
     'Otros materiales',
     'Tareas',
-    'Compras',
   ])
   await expect(region(page, 'Mercería')).toHaveCount(0)
   await page.getByLabel('Título').fill('Caja con tapa')
@@ -304,4 +304,308 @@ test('/proyectos/:id/editar opens the screen editing', async ({ page }) => {
     page.getByRole('button', { name: 'Editar', exact: true }),
   ).toBeVisible()
   await page.request.delete(`/api/projects/${id.id}`)
+})
+
+// Telas, Mercería, Otros materiales and the cost are one card (CO-106), and
+// adding to it does not need «Editar» (CO-107).
+test('materials are added while seeing the project', async ({ page }) => {
+  const fabric = (await (
+    await page.request.post('/api/fabrics', {
+      data: { type: 'lino', color: 'sin editar', meters: 3 },
+    })
+  ).json()) as { id: string }
+  const id = await newProject(page, 'Con materiales')
+  const materials = region(page, 'Materiales')
+  const cost = materials.getByRole('group', { name: 'Costo de materiales' })
+  const editButton = page.getByRole('button', { name: 'Editar', exact: true })
+  await expect(cost).toHaveCount(0)
+  await expect(materials.getByText('Nada cargado.')).toHaveCount(0)
+
+  await materials.getByRole('button', { name: 'Agregar tela' }).click()
+  await materials.getByRole('searchbox', { name: 'Buscar' }).fill('sin editar')
+  await materials.getByRole('button', { name: /Lino · sin editar/ }).click()
+  await expect(
+    materials.getByRole('link', { name: 'Lino · sin editar' }),
+  ).toBeVisible()
+  await toBuy(page, 'Mercería', 'Agregar mercería', 'Botones nácar')
+  await materials.getByRole('button', { name: 'Agregar material' }).click()
+  await materials.getByLabel('Nombre del material').fill('Guata')
+  await materials.getByLabel('Nombre del material').press('Enter')
+  await expect(materials.getByText('Guata', { exact: true })).toBeVisible()
+  await expect(cost).toBeVisible()
+  // Still seeing it: rows are text and cannot be removed.
+  await expect(editButton).toBeEnabled()
+  await expect(materials.getByRole('button', { name: /^Quitar/ })).toHaveCount(
+    0,
+  )
+
+  // It is all saved.
+  await page.reload()
+  await expect(
+    materials.getByRole('link', { name: 'Lino · sin editar' }),
+  ).toBeVisible()
+  await expect(
+    region(page, 'Mercería').getByText('Botones nácar'),
+  ).toBeVisible()
+  await expect(materials.getByText('Guata', { exact: true })).toBeVisible()
+
+  // If it cannot be saved it says so, and it is not shown as added.
+  await page.route('**/api/projects/*', (route) =>
+    route.request().method() === 'PUT'
+      ? route.fulfill({ status: 500, json: { error: 'Sin espacio.' } })
+      : route.continue(),
+  )
+  await materials.getByRole('button', { name: 'Agregar material' }).click()
+  await materials.getByLabel('Nombre del material').fill('Relleno')
+  await materials.getByLabel('Nombre del material').press('Enter')
+  await expect(materials.getByText(/No se pudo guardar/)).toBeVisible()
+  await expect(materials.getByText('Relleno', { exact: true })).toHaveCount(0)
+  await page.unroute('**/api/projects/*')
+
+  // Editing after adding starts from what was added, and cancelling keeps it.
+  await editButton.click()
+  await expect(materials.getByText('Guata', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click()
+  await expect(materials.getByText('Guata', { exact: true })).toBeVisible()
+  await page.request.delete(`/api/projects/${id}`)
+  await page.request.delete(`/api/fabrics/${fabric.id}`)
+  const wishes = (await (await page.request.get('/api/wishes')).json()) as
+    { id: string; name: string }[] | { wishes: { id: string; name: string }[] }
+  for (const w of Array.isArray(wishes) ? wishes : wishes.wishes)
+    if (w.name === 'Botones nácar')
+      await page.request.delete(`/api/wishes/${w.id}`)
+})
+
+// CO-108 and CO-109.
+test('the journal is written while seeing the project', async ({ page }) => {
+  const id = await newProject(page, 'Con diario')
+  await expect(region(page, 'Compras')).toHaveCount(0)
+  const journal = region(page, 'Diario')
+  const entries = journal.locator('ul[aria-label="Entradas"] > li')
+  const text = journal.getByLabel('Texto del diario')
+  const openTab = (name: string) => page.getByRole('tab', { name }).click()
+  await expect(journal).toBeHidden()
+  await openTab('Diario')
+  await expect(region(page, 'Materiales')).toBeHidden()
+  const add = async (words: string, date?: string) => {
+    await journal.getByRole('button', { name: 'Escribir' }).click()
+    await text.fill(words)
+    if (date) await journal.getByLabel('Fecha', { exact: true }).fill(date)
+    await journal.getByRole('button', { name: 'Agregar al diario' }).click()
+    await expect(text).toBeHidden()
+  }
+  await add('Corté la manga al revés')
+  await add('Compré el hilo', '2020-01-15')
+  await page.reload()
+  await openTab('Diario')
+  await expect(entries).toHaveCount(2)
+  await expect(entries.first()).toContainText('Corté la manga al revés')
+  await expect(entries.last()).toContainText('Compré el hilo')
+  await expect(journal.getByRole('time').last()).toContainText(
+    'miércoles 15 de enero de 2020',
+  )
+  // What is above the tabs stays (CO-113).
+  await expect(region(page, 'General')).toBeVisible()
+
+  // If it cannot be saved, what was written is still there; leaving asks.
+  await page.route('**/api/projects/*', (route) =>
+    route.request().method() === 'PUT'
+      ? route.fulfill({ status: 500, json: { error: 'Sin espacio.' } })
+      : route.continue(),
+  )
+  await journal.getByRole('button', { name: 'Escribir' }).click()
+  await text.fill('Planchar cada costura')
+  await journal.getByRole('button', { name: 'Agregar al diario' }).click()
+  await expect(journal.getByText(/No se pudo guardar/)).toBeVisible()
+  await expect(text).toHaveValue('Planchar cada costura')
+  await page.unroute('**/api/projects/*')
+  await page.getByRole('link', { name: 'Proyectos' }).first().click()
+  const ask = page.getByRole('dialog', { name: '¿Salir sin guardar?' })
+  await ask.getByRole('button', { name: 'Seguir editando' }).click()
+  await expect(text).toHaveValue('Planchar cada costura')
+
+  // The other tab and back: still there. «Guardar» keeps what both have.
+  await openTab('Info del proyecto')
+  await expect(journal).toBeHidden()
+  await openTab('Diario')
+  await expect(text).toHaveValue('Planchar cada costura')
+
+  // Editing: what is written counts, and entries are corrected and removed.
+  await startEditing(page)
+  await journal
+    .getByLabel('Entrada del diario')
+    .first()
+    .fill('Corté las dos mangas al revés')
+  await journal
+    .getByRole('button', { name: 'Quitar del diario: Compré el hilo' })
+    .click()
+  await openTab('Info del proyecto')
+  await region(page, 'Link al proyecto')
+    .getByLabel('Link al proyecto')
+    .fill('https://ejemplo.com/bata')
+  await saveProject(page)
+  await expect(
+    region(page, 'Link al proyecto').getByRole('link'),
+  ).toHaveAttribute('href', 'https://ejemplo.com/bata')
+  await openTab('Diario')
+  await expect(entries).toHaveCount(2)
+  await expect(journal.getByText('Planchar cada costura')).toBeVisible()
+  await expect(journal.getByText('Corté las dos mangas al revés')).toBeVisible()
+
+  // The copy starts its own diary.
+  await page.getByRole('button', { name: 'Duplicar' }).click()
+  await expect(page).not.toHaveURL(new RegExp(id))
+  await openTab('Diario')
+  await expect(journal.getByText(/^Lo que vas haciendo/)).toBeVisible()
+  await expect(entries).toHaveCount(0)
+  const copy = projectId(page)
+  await page.request.delete(`/api/projects/${id}`)
+  await page.request.delete(`/api/projects/${copy}`)
+})
+
+// CO-114.
+test('the journal by month: read a day, write in it and move it', async ({
+  page,
+}) => {
+  const res = await page.request.post('/api/projects', {
+    data: {
+      title: 'Con calendario',
+      journal: [
+        { id: 'a', date: '2026-01-31', text: 'Corté el forro' },
+        { id: 'b', date: '2026-02-10', text: 'Aguja fina' },
+      ],
+    },
+  })
+  const { id } = (await res.json()) as { id: string }
+  await page.goto(`/proyectos/${id}`)
+  const open = async () => {
+    await page.getByRole('tab', { name: 'Diario' }).click()
+  }
+  await open()
+  const journal = region(page, 'Diario')
+  const entries = journal.locator('ul[aria-label="Entradas"] > li')
+  await expect(entries).toHaveCount(2)
+  await journal.getByRole('button', { name: 'Ver calendario' }).click()
+  // It opens on the last day written.
+  await expect(
+    journal.getByRole('heading', { name: 'Febrero de 2026', exact: true }),
+  ).toBeVisible()
+  await expect(
+    journal.getByRole('button', { name: '10 de febrero de 2026, 1 entrada' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(entries).toHaveText([/Aguja fina/])
+
+  await journal.getByRole('button', { name: 'Mes anterior' }).click()
+  await journal.getByRole('button', { name: '20 de enero de 2026' }).click()
+  await expect(journal.getByText('No escribiste nada este día.')).toBeVisible()
+  await journal.getByRole('button', { name: 'Escribir' }).click()
+  await expect(journal.getByLabel('Fecha', { exact: true })).toHaveValue(
+    '2026-01-20',
+  )
+  await journal.getByLabel('Texto del diario').fill('Probé el molde')
+  // Looking at another day does not move what is being written.
+  await journal
+    .getByRole('button', { name: '31 de enero de 2026, 1 entrada' })
+    .click()
+  await expect(entries).toHaveText([/Corté el forro/])
+  await expect(journal.getByLabel('Fecha', { exact: true })).toHaveValue(
+    '2026-01-20',
+  )
+  await journal.getByRole('button', { name: 'Agregar al diario' }).click()
+  await expect(entries).toHaveText([/Probé el molde/])
+
+  // The view is remembered; a day changed while editing is followed.
+  await page.reload()
+  await open()
+  await expect(
+    journal.getByRole('heading', { name: 'Febrero de 2026', exact: true }),
+  ).toBeVisible()
+  await startEditing(page)
+  const date = journal.getByLabel('Fecha de la entrada')
+  await date.fill('2026-03-05')
+  await date.blur()
+  await expect(
+    journal.getByRole('heading', { name: 'Marzo de 2026', exact: true }),
+  ).toBeVisible()
+  await expect(entries).toHaveCount(1)
+  await saveProject(page)
+  await journal.getByRole('button', { name: 'Ver entradas' }).click()
+  await expect(entries).toHaveText([
+    /Aguja fina/,
+    /Corté el forro/,
+    /Probé el molde/,
+  ])
+  await page.request.delete(`/api/projects/${id}`)
+})
+
+// CO-115.
+test('the diary has pictures, with or without text', async ({ page }) => {
+  const id = await newProject(page, 'Con fotos')
+  await page.getByRole('tab', { name: 'Diario' }).click()
+  const journal = region(page, 'Diario')
+  const text = journal.getByLabel('Texto del diario')
+  const addButton = journal.getByRole('button', { name: 'Agregar al diario' })
+  const picture = async (name: string) => ({
+    name,
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      await page.evaluate(() => {
+        const canvas = document.createElement('canvas')
+        canvas.width = 300
+        canvas.height = 500
+        canvas.getContext('2d')!.fillRect(0, 0, 300, 500)
+        return canvas.toDataURL('image/png').split(',')[1]
+      }),
+      'base64',
+    ),
+  })
+
+  // What is written while the picture uploads is kept.
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/api/files', async (route) => {
+    await held
+    await route.continue()
+  })
+  await journal.getByRole('button', { name: 'Escribir' }).click()
+  await expect(addButton).toBeDisabled()
+  await text.fill('Antes')
+  await journal.getByLabel('Agregar foto').setInputFiles(await picture('a.png'))
+  await expect(journal.getByText('Subiendo…')).toBeVisible()
+  await text.fill('Antes y durante')
+  await expect(addButton).toBeDisabled()
+  release()
+  await expect(journal.getByRole('img', { name: 'Foto 1' })).toBeVisible()
+  await page.unroute('**/api/files')
+  await expect(text).toHaveValue('Antes y durante')
+  await addButton.click()
+  await expect(text).toBeHidden()
+  await expect(journal.getByText('Antes y durante')).toBeVisible()
+  const saved = journal.getByRole('link', { name: 'Abrir la foto 1' })
+  const file = (await saved.getAttribute('href'))!
+  expect((await page.request.get(file)).status()).toBe(200)
+
+  // Only a picture; leaving with one not added asks.
+  await journal.getByRole('button', { name: 'Escribir' }).click()
+  await journal.getByLabel('Agregar foto').setInputFiles(await picture('b.png'))
+  await expect(
+    journal.getByRole('img', { name: 'Foto 1' }).first(),
+  ).toBeVisible()
+  await page.getByRole('link', { name: 'Proyectos' }).first().click()
+  await page
+    .getByRole('dialog', { name: '¿Salir sin guardar?' })
+    .getByRole('button', { name: 'Seguir editando' })
+    .click()
+  await addButton.click()
+  await expect(saved).toHaveCount(2)
+
+  // Taking a picture off while editing deletes its file.
+  await startEditing(page)
+  await journal.getByRole('button', { name: 'Quitar del diario: foto' }).click()
+  await journal.getByRole('button', { name: 'Quitar la foto 1' }).click()
+  await saveProject(page)
+  await expect(journal.getByText('Antes y durante')).toBeVisible()
+  await expect(saved).toHaveCount(0)
+  expect((await page.request.get(file)).status()).toBe(404)
+  await page.request.delete(`/api/projects/${id}`)
 })

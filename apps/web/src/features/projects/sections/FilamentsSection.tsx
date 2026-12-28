@@ -4,7 +4,7 @@ import { Disc3 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import AddSection from '../../../components/AddSection.tsx'
 import { ErrorMessage } from '../../../components/ui.tsx'
-import { itemBox } from '../../../components/classes.ts'
+import { itemBox, itemThumb } from '../../../components/classes.ts'
 import { materialLabel } from '../../filaments/catalog.ts'
 import { Swatch } from '../../filaments/FilamentCard.tsx'
 import SpoolArt from '../../filaments/SpoolArt.tsx'
@@ -19,7 +19,7 @@ import StashPicker, { StashPanel, type Choice } from '../StashPicker.tsx'
 import { Thumb } from '../Thumb.tsx'
 import { remaining, shortage, usedGrams } from '../usage.ts'
 import { useCovers } from '../useCovers.ts'
-import { Section, type SectionProps } from './shared.tsx'
+import { MaterialPart, type SectionProps } from './shared.tsx'
 import { amount, numberText, replace } from './numbers.ts'
 import { useAddWish, wishName } from './wishes.ts'
 import { BoughtButton, WishName, WishStatus } from './wishRows.tsx'
@@ -70,9 +70,10 @@ export default function FilamentsSection({
     })
 
   return (
-    <Section title="Filamentos">
+    <MaterialPart title="Filamentos">
       <AddSection
         title="Filamentos"
+        level="h3"
         addLabel="Agregar filamento"
         busy={busy}
         has={project.filaments.length > 0}
@@ -138,19 +139,21 @@ export default function FilamentsSection({
                 key={row.filamentId ?? row.wishId ?? `wanted-${i}`}
                 className={`${itemBox} space-y-2`}
               >
-                <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-                  <div className="flex basis-full items-center gap-3 self-center @2xl:min-w-36 @2xl:flex-1 @2xl:basis-0">
-                    {spool ? (
-                      <span className="size-14 shrink-0 overflow-hidden rounded-lg border border-line">
-                        <SpoolArt hex={spool.colorHex} className="size-full" />
-                      </span>
-                    ) : (
-                      <Thumb
-                        photo={wished ? wish?.cover : row.cover}
-                        icon={Disc3}
-                      />
-                    )}
-                    <div className="min-w-0 flex-1">
+                <div className={itemThumb}>
+                  {spool ? (
+                    <span className="size-14 shrink-0 overflow-hidden rounded-lg border border-line">
+                      <SpoolArt hex={spool.colorHex} className="size-full" />
+                    </span>
+                  ) : (
+                    <Thumb
+                      photo={wished ? wish?.cover : row.cover}
+                      icon={Disc3}
+                    />
+                  )}
+                </div>
+                <div className="flex flex-wrap items-end gap-x-3 gap-y-2 @2xl:pr-17">
+                  <div className="min-h-14 basis-full content-center self-center pr-17 @2xl:min-w-36 @2xl:flex-1 @2xl:basis-0 @2xl:pr-0">
+                    <div className="min-w-0">
                       <p className="flex items-center gap-2 font-medium">
                         {spool && <Swatch hex={spool.colorHex} size="size-4" />}
                         {wished ? (
@@ -257,6 +260,6 @@ export default function FilamentsSection({
         </ul>
       </AddSection>
       {toWishlist.error && <ErrorMessage>{toWishlist.error}</ErrorMessage>}
-    </Section>
+    </MaterialPart>
   )
 }

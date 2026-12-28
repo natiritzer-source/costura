@@ -1,4 +1,4 @@
-// The small picture at the left of everything in a project.
+// The small picture at the right of everything in a project.
 import type { LucideIcon } from 'lucide-react'
 import { fileUrl } from '../../lib/api.ts'
 import { isPdf } from './patterns.ts'

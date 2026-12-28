@@ -75,24 +75,31 @@ export default function GeneralSection({
 }: Props) {
   const editing = useEditing()
   return (
-    <>
-      <section className={`${card} space-y-5 p-5`} aria-label="General">
-        <h2 className="text-lg font-semibold">General</h2>
-        {editing ? (
-          <Fields value={value} onChange={onChange} onUploading={onUploading} />
-        ) : (
-          <Summary value={value} />
-        )}
-      </section>
-      <section className={`${card} space-y-5 p-5`} aria-label="Organización">
-        <h2 className="text-lg font-semibold">Organización</h2>
-        {editing ? (
-          <OrganizationFields value={value} onChange={onChange} />
-        ) : (
-          <OrganizationSummary value={value} />
-        )}
-      </section>
-    </>
+    <section className={`${card} space-y-5 p-5`} aria-label="General">
+      <h2 className="text-lg font-semibold">General</h2>
+      {editing ? (
+        <Fields value={value} onChange={onChange} onUploading={onUploading} />
+      ) : (
+        <Summary value={value} />
+      )}
+    </section>
+  )
+}
+
+export function OrganizationSection({
+  value,
+  onChange,
+}: Pick<Props, 'value' | 'onChange'>) {
+  const editing = useEditing()
+  return (
+    <section className={`${card} space-y-5 p-5`} aria-label="Organización">
+      <h2 className="text-lg font-semibold">Organización</h2>
+      {editing ? (
+        <OrganizationFields value={value} onChange={onChange} />
+      ) : (
+        <OrganizationSummary value={value} />
+      )}
+    </section>
   )
 }
 
@@ -147,7 +154,12 @@ function Summary({ value: p }: { value: ProjectInput }) {
   const Icon = CRAFT_ICONS[p.craft]
   return (
     <div className={p.photos.length ? 'grid gap-6 lg:grid-cols-2' : ''}>
-      {p.photos.length > 0 && <Gallery photos={p.photos} title={p.title} />}
+      {p.photos.length > 0 && (
+        // The gallery fills this box.
+        <div className="relative aspect-[4/3] self-start overflow-hidden rounded-2xl bg-brand-soft">
+          <Gallery photos={p.photos} title={p.title} />
+        </div>
+      )}
       <dl className="divide-y divide-line">
         <Row label="Estado">
           <span

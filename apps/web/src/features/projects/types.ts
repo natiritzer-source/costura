@@ -99,6 +99,16 @@ export type Purchase = {
 }
 export const MAX_TASKS = 100
 
+// A page of the project's diary (CO-108, CO-115): a day, what was written and
+// its pictures. It has at least one of the two.
+export type JournalEntry = {
+  id: string
+  date: string // AAAA-MM-DD
+  text: string
+  photos: Photo[]
+}
+export const MAX_JOURNAL = 500
+
 // What kind of project it is (CO-74). Saved before: sewing.
 export const CRAFTS = ['sewing', 'knitting', 'print3d'] as const
 export type Craft = (typeof CRAFTS)[number]
@@ -145,6 +155,7 @@ export type Project = {
   others: ProjectOther[]
   tasks: Task[]
   purchases: Purchase[]
+  journal: JournalEntry[]
   collectionId: string | null // CO-44
   craft: Craft
   // Only for 3D printing (CO-74); empty in the others.
@@ -165,6 +176,7 @@ export const PROJECT_DEFAULTS = {
   others: [],
   tasks: [],
   purchases: [],
+  journal: [],
   collectionId: null,
 } satisfies Partial<Project>
 
@@ -203,5 +215,12 @@ export function upgradeProject(p: Project): Project {
     // Saved before the wishlist (CO-93).
     filaments: p.filaments.map((f) => ({ ...f, wishId: f.wishId ?? null })),
     purchases: p.purchases.map((x) => ({ ...x, url: x.url ?? '' })),
+    // Saved with a kind, before pictures (CO-115).
+    journal: p.journal.map(({ id, date, text, photos }) => ({
+      id,
+      date,
+      text,
+      photos: photos ?? [],
+    })),
   }
 }

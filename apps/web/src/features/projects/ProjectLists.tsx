@@ -1,4 +1,4 @@
-// The project's tasks and purchases (CO-33). Every change is saved at once.
+// The project's tasks (CO-33), and the pieces «Tareas y compras» shares with them.
 import { useId, useState, type FormEvent } from 'react'
 import Select from '../../components/Select.tsx'
 import {
@@ -7,21 +7,12 @@ import {
   input,
   itemBox,
 } from '../../components/classes.ts'
-import { parsePrice } from '../../components/commonDraft.ts'
-import { formatPrice } from '../../components/format.ts'
 import { ErrorMessage } from '../../components/ui.tsx'
 import { fabricTitle } from '../fabrics/format.ts'
 import type { Fabric } from '../fabrics/types.ts'
-import type { Wish } from '../wishes/types.ts'
 import { notionTitle } from '../notions/format.ts'
 import type { Notion } from '../notions/types.ts'
-import {
-  missingPurchases,
-  newPurchase,
-  newTask,
-  pendingTotal,
-  withTemplate,
-} from './lists.ts'
+import { newTask, withTemplate } from './lists.ts'
 import { SiteLink } from './LinkedTools.tsx'
 import { Remove, SavedInput } from './RowInputs.tsx'
 import { createTemplate, useTemplates } from './templates.ts'
@@ -41,8 +32,6 @@ const KIND_LABELS: Record<PurchaseKind, string> = {
   notion: 'Mercería',
   other: 'Otro',
 }
-const numberText = (n: number | null) =>
-  n === null ? '' : String(n).replace('.', ',')
 
 // A checkbox big enough for a finger, with its text as the label.
 export function Check({
@@ -408,164 +397,5 @@ export function PurchaseItem({
         </div>
       )}
     </>
-  )
-}
-
-export function PurchaseList({
-  project,
-  projects,
-  fabrics,
-  notions,
-  wishes = [],
-  busy,
-  save,
-}: {
-  project: Project
-  projects: Project[]
-  fabrics: Fabric[]
-  notions: Notion[]
-  wishes?: Wish[]
-  busy: boolean
-  save: Save
-}) {
-  const id = useId()
-  const editing = useEditing()
-  const set = (purchaseId: string, change: Partial<Purchase>) =>
-    save((cur) => ({
-      purchases: replaceById(cur.purchases, purchaseId, change),
-    }))
-  const missing = missingPurchases(project, fabrics, notions, projects, wishes)
-  const total = pendingTotal(project.purchases)
-  const toBuy = project.purchases.filter((p) => !p.done).length
-
-  return (
-    <section
-      className={`${card} space-y-4 p-5`}
-      aria-labelledby={`${id}-title`}
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={`${id}-title`} className="text-lg font-semibold">
-          Compras
-        </h2>
-        {project.purchases.length > 0 && (
-          <p className="text-sm text-muted">
-            {toBuy === 0
-              ? 'Compraste todo'
-              : `${toBuy} por comprar${total ? ` · ${formatPrice(total)}` : ''}`}
-          </p>
-        )}
-      </div>
-      {project.purchases.length === 0 && (
-        <p className="text-sm text-muted">
-          Lo que tienes que comprar para este proyecto. Lo ves junto con lo de
-          los otros proyectos en «Tareas y compras».
-        </p>
-      )}
-      <ul className="space-y-2">
-        {project.purchases.map((p) => (
-          <li key={p.id} className={`${itemBox} space-y-2`}>
-            <div className="flex items-center gap-3">
-              <Check
-                checked={p.done}
-                label={`${p.text}: comprado`}
-                busy={busy}
-                onChange={(checked) => set(p.id, { done: checked })}
-              />
-              <SavedInput
-                label="Compra"
-                className={`flex-1 [&>label]:sr-only ${p.done ? '[&_[data-value]]:text-muted [&_[data-value]]:line-through [&_input]:text-muted [&_input]:line-through' : ''}`}
-                value={p.text}
-                maxLength={200}
-                onSave={(v) => {
-                  if (!v.trim()) return false
-                  set(p.id, { text: v.trim() })
-                }}
-              />
-              <Remove
-                label={`Quitar ${p.text}`}
-                busy={busy}
-                onClick={() =>
-                  save((cur) => ({
-                    purchases: cur.purchases.filter((x) => x.id !== p.id),
-                  }))
-                }
-              />
-            </div>
-            <div className="flex flex-wrap items-end gap-x-3 gap-y-2 pl-9">
-              <PurchaseItem
-                purchase={p}
-                fabrics={fabrics}
-                notions={notions}
-                busy={busy}
-                onChange={(change) => set(p.id, change)}
-              />
-              {p.kind === 'fabric' && (
-                <SavedInput
-                  label="Metros"
-                  className="w-24"
-                  inputMode="decimal"
-                  value={numberText(p.meters)}
-                  onSave={(v) => {
-                    const n = v.trim()
-                      ? Number(v.trim().replace(',', '.'))
-                      : null
-                    if (n !== null && (Number.isNaN(n) || n < 0)) return false
-                    set(p.id, { meters: n })
-                  }}
-                />
-              )}
-              <SavedInput
-                label={p.kind === 'fabric' ? 'Precio por metro' : 'Precio'}
-                className="w-28"
-                inputMode="decimal"
-                value={
-                  p.price === null ? '' : String(p.price).replace('.', ',')
-                }
-                onSave={(v) => {
-                  const price = parsePrice(v)
-                  if (price !== null && Number.isNaN(price)) return false
-                  set(p.id, { price })
-                }}
-              />
-            </div>
-          </li>
-        ))}
-      </ul>
-      {project.purchases.length < 100 && (
-        <AddLine
-          label="Agregar compra"
-          typedKind="purchase"
-          placeholder="Por ejemplo «Cierre invisible 20 cm»"
-          busy={busy}
-          onAdd={(text) => {
-            const purchase = newPurchase({ text })
-            save((cur) => ({ purchases: [...cur.purchases, purchase] }))
-          }}
-        />
-      )}
-      {editing && missing.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-hint-line bg-hint p-3">
-          <p className="flex-1 text-sm">
-            Los materiales dicen que te{' '}
-            {missing.length === 1
-              ? 'falta 1 cosa'
-              : `faltan ${missing.length} cosas`}
-            : {missing.map((m) => m.text).join(', ')}.
-          </p>
-          <button
-            type="button"
-            className={buttonSecondary}
-            disabled={busy}
-            onClick={() =>
-              save((cur) => ({
-                purchases: [...cur.purchases, ...missing].slice(0, 100),
-              }))
-            }
-          >
-            Traer lo que falta
-          </button>
-        </div>
-      )}
-    </section>
   )
 }

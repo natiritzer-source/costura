@@ -3,7 +3,7 @@ import { Layers, type LucideIcon } from 'lucide-react'
 import { fileUrl } from '../../lib/api.ts'
 import type { Photo } from '../common.ts'
 
-// It fills the box it is in; the other photos are chosen on its lower edge.
+// It fills the box it is in, which has to be `relative`; the other photos are chosen on its lower edge.
 export default function Gallery({
   photos,
   title,

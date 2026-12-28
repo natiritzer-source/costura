@@ -2,7 +2,12 @@
 // a viewer. Used on the project's page and when creating one.
 import { useId, useState } from 'react'
 import { Eye, FileText, Globe, Scroll, X } from 'lucide-react'
-import { buttonSecondary, input, itemBox } from '../../components/classes.ts'
+import {
+  buttonSecondary,
+  input,
+  itemBox,
+  itemThumb,
+} from '../../components/classes.ts'
 import AddSection from '../../components/AddSection.tsx'
 import ConfirmDialog from '../../components/ConfirmDialog.tsx'
 import { ErrorMessage } from '../../components/ui.tsx'
@@ -155,14 +160,18 @@ export default function PatternList({
               const open = p.files.find((f) => f.id === viewing)
               return (
                 <li key={i} className={`${itemBox} space-y-3`}>
-                  <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-                    <div className="flex basis-full items-center gap-3 self-center @lg:min-w-48 @lg:flex-1 @lg:basis-0">
-                      {!p.cover && p.files[0] ? (
-                        <FileThumb file={p.files[0]} icon={FileText} />
-                      ) : (
-                        <Thumb photo={p.cover} icon={p.url ? Globe : Scroll} />
-                      )}
-                      <div className="min-w-0 flex-1">
+                  <div className={itemThumb}>
+                    {!p.cover && p.files[0] ? (
+                      <FileThumb file={p.files[0]} icon={FileText} />
+                    ) : (
+                      <Thumb photo={p.cover} icon={p.url ? Globe : Scroll} />
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-end gap-x-3 gap-y-2 @lg:pr-17">
+                    <div
+                      className={`min-h-14 basis-full self-center pr-17 ${canEdit ? '@lg:min-w-48 @lg:flex-1 @lg:basis-0 @lg:pr-0' : ''}`}
+                    >
+                      <div className="min-w-0">
                         <p className="font-medium wrap-break-word">{p.name}</p>
                         <SiteLink name={p.name} url={p.url} />
                       </div>
@@ -174,7 +183,7 @@ export default function PatternList({
                       maxLength={40}
                       onSave={(v) => edit(i, (cur) => ({ ...cur, size: v }))}
                     />
-                    <div className="ml-auto flex gap-3">
+                    <div className="ml-auto flex gap-3 empty:hidden">
                       {p.files.length < MAX_PATTERN_FILES && (
                         <UploadButton
                           label={`Subir documento de ${p.name}`}
@@ -197,14 +206,19 @@ export default function PatternList({
                         }
                       />
                     </div>
+                    <SavedInput
+                      label="Ajustes"
+                      multiline
+                      className={
+                        canEdit
+                          ? 'basis-full grow @lg:-mr-17'
+                          : 'min-w-40 flex-1'
+                      }
+                      value={p.notes}
+                      maxLength={1000}
+                      onSave={(v) => edit(i, (cur) => ({ ...cur, notes: v }))}
+                    />
                   </div>
-                  <SavedInput
-                    label="Ajustes"
-                    multiline
-                    value={p.notes}
-                    maxLength={1000}
-                    onSave={(v) => edit(i, (cur) => ({ ...cur, notes: v }))}
-                  />
                   {editing === i && (
                     <div className="flex flex-wrap items-end gap-2">
                       <NameAndLink

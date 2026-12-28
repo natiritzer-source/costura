@@ -2,7 +2,7 @@
 // A fabric to buy goes to the wishlist (CO-93).
 import { Layers } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { itemBox } from '../../../components/classes.ts'
+import { itemBox, itemThumb } from '../../../components/classes.ts'
 import AddSection from '../../../components/AddSection.tsx'
 import { ErrorMessage } from '../../../components/ui.tsx'
 import { fabricTitle, typeLabel } from '../../fabrics/format.ts'
@@ -16,7 +16,7 @@ import { fabricRow } from '../rows.ts'
 import StashPicker, { StashPanel, type Choice } from '../StashPicker.tsx'
 import { useCovers } from '../useCovers.ts'
 import { shortage } from '../usage.ts'
-import { Section, Status, type SectionProps } from './shared.tsx'
+import { MaterialPart, Status, type SectionProps } from './shared.tsx'
 import { amount, num, numberText, replace } from './numbers.ts'
 import { useLinkTools } from './useLinkTools.tsx'
 import { useAddWish, wishName } from './wishes.ts'
@@ -83,9 +83,10 @@ export default function FabricsSection({
 
   return (
     <>
-      <Section title="Telas">
+      <MaterialPart title="Telas">
         <AddSection
           title="Telas"
+          level="h3"
           addLabel="Agregar tela"
           busy={busy}
           has={project.fabrics.length > 0}
@@ -158,16 +159,18 @@ export default function FabricsSection({
                   key={row.fabricId ?? row.wishId ?? `wanted-${i}`}
                   className={`${itemBox} space-y-2`}
                 >
-                  <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-                    <div className="flex basis-full items-center gap-3 self-center @2xl:min-w-36 @2xl:flex-1 @2xl:basis-0">
-                      <Thumb
-                        photo={
-                          fabric?.photos[0]?.thumb ??
-                          (wished ? wish?.cover : row.cover)
-                        }
-                        icon={Layers}
-                      />
-                      <div className="min-w-0 flex-1">
+                  <div className={itemThumb}>
+                    <Thumb
+                      photo={
+                        fabric?.photos[0]?.thumb ??
+                        (wished ? wish?.cover : row.cover)
+                      }
+                      icon={Layers}
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-end gap-x-3 gap-y-2 @2xl:pr-17">
+                    <div className="min-h-14 basis-full content-center self-center pr-17 @2xl:min-w-36 @2xl:flex-1 @2xl:basis-0 @2xl:pr-0">
+                      <div className="min-w-0">
                         <p className="font-medium">
                           {wished ? (
                             <WishName wish={wish} />
@@ -292,7 +295,7 @@ export default function FabricsSection({
           </ul>
         </AddSection>
         {toWishlist.error && <ErrorMessage>{toWishlist.error}</ErrorMessage>}
-      </Section>
+      </MaterialPart>
     </>
   )
 }

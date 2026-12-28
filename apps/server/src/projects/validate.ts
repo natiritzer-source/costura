@@ -17,10 +17,12 @@ import {
 import {
   CRAFTS,
   MAX_PATTERN_FILES,
+  MAX_JOURNAL,
   MAX_TASKS,
   PIECE_STATES,
   PURCHASE_KINDS,
   STATUSES,
+  type JournalEntry,
   type Purchase,
   type Task,
   type Linked,
@@ -87,6 +89,18 @@ export const purchase = (r: Record<string, unknown>): Purchase => ({
   meters: number(r.meters, 'Metros a comprar', 0, 1000, false),
   url: link(r.url, 'Link de la compra'),
 })
+
+const journalEntry = (r: Record<string, unknown>): JournalEntry => {
+  const entry = {
+    id: id(r.id, 'Diario'),
+    date: date(r.date, 'Fecha del diario') || fail('Diario: falta la fecha.'),
+    text: text(r.text, 'Diario', 5000),
+    photos: photos(r.photos),
+  }
+  return entry.text || entry.photos.length
+    ? entry
+    : fail('Diario: escribe algo o agrega una foto.')
+}
 
 const documents = (value: unknown) =>
   list(value, 'Documentos', MAX_PATTERN_FILES, (f) => ({
@@ -212,6 +226,7 @@ export const validateProjectInput = validator<ProjectInput>((b) => {
     printHours: number(b.printHours, 'Horas de impresión', 0, 10_000, false),
     tasks: list(b.tasks, 'Tareas', MAX_TASKS, task),
     purchases: list(b.purchases, 'Compras', MAX_TASKS, purchase),
+    journal: list(b.journal, 'Diario', MAX_JOURNAL, journalEntry),
     collectionId:
       b.collectionId === undefined ||
       b.collectionId === null ||

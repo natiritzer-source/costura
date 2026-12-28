@@ -284,6 +284,57 @@ test('a project saved before materials existed reads with defaults', async () =>
   })
 })
 
+test('the journal keeps text and pictures, and is checked', async () => {
+  const uploaded = async () => {
+    const res = await fetch(`${base}/files`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'image/png' },
+      // Only its first bytes are looked at.
+      body: Buffer.from([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0,
+      ]),
+    })
+    return (await json<{ id: string }>(res)).id
+  }
+  const photo = { full: await uploaded(), thumb: await uploaded() }
+  const journal = [
+    { id: 'd1', date: '2026-12-28', text: 'Prelavar.\nDos veces.', photos: [] },
+    { id: 'd2', date: '2026-12-29', text: '', photos: [photo] },
+  ]
+  const p = await json<Project>(
+    send(`${base}/projects`, 'POST', { title: 'Con diario', journal }),
+  )
+  assert.deepEqual(p.journal, journal)
+  const none = await json<Project>(
+    send(`${base}/projects`, 'POST', { title: 'Sin diario' }),
+  )
+  assert.deepEqual(none.journal, [])
+  for (const bad of [
+    { text: '' },
+    { date: '' },
+    { date: 'ayer' },
+    { photos: [{ full: '../x', thumb: 'y' }] },
+    { text: 'a'.repeat(5001) },
+  ]) {
+    const res = await send(`${base}/projects`, 'POST', {
+      title: 'Mal',
+      journal: [{ ...journal[0], ...bad }],
+    })
+    assert.equal(res.status, 400, JSON.stringify(bad).slice(0, 60))
+  }
+
+  // Its pictures stay while they are used, and go with the entry.
+  const has = async () => (await fetch(`${base}/files/${photo.full}`)).status
+  const put = (body: object) => send(`${base}/projects/${p.id}`, 'PUT', body)
+  assert.equal((await put({ title: 'Otro título', journal })).status, 200)
+  assert.equal(await has(), 200)
+  assert.equal(
+    (await put({ title: 'Otro título', journal: [journal[0]] })).status,
+    200,
+  )
+  assert.equal(await has(), 404)
+})
+
 test('tasks and purchases are kept and checked', async () => {
   const tasks = [{ id: 't1', text: 'Prelavar la tela', done: true }]
   const purchases = [

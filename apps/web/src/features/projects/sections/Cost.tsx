@@ -1,5 +1,5 @@
-// What the materials of a project cost, at the end of «Otros materiales»
-// (CO-87): what was used of each fabric, notion or spool, by what it cost,
+// What the materials of a project cost, at the end of «Materiales»
+// (CO-87, CO-106): what was used of each fabric, notion or spool, by what it cost,
 // plus the other materials.
 import { formatPrice } from '../../../components/format.ts'
 import type { Fabric } from '../../fabrics/types.ts'

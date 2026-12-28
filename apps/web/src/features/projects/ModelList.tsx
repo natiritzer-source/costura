@@ -92,7 +92,6 @@ export default function ModelList({
           {models.map((m, i) => (
             <li key={i} className={`${itemBox} space-y-2`}>
               <div className="flex flex-wrap items-center gap-3">
-                <Thumb photo={m.cover} icon={Box} />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium wrap-break-word">{m.name}</p>
                   <SiteLink name={m.name} url={m.url} />
@@ -121,6 +120,7 @@ export default function ModelList({
                     }}
                   />
                 </div>
+                <Thumb photo={m.cover} icon={Box} />
               </div>
               {open === i && (
                 <div className="flex flex-wrap items-end gap-2">

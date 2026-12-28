@@ -22,10 +22,7 @@ test.afterAll(async ({ request }) => {
     await clear(request, path)
 })
 
-test('a project has tasks, reusable tasks and purchases', async ({ page }) => {
-  await page.request.post('/api/fabrics', {
-    data: { type: 'lino', color: 'para comprar', meters: 1 },
-  })
+test('a project has tasks and reusable tasks', async ({ page }) => {
   const project = (await (
     await page.request.post('/api/projects', {
       data: { title: 'Vestido azul' },
@@ -49,33 +46,6 @@ test('a project has tasks, reusable tasks and purchases', async ({ page }) => {
   await tasks.getByLabel('Nombre de las tareas preestablecidas').fill('Vestido')
   await tasks.getByRole('button', { name: 'Guardar', exact: true }).click()
   await expect(tasks.getByRole('status')).toContainText('Guardaste «Vestido»')
-
-  // A fabric that is not enough, and one to buy: «Traer lo que falta».
-  await page.getByRole('button', { name: 'Agregar tela' }).click()
-  await page.getByRole('searchbox', { name: 'Buscar' }).fill('para comprar')
-  await page.getByRole('button', { name: /Lino · para comprar/ }).click()
-  await page.getByLabel('Necesito (m)').fill('2,5')
-  await page.getByLabel('Necesito (m)').press('Enter')
-
-  const purchases = page.getByRole('region', { name: 'Compras' })
-  await expect(purchases.getByText(/te falta 1 cosa/)).toBeVisible()
-  await purchases.getByRole('button', { name: 'Traer lo que falta' }).click()
-  await expect(
-    purchases.getByRole('checkbox', { name: 'Lino · para comprar: comprado' }),
-  ).toBeVisible()
-  await expect(purchases.getByLabel('Metros')).toHaveValue('1,5')
-  await expect(purchases.getByText(/te falta/)).toHaveCount(0)
-
-  await purchases.getByLabel('Agregar compra').fill('Cierre invisible')
-  await purchases.getByRole('button', { name: 'Agregar compra' }).click()
-  const price = purchases.getByLabel('Precio').last()
-  await price.fill('2500')
-  await price.press('Enter')
-  await expect(purchases.getByText('2 por comprar · $ 2500')).toBeVisible()
-  await purchases
-    .getByRole('checkbox', { name: 'Cierre invisible: comprado' })
-    .check()
-  await expect(purchases.getByText('1 por comprar')).toBeVisible()
 
   // The tasks are kept after reloading, and the template fills a new project.
   await saveProject(page)

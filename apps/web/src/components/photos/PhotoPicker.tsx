@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Crop, ImagePlus, Plus, Star, X } from 'lucide-react'
 import { AddHeader } from '../AddSection.tsx'
 import { buttonSecondary } from '../classes.ts'
@@ -17,10 +17,20 @@ type Props = {
   photos: Photo[]
   onChange: (photos: Photo[]) => void
   onBusy: (busy: boolean) => void
+  // Only add and remove: without a cover to choose nor framing.
+  simple?: boolean
+  // Next to «Agregar foto», when it is simple.
+  actions?: ReactNode
 }
 
 // Add, remove and choose the cover photo. The first photo is the cover.
-export default function PhotoPicker({ photos, onChange, onBusy }: Props) {
+export default function PhotoPicker({
+  photos,
+  onChange,
+  onBusy,
+  simple = false,
+  actions,
+}: Props) {
   const [uploading, setUploading] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [adjusting, setAdjusting] = useState<Photo | null>(null)
@@ -62,6 +72,59 @@ export default function PhotoPicker({ photos, onChange, onBusy }: Props) {
       }}
     />
   )
+
+  if (simple)
+    return (
+      <div className="space-y-3">
+        {has && (
+          <ul className="flex flex-wrap gap-2">
+            {photos.map((p, i) => (
+              <li
+                key={p.full}
+                className="relative size-20 overflow-hidden rounded-xl"
+              >
+                <img
+                  src={fileUrl(p.thumb)}
+                  alt={`Foto ${i + 1}`}
+                  className="size-full object-cover"
+                />
+                <button
+                  type="button"
+                  title="Quitar foto"
+                  aria-label={`Quitar la foto ${i + 1}`}
+                  disabled={uploading > 0}
+                  onClick={() => onChange(photos.filter((x) => x !== p))}
+                  className="absolute top-1 right-1 rounded-full bg-card/90 p-1 text-ink hover:text-red-700"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              </li>
+            ))}
+            {Array.from({ length: uploading }, (_, i) => (
+              <li
+                key={`up-${i}`}
+                className="flex size-20 animate-pulse items-center justify-center rounded-xl bg-brand-soft text-xs text-muted"
+              >
+                Subiendo…
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {photos.length + uploading < MAX_PHOTOS && (
+            <label
+              className={`${buttonSecondary} cursor-pointer whitespace-nowrap focus-within:outline-2 focus-within:outline-brand`}
+            >
+              <ImagePlus className="size-4" aria-hidden />
+              Agregar foto
+              {fileInput}
+            </label>
+          )}
+          {actions}
+        </div>
+        {error && <ErrorMessage>{error}</ErrorMessage>}
+      </div>
+    )
 
   return (
     <div className="space-y-2">

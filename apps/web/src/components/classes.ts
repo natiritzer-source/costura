@@ -13,4 +13,6 @@ export const card = 'rounded-2xl border border-line bg-card'
 // One thing added to a list, so each stands on its own. `@container` lets what is
 // inside arrange itself by the room it has.
 export const itemBox =
-  '@container rounded-xl border border-line bg-brand-soft/40 p-3'
+  '@container relative rounded-xl border border-line bg-brand-soft/40 p-3'
+// The picture of such a thing, in its top right corner; its text leaves the room.
+export const itemThumb = 'absolute top-3 right-3'

@@ -1,12 +1,18 @@
 // Every list you can add to works the same way: while it is empty, adding is
 // in the body; once it has something, «Agregar…» is at the top right and what
 // it opens appears right below, with the button to close it in that same corner.
-import { useState, type ReactNode } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
 import { Plus, X } from 'lucide-react'
 import { buttonSecondary, iconButton } from './classes.ts'
-import { useEditing } from '../features/projects/editing.ts'
+import { AddingContext, useEditing } from '../features/projects/editing.ts'
 
-type Level = 'h2' | 'p'
+type Level = 'h2' | 'h3' | 'p'
+
+const LEVEL_CLASSES: Record<Level, string> = {
+  h2: 'text-lg font-semibold',
+  h3: 'font-semibold',
+  p: 'font-medium',
+}
 
 export function AddHeader({
   title,
@@ -22,10 +28,7 @@ export function AddHeader({
   const Title = level
   return (
     <div className="flex min-h-10 items-center justify-between gap-3">
-      <Title
-        id={id}
-        className={level === 'h2' ? 'text-lg font-semibold' : 'font-medium'}
-      >
+      <Title id={id} className={LEVEL_CLASSES[level]}>
         {title}
       </Title>
       {action && <div className="shrink-0">{action}</div>}
@@ -33,13 +36,20 @@ export function AddHeader({
   )
 }
 
-export function CloseAdd({ onClick }: { onClick: () => void }) {
+export function CloseAdd({
+  onClick,
+  disabled,
+}: {
+  onClick: () => void
+  disabled?: boolean
+}) {
   return (
     <button
       type="button"
       className={`${iconButton} shrink-0`}
       aria-label="Cerrar"
       title="Cerrar"
+      disabled={disabled}
       onClick={onClick}
     >
       <X className="size-4" aria-hidden />
@@ -90,9 +100,13 @@ export default function AddSection({
   const [open, setOpen] = useState(false)
   // Seeing a project (CO-87): what it has, and nothing to add.
   const editing = useEditing()
-  const fixed = !has && formWhenEmpty
-  const showForm = editing && canAdd && form && (open || fixed)
-  const button = editing && canAdd && !showForm && (
+  // Or, in some of its lists, only the button to add, always at the top right.
+  const adding = useContext(AddingContext)
+  const onlyAdding = adding && !editing
+  const canChange = editing || adding
+  const fixed = !has && formWhenEmpty && !onlyAdding
+  const showForm = canChange && canAdd && form && (open || fixed)
+  const button = canChange && canAdd && !showForm && (
     <button
       type="button"
       className={`${buttonSecondary} whitespace-nowrap`}
@@ -118,13 +132,15 @@ export default function AddSection({
               }}
             />
           ) : (
-            has && button
+            (has || onlyAdding) && button
           )
         }
       />
-      {!has && !editing && <p className="text-sm text-muted">Nada cargado.</p>}
+      {!has && !canChange && (
+        <p className="text-sm text-muted">Nada cargado.</p>
+      )}
       {!has && editing && hint && <p className="text-sm text-muted">{hint}</p>}
-      {!has && button}
+      {!has && !onlyAdding && button}
       {showForm && form(fixed ? undefined : () => setOpen(false))}
       {has && children}
     </>

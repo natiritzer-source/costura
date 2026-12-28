@@ -29,6 +29,21 @@ export function Section({
   )
 }
 
+// One list inside «Materiales» (CO-106).
+export function MaterialPart({
+  title,
+  children,
+}: {
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <section className="space-y-3 border-t border-line pt-4" aria-label={title}>
+      {children}
+    </section>
+  )
+}
+
 export // What the row says about having enough: missing, to buy, or what is left.
 function Status({
   missing,

@@ -1,7 +1,12 @@
-// Other materials, the same in every kind of project, and at the end what the materials cost (CO-87).
-import { useId, useState, type ReactNode } from 'react'
+// Other materials, the same in every kind of project (CO-87).
+import { useId, useState } from 'react'
 import { Shapes } from 'lucide-react'
-import { buttonSecondary, input, itemBox } from '../../../components/classes.ts'
+import {
+  buttonSecondary,
+  input,
+  itemBox,
+  itemThumb,
+} from '../../../components/classes.ts'
 import AddSection from '../../../components/AddSection.tsx'
 import { parsePrice } from '../../../components/commonDraft.ts'
 import { SiteLink } from '../LinkedTools.tsx'
@@ -9,8 +14,9 @@ import { Remove, SavedInput } from '../RowInputs.tsx'
 import { Thumb } from '../Thumb.tsx'
 import { otherRow } from '../rows.ts'
 import { useCovers } from '../useCovers.ts'
-import { useReportTyped } from '../editing.ts'
-import { Section, type SectionProps } from './shared.tsx'
+import { useEditing, useReportTyped } from '../editing.ts'
+import { findCover } from '../patterns.ts'
+import { MaterialPart, type SectionProps } from './shared.tsx'
 import { replace } from './numbers.ts'
 import { useLinkTools } from './useLinkTools.tsx'
 
@@ -18,11 +24,7 @@ export default function OthersSection({
   project,
   busy,
   save,
-  cost,
-}: Omit<SectionProps, 'projects'> & {
-  // What the materials cost, said for this kind of project.
-  cost: ReactNode
-}) {
+}: Omit<SectionProps, 'projects'>) {
   const { linkTools, closeEditing } = useLinkTools(busy)
   useCovers(project.others, (change) =>
     save((cur) => ({ others: change(cur.others) })),
@@ -30,12 +32,14 @@ export default function OthersSection({
   const [otherName, setOtherName] = useState('')
   useReportTyped('other', otherName)
   const otherId = useId()
+  const editing = useEditing()
 
   return (
     <>
-      <Section title="Otros materiales">
+      <MaterialPart title="Otros materiales">
         <AddSection
           title="Otros materiales"
+          level="h3"
           addLabel="Agregar material"
           onCancel={() => setOtherName('')}
           busy={busy}
@@ -49,9 +53,21 @@ export default function OthersSection({
               onSubmit={(e) => {
                 e.preventDefault()
                 if (!otherName.trim()) return
-                save((cur) => ({
-                  others: [...cur.others, otherRow(otherName)],
-                }))
+                const row = otherRow(otherName)
+                save((cur) => ({ others: [...cur.others, row] }))
+                // While editing, `useCovers` looks for the picture.
+                if (!editing && row.url)
+                  findCover(row.url)
+                    .then((cover) =>
+                      save((cur) => ({
+                        others: cur.others.map((o) =>
+                          o.url === row.url && o.cover === null
+                            ? { ...o, cover }
+                            : o,
+                        ),
+                      })),
+                    )
+                    .catch(() => undefined)
                 setOtherName('')
                 close?.()
               }}
@@ -87,10 +103,12 @@ export default function OthersSection({
               )
               return (
                 <li key={i} className={`${itemBox} space-y-2`}>
-                  <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-                    <div className="flex basis-full items-center gap-3 self-center @lg:min-w-36 @lg:flex-1 @lg:basis-0">
-                      <Thumb photo={o.cover} icon={Shapes} />
-                      <div className="min-w-0 flex-1">
+                  <div className={itemThumb}>
+                    <Thumb photo={o.cover} icon={Shapes} />
+                  </div>
+                  <div className="flex flex-wrap items-end gap-x-3 gap-y-2 @lg:pr-17">
+                    <div className="min-h-14 basis-full content-center self-center pr-17 @lg:min-w-36 @lg:flex-1 @lg:basis-0 @lg:pr-0">
+                      <div className="min-w-0">
                         <p className="font-medium wrap-break-word">{o.name}</p>
                         <SiteLink name={o.name} url={o.url} />
                       </div>
@@ -149,8 +167,7 @@ export default function OthersSection({
             })}
           </ul>
         </AddSection>
-        {cost}
-      </Section>
+      </MaterialPart>
     </>
   )
 }
